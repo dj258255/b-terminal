@@ -33,8 +33,9 @@ mod trigger_cmd;
 #[cfg(target_os = "macos")]
 pub use script::install as install_scripting;
 mod bundles;
-mod shader_inputs;
 /// kitty 세션 파일로 시작하기(#934)
+mod session_save;
+mod shader_inputs;
 mod startup_session;
 mod tabside;
 
@@ -224,6 +225,9 @@ pub struct Pane {
     pub cwd: Option<std::path::PathBuf>,
     /// 빈 OSC 7로 폴더를 지웠고 그 뒤 새 폴더를 받지 못했다(#328)
     pub cwd_reset: bool,
+    /// 이 칸을 띄운 명령(프로그램, 인자 배열). 설정 `command`와 같은 기본 셸이면 없다. `save_as_session`이 쓴다(#958).
+    /// 셸 안에서 돈 프로그램은 알려 하지 않는다
+    pub launch: Option<(String, Vec<String>)>,
     /// 마지막으로 데스크톱 알림을 띄운 때(탭마다 묶는다)
     last_desktop: Option<Instant>,
     /// 프로그램 상태(OSC 7501)로 마지막 데스크톱 알림을 띄운 때(칸마다 5초에 한 번, #618)
@@ -560,6 +564,11 @@ enum Pending {
     OpenLink {
         url: String,
     },
+    /// 있는 세션 파일을 지금 배치로 덮어쓴다(#958). 막대에 보인 `path`에 이미 만든 `text`를 쓴다
+    OverwriteSession {
+        path: std::path::PathBuf,
+        text: String,
+    },
 }
 
 impl Pending {
@@ -594,7 +603,8 @@ impl Pending {
             | Pending::CloseAllWindows
             | Pending::Quit
             | Pending::OpenFile { .. }
-            | Pending::OpenLink { .. } => false,
+            | Pending::OpenLink { .. }
+            | Pending::OverwriteSession { .. } => false,
         }
     }
 }
@@ -731,6 +741,8 @@ enum TitleTarget {
     /// 탭 묶음(#933)
     Bundle(crate::tabbundle::Id),
     Window,
+    /// `save_as_session`의 경로(#958)
+    SaveSession,
 }
 
 impl TitleTarget {
@@ -740,6 +752,7 @@ impl TitleTarget {
             TitleTarget::Tab(_) => "탭 제목 › ",
             TitleTarget::Bundle(_) => "묶음 이름 › ",
             TitleTarget::Window => "창 제목 › ",
+            TitleTarget::SaveSession => "세션 파일 › ",
         }
     }
 }
@@ -2354,6 +2367,8 @@ impl App {
 
     /// 셸 하나를 띄워 칸을 만든다(아직 어느 탭에도 넣지 않는다)
     fn spawn_pane(&mut self, options: SpawnOptions, size: GridSize, font_size: f32) -> Option<Pane> {
+        // 셸 통합이 인자를 바꾸기 전, 부른 쪽이 정한 명령을 적어 둔다(#958)
+        let launch = self.launch_to_remember(&options);
         let id = self.next_id;
         self.next_id += 1;
         // 스크립트가 이 칸 하나에만 덮어쓸 값(#666). 여기서 꺼내므로 다음 칸에는 남지 않는다
@@ -2444,6 +2459,7 @@ impl App {
                 overlay_until: None,
                 cwd: None,
                 cwd_reset: false,
+                launch,
                 last_desktop: None,
                 last_status_note: None,
                 notes: Vec::new(),
@@ -3060,6 +3076,7 @@ impl App {
             | Pending::ClipboardWrite { .. }
             | Pending::OpenFile { .. }
             | Pending::OpenLink { .. }
+            | Pending::OverwriteSession { .. }
             | Pending::KittyRead { .. }
             | Pending::KittyWrite { .. } => Vec::new(),
         };
@@ -3103,6 +3120,7 @@ impl App {
             | Pending::ClipboardWrite { .. }
             | Pending::OpenFile { .. }
             | Pending::OpenLink { .. }
+            | Pending::OverwriteSession { .. }
             | Pending::KittyRead { .. }
             | Pending::KittyWrite { .. } => return,
         };
@@ -3722,6 +3740,7 @@ impl App {
                     self.toast(NARROW_LINK_TOAST.to_string());
                 }
             }
+            Pending::OverwriteSession { path, text } => self.write_session_file(&path, &text),
             Pending::KittyRead { pane, req, text } => self.answer_kitty_read(pane, &req, &text),
             Pending::KittyWrite { pane, req, text } => self.answer_kitty_write(pane, &req, text),
         }
@@ -3955,6 +3974,7 @@ impl App {
                 self.w.window_title = clean_user_title(text);
                 self.request_redraw_all();
             }
+            TitleTarget::SaveSession => self.save_session_to(text, true),
         }
     }
 
@@ -5566,6 +5586,8 @@ impl App {
                 }
             }
             Action::SetWindowTitle(text) => self.apply_title(TitleTarget::Window, &text),
+            Action::SaveAsSession(path) => self.save_as_session(path),
+            Action::GotoSession(path) => self.goto_session(event_loop, &path),
             Action::CopyTitle => {
                 let text = self
                     .active_pane()
@@ -6482,7 +6504,7 @@ impl App {
         // 칸·탭 제목 막대만 옮긴 칸에 매인다. 창 제목 막대는 남는 창의 것이다
         if self.w.title_prompt.as_ref().is_some_and(|(target, _)| match target {
             TitleTarget::Surface(p) | TitleTarget::Tab(p) => leaves.contains(p),
-            TitleTarget::Window | TitleTarget::Bundle(_) => false,
+            TitleTarget::Window | TitleTarget::Bundle(_) | TitleTarget::SaveSession => false,
         }) {
             self.w.title_prompt = None;
         }

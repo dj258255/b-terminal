@@ -5,19 +5,29 @@ use std::path::Path;
 use winit::event_loop::ActiveEventLoop;
 
 use super::{App, TabGroup, Win, clean_user_title, window_occluded};
-use crate::session_file::{Ctx, TabPlan};
+use crate::session_file::{Ctx, SessionPlan, TabPlan};
 use bt_term::SpawnOptions;
 
 impl App {
     /// 세션 파일을 읽어 그 배치로 연다. 탭을 하나라도 열었으면 참. 읽지 못하면 이유를 로그에 남기고 거짓(세션 없이 시작)
     pub(super) fn open_startup_session(&mut self, event_loop: &ActiveEventLoop, path: &Path) -> bool {
-        let text = match crate::session_file::read_file(path) {
-            Ok(t) => t,
+        let plan = match self.read_session_plan(path) {
+            Ok(p) => p,
             Err(e) => {
                 log::warn!("세션 파일 {}을 읽지 못해 세션 없이 시작합니다: {e}", path.display());
                 return false;
             }
         };
+        let opened = self.open_plan_windows(event_loop, &plan, false);
+        if opened {
+            log::info!("세션 파일로 시작했습니다: {}", path.display());
+        }
+        opened
+    }
+
+    /// 세션 파일을 읽어 배치 계획으로 만든다. 경고는 줄 번호와 함께 로그에 남긴다
+    pub(super) fn read_session_plan(&self, path: &Path) -> Result<SessionPlan, String> {
+        let text = crate::session_file::read_file(path)?;
         let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
         let home = std::env::var_os("HOME")
             .map(std::path::PathBuf::from)
@@ -31,9 +41,23 @@ impl App {
         for w in &plan.warnings {
             log::warn!("세션 파일 {}: {w}", path.display());
         }
+        Ok(plan)
+    }
+
+    /// 계획대로 창·탭·칸을 연다. 탭을 하나라도 열었으면 참.
+    /// `in_current`가 참이면(`goto_session`) 계획의 첫 창은 새 창을 만들지 않고 지금 창 끝에 탭으로 더한다(kitty `add_tabs_from_session`).
+    /// 거짓이면(시작) 첫 창은 시작 창이다
+    pub(super) fn open_plan_windows(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        plan: &SessionPlan,
+        in_current: bool,
+    ) -> bool {
         let mut opened = false;
         for (wi, win) in plan.windows.iter().enumerate() {
-            if wi == 0 {
+            if wi == 0 && in_current {
+                // 지금 창을 그대로 쓴다
+            } else if wi == 0 {
                 self.apply_start_window(event_loop, true);
             } else {
                 // 새 창(`new_os_window`)
@@ -48,10 +72,11 @@ impl App {
                 self.apply_initial_size();
                 self.apply_start_window(event_loop, false);
             }
+            let before = self.w.tabs.len();
             for tab in &win.tabs {
                 opened |= self.open_session_tab(tab);
             }
-            if self.w.tabs.is_empty() {
+            if self.w.tabs.len() == before {
                 // 칸을 하나도 띄우지 못한 창: 첫 창이 아니면 닫는다(첫 창은 기본 탭을 연다)
                 if wi > 0
                     && let Some(prev) = self.others.pop()
@@ -60,13 +85,12 @@ impl App {
                 }
                 continue;
             }
-            self.w.active = win.active_tab.min(self.w.tabs.len() - 1);
-            self.w.window_title = win.title.as_deref().and_then(clean_user_title);
+            self.w.active = (before + win.active_tab).min(self.w.tabs.len() - 1);
+            if let Some(t) = win.title.as_deref().and_then(clean_user_title) {
+                self.w.window_title = Some(t);
+            }
             self.last_focused = self.w.id();
             self.resize_all();
-        }
-        if opened {
-            log::info!("세션 파일로 시작했습니다: {}", path.display());
         }
         opened
     }

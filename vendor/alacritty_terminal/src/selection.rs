@@ -5,7 +5,7 @@
 //! when text is added/removed/scrolled on the screen. The selection should
 //! also be cleared if the user clicks off of the selection.
 
-use std::cmp::min;
+use std::cmp::{max, min};
 use std::mem;
 use std::ops::{Bound, Range, RangeBounds};
 
@@ -419,6 +419,50 @@ impl Selection {
             }
         }
 
+        Some(self)
+    }
+
+    /// b-terminal(#956): 화면의 `range` 줄만 스크롤될 때 고르기를 글에 붙여 둔다(kitty 668c77f `index_selection`).
+    /// `delta > 0`이면 글이 위로, `< 0`이면 아래로 `|delta|`줄 움직인다.
+    ///
+    /// - 움직이지 않는 줄(영역 밖, 움직이지 않는 스크롤백)의 고르기는 그대로 둔다.
+    /// - 움직이는 줄의 고르기는 글을 따라간다. `via_history`는 영역 맨 윗줄이 스크롤백으로 들어가는 스크롤(위로)이라
+    ///   스크롤백 줄도 함께 한 줄씩 올라간다는 뜻이다. 아래로 스크롤해도 스크롤백에서 줄을 끌어오지 않으므로 스크롤백은 움직이지 않는다.
+    /// - 움직이는 줄과 움직이지 않는 줄에 걸친 고르기, 버려지는 줄에 닿은 고르기, 스크롤백 한도로 밀려 나가는 줄에 닿은 고르기는 지운다.
+    ///
+    /// `oldest`는 스크롤 뒤에 남는 가장 오래된 줄(`Line(-스크롤백 줄 수)`)이다. 터미널 크기를 바꿀 때는 `rotate`를 쓴다.
+    pub fn rotate_partial(
+        mut self,
+        range: &Range<Line>,
+        delta: i32,
+        via_history: bool,
+        oldest: Line,
+    ) -> Option<Selection> {
+        let (a, b) = (self.region.start.point.line, self.region.end.point.line);
+        let (top, bottom) = (min(a, b), max(a, b));
+        let first_moving = if via_history { Line(i32::MIN) } else { range.start };
+        let last_moving = Line(range.end.0 - 1);
+
+        if bottom < first_moving || top > last_moving {
+            return Some(self);
+        }
+        if top < first_moving || bottom > last_moving {
+            return None;
+        }
+
+        let count = delta.abs();
+        let discarded = if delta > 0 {
+            // 스크롤백으로 들어가지 않는 위 줄은 버려진다
+            !via_history && top.0 < range.start.0 + count
+        } else {
+            bottom.0 > last_moving.0 - count
+        };
+        if discarded || (delta > 0 && via_history && top.0 - delta < oldest.0) {
+            return None;
+        }
+
+        self.region.start.point.line = a - delta;
+        self.region.end.point.line = b - delta;
         Some(self)
     }
 

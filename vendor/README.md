@@ -149,6 +149,7 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 - `vte` 쪽(#311): `src/ansi.rs`의 `Handler`에 `save_cursor_or_reset_margins`(기본은 `save_cursor_position`)와 `set_left_right_margins`(기본은 빈 함수)를 더하고, `CSI s`를 매개변수에 따라 가릅니다(없거나 `0` 하나면 앞의 것, 아니면 DECSLRM). vte는 `CSI s`와 `CSI 0 s`를 구분하지 못해 둘 다 앞의 것입니다(Ghostty는 69를 끈 채 `CSI 0 s`를 버립니다). `b-terminal(#311)`로 찾을 수 있습니다. 테스트는 `crates/bt-term/tests/margins.rs`에 있습니다.
 - `alacritty_terminal` 쪽(#324): `src/term/mod.rs`의 `TermMode`에 47비트(`ENABLE_MODE_3`, 모드 40)와 50비트(`COLUMN_132`, 모드 3), `Term` 필드 `window_size`(`resize`가 받은 창 격자 크기)를 더했습니다. `resize`는 창 크기를 적고 `resize_grid`(이전 본문)를 부르며, `deccolm(wide)`는 모드 40이 꺼져 있으면 모드 3을 끄고 끝, 켜져 있으면 `resize_grid`로 132·80열(줄은 그대로) 뒤 화면 지움과 커서 1;1이며 PTY 크기는 건드리지 않습니다. 모드 40을 바꾸면 `set_mode_40`이 격자를 `window_size`로 되돌립니다. DECRQM이 3·40에 상태로 답하고(전에는 3은 지원 안 함, 40은 모름) XTSAVE·XTRESTORE가 둘을 따라옵니다. vte는 고치지 않았습니다(40은 `PrivateMode::Unknown(40)`으로 받습니다). `b-terminal(#324)`로 찾을 수 있습니다. 이유: 40과 상관없이 `CSI ? 3 h`가 화면을 지웠고 DECRQM이 `0`이었습니다. 되돌릴 조건: upstream이 DECCOLM을 모드 40과 함께 받으면 지웁니다. 테스트는 `crates/bt-term/tests/deccolm.rs`에 있습니다.
 - 되돌릴 조건: upstream vte가 53·55를 해석하는 판을 내면 `vendor/vte`와 `[patch.crates-io]`의 `vte` 줄을 지우고, `alacritty_terminal`의 `terminal_attribute`를 새 `Attr` 이름에 맞춥니다. 판이 바뀌면 `diff`로 `ansi.rs`를 먼저 비교합니다. `vendor/vte`는 작업 공간 밖이라 자체 테스트가 돌지 않으므로 해석 테스트는 `crates/bt-term/tests/sgr_parse.rs`에 있습니다.
+- vte(#760): `src/ansi.rs`의 `osc_dispatch` OSC 52 갈래가 `params.len() < 3` 대신 `!= 3`을 본다(`52;c;데이터;뒤` 같이 `;`가 더 있으면 쓰기·읽기를 통째로 버린다). Ghostty `clipboard_operation.zig`는 종류 뒤의 모든 것을 데이터로 읽고 `;`가 든 데이터는 base64가 틀려 버린다. `b-terminal(#760)`로 찾을 수 있습니다. 되돌릴 조건: upstream vte가 같은 규칙을 따르면 지웁니다. 시험은 `crates/bt-term/tests/ghostty_osc.rs`의 `osc52_data_is_everything_after_the_kind`
 
 ## winit: 제목 막대 폴더 아이콘과 파일 열기 요청(#279)
 
@@ -206,3 +207,8 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 
 - vte: `src/ansi.rs`의 `Attr::CancelBoldOnly`·`CancelDimOnly`와 SGR `[221]`·`[222]` 갈래. kitty 확장이고 Ghostty 1.4.0은 모르는 속성으로 버린다. `b-terminal(#863)`로 찾을 수 있습니다
 - alacritty_terminal: `src/term/mod.rs`의 `terminal_attribute`가 두 속성을 처리하고, `Term::remove_lines`(+`src/grid/mod.rs`의 `Grid::remove_lines`)가 스크롤백·화면의 줄 구간을 떼어 내고 아래를 끌어올립니다(kitty `erase_last_command`). 되돌릴 조건: upstream이 같은 SGR·줄 삭제를 내놓으면 지웁니다. 시험은 `crates/bt-term/tests/kitty_small863.rs`
+
+## alacritty_terminal: 화면 일부만 스크롤될 때의 고르기(#956, ADR-105)
+
+- 더한 곳: `src/selection.rs`의 `Selection::rotate_partial`(제자리 줄은 그대로, 움직이는 줄은 글을 따라감, 걸치거나 버려지는 줄은 지움)과 그 `use` 한 줄(`max`). 고친 곳: `src/term/mod.rs`의 `scroll_down_relative`·`scroll_up_relative_with`가 `rotate` 대신 이것을 부르고, `scroll_rect`(좌우 여백 밀기)는 고르기를 모두 지우던 것을 움직이는 줄에 닿은 것만 지웁니다. `Term::resize`는 옛 `rotate`를 그대로 씁니다. `b-terminal(#956)`로 찾을 수 있습니다. 이유: 옛 `rotate`는 영역 안쪽 끝만 옮겨 강조와 복사가 다른 글이 되고, 위 여백이 0이면 스크롤백을 움직이지 않는 스크롤에서도 밀었습니다. kitty 668c77f와 같은 규칙입니다. 되돌릴 조건: alacritty_terminal이 같은 규칙을 내면 지웁니다.
+

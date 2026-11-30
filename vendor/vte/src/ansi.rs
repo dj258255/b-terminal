@@ -1756,7 +1756,9 @@ where
 
             // Set clipboard.
             b"52" => {
-                if params.len() < 3 {
+                // Ghostty `clipboard_operation.zig`: 종류 뒤의 모든 것이 데이터이므로 `;`가 더 있으면 데이터가 틀려 통째로 버린다
+                // (뒤쪽 칸을 무시하고 앞쪽만 쓰지 않는다). b-terminal(#760)
+                if params.len() != 3 {
                     return unhandled(params);
                 }
 
