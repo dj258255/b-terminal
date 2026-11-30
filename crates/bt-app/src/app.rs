@@ -1098,6 +1098,8 @@ struct Win {
     palette_history: bool,
     /// 열린 팔레트가 유니코드 글자 넣기 목록인가(#969). 명령 목록을 열 때 꺼진다
     palette_unicode: bool,
+    /// 이 창에 마지막으로 적용한 입력기 허용 값(#976). 같으면 다시 적용하지 않는다. 창을 만들 때 켠다
+    ime_allowed: bool,
     /// 창에 마지막으로 적용한 마우스 포인터 모양(#239). 같으면 다시 적용하지 않는다
     pointer_icon: CursorIcon,
     /// 입력 중 마우스 포인터를 숨긴 상태(#250). 숨긴 동안은 Shift가 모양을 바꾸지 않는다
@@ -1218,6 +1220,7 @@ impl Win {
             palette: None,
             palette_history: false,
             palette_unicode: false,
+            ime_allowed: true,
             pointer_icon: CursorIcon::Default,
             pointer_hidden: false,
             quick: false,
@@ -3180,10 +3183,21 @@ impl App {
             self.copy_mode_on(),
             self.w.search.is_some(),
             self.w.keyseq.is_pending(),
+            // 유니코드 글자 넣기 막대(#976): 받는 글이 모두 ASCII라, 한글 입력 소스에서 16진수 `e`가 `ㄷ`으로 들어가지 않게 끈다
+            self.unicode_bar_open(),
         );
+        if allowed == self.w.ime_allowed {
+            return;
+        }
         if let Some(g) = self.w.gfx.as_ref() {
             g.window.set_ime_allowed(allowed);
+            self.w.ime_allowed = allowed;
         }
+    }
+
+    /// 유니코드 글자 넣기 목록이 열려 있는가(#969). `palette_unicode`는 목록이 닫혀도 남으므로 팔레트가 열려 있는지도 본다
+    fn unicode_bar_open(&self) -> bool {
+        self.w.palette.is_some() && self.w.palette_unicode
     }
 
     /// 복사할 고른 글. `clipboard-trim-trailing-spaces`가 켜져 있으면 줄 끝 공백을 지우고,
@@ -5409,10 +5423,11 @@ impl App {
             return false;
         }
         let entries = self.palette_entries();
+        let unicode = self.w.palette_unicode;
         let Some((query, selected)) = self.w.palette.as_mut() else {
             return false;
         };
-        let shown = crate::palette::shown(&entries, query, self.w.palette_unicode);
+        let shown = crate::palette::shown(&entries, query, unicode);
         match &event.logical_key {
             Key::Named(NamedKey::Escape) => self.w.palette = None,
             Key::Named(NamedKey::ArrowDown) => *selected = crate::palette::move_selection(*selected, shown.len(), true),
@@ -5438,7 +5453,12 @@ impl App {
             _ => {
                 if let Some(text) = event.text.as_ref().filter(|t| !t.chars().any(char::is_control)) {
                     if query.chars().count() < 64 {
-                        query.push_str(text);
+                        if unicode {
+                            // 코드와 이름은 ASCII다: 한글 자판의 낱자는 ⌘ 층 글자로 읽는다(#976)
+                            query.extend(text.chars().map(|c| keys::ascii_bar_char(event, c)));
+                        } else {
+                            query.push_str(text);
+                        }
                         *selected = crate::palette::selection_after_edit(query, *selected);
                     }
                 }
@@ -5978,6 +5998,7 @@ impl App {
             if w.keyseq.is_pending() && w.confirm.is_none() && !w.keyseq.has_table(crate::copy_mode::TABLE) {
                 if let Some(g) = w.gfx.as_ref() {
                     g.window.set_ime_allowed(true);
+                    w.ime_allowed = true;
                 }
             }
             w.keyseq = Default::default();
@@ -9715,6 +9736,8 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        // 사건 묶음마다 입력기 허용을 한 번 맞춘다(#976): 목록·막대가 어느 길로 닫혀도 입력기가 꺼진 채 남지 않게
+        self.sync_confirm_ime();
         // 마지막 창을 닫고 기다리던 시간이 지났다(quit-after-last-window-closed-delay, #178)
         if self.quit_deadline.is_some_and(|d| Instant::now() >= d) {
             event_loop.exit();

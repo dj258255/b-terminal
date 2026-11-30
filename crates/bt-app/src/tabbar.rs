@@ -1270,7 +1270,7 @@ pub fn draw_palette(
             fonts,
             x + cw,
             y + line_h as i32 + pad,
-            "맞는 명령이 없습니다",
+            "맞는 항목이 없습니다",
             dim,
             false,
         );

@@ -109,8 +109,28 @@ pub(crate) fn wants_latin_trigger(copy_mode: bool, sequence_pending: bool) -> bo
 
 /// 창의 입력기를 켜 둘 때인가(#721, #930, #973). 확인 막대·복사 모드(찾기 막대가 열린 동안은 빼고)·키 순서를 기다리는 동안은
 /// 끈다: 한국어 입력기는 수식 키 없는 글자 키를 조합으로 가져가 `KeyboardInput`이 오지 않으므로, 꺼야 그 키가 키로 온다
-pub(crate) fn ime_allowed(confirm_open: bool, copy_mode: bool, search_open: bool, sequence_pending: bool) -> bool {
-    !confirm_open && (!copy_mode || search_open) && !sequence_pending
+pub(crate) fn ime_allowed(
+    confirm_open: bool,
+    copy_mode: bool,
+    search_open: bool,
+    sequence_pending: bool,
+    ascii_bar_open: bool,
+) -> bool {
+    !confirm_open && (!copy_mode || search_open) && !sequence_pending && !ascii_bar_open
+}
+
+/// ASCII만 받는 막대(유니코드 글자 넣기의 16진수 코드·글자 이름, #976)에 친 글자. 자판 글자가 ASCII가 아니면(한글 2벌식 E 자리는 `ㄷ`)
+/// ⌘ 층 글자로 읽는다. 막대가 떠 있는 동안은 입력기를 꺼 글자 키가 `KeyboardInput`으로 온다
+pub fn ascii_bar_char(event: &KeyEvent, typed: char) -> char {
+    ascii_bar_char_of(typed, || command_layer(event.physical_key))
+}
+
+/// `ascii_bar_char`의 판단
+pub(crate) fn ascii_bar_char_of(typed: char, command_layer: impl FnOnce() -> Option<String>) -> char {
+    if typed.is_ascii() {
+        return typed;
+    }
+    command_layer().and_then(|l| latin_of(&l)).unwrap_or(typed)
 }
 
 /// 지금 자판의 ⌘ 층 글자(#709). macOS만 읽을 수 있다
@@ -844,6 +864,38 @@ pub(crate) fn encode_legacy(k: &LegacyKey, modes: bt_term::Modes, option_as_alt:
 mod tests {
     use super::*;
 
+    /// 앱이 유니코드 막대 규칙을 쓰고, 사건 묶음마다 입력기를 맞추는가(#976)
+    #[test]
+    fn app_uses_the_ascii_bar_rules() {
+        let app = include_str!("app.rs");
+        let sync = &app[app.find("fn sync_confirm_ime").expect("sync_confirm_ime")..];
+        let sync = &sync[..sync.find("\n    }\n").expect("함수 끝")];
+        assert!(sync.contains("self.unicode_bar_open()"));
+        assert!(
+            sync.contains("allowed == self.w.ime_allowed"),
+            "같은 값은 다시 적용하지 않는다"
+        );
+        let key = &app[app.find("fn palette_key").expect("palette_key")..];
+        let key = &key[..key.find("\n    }\n").expect("함수 끝")];
+        assert!(key.contains("keys::ascii_bar_char(event, c)"));
+        let wait = &app[app.find("fn about_to_wait").expect("about_to_wait")..];
+        assert!(wait[..400].contains("self.sync_confirm_ime();"));
+    }
+
+    /// 유니코드 글자 넣기 막대가 떠 있는 동안은 입력기를 끄고, 친 글자는 ⌘ 층 글자로 읽는다(#976)
+    #[test]
+    fn ascii_only_bar_turns_ime_off_and_reads_latin() {
+        assert!(!ime_allowed(false, false, false, false, true), "막대가 떠 있으면 끈다");
+        assert!(ime_allowed(false, false, false, false, false));
+        // 한글 2벌식 E 자리(`ㄷ`)는 16진수 `e`다
+        assert_eq!(ascii_bar_char_of('ㄷ', || Some("e".to_string())), 'e');
+        // 라틴 자판과 숫자는 그대로(⌘ 층을 묻지 않는다)
+        assert_eq!(ascii_bar_char_of('E', || panic!("묻지 않는다")), 'E');
+        assert_eq!(ascii_bar_char_of('2', || panic!("묻지 않는다")), '2');
+        // ⌘ 층 글자를 읽지 못하면 친 글자 그대로
+        assert_eq!(ascii_bar_char_of('ㄷ', || None), 'ㄷ');
+    }
+
     /// 앱이 위 판단을 실제로 쓰는가(#973). `App`은 창 없이 만들 수 없어 소스를 대조한다
     #[test]
     fn app_uses_the_pending_sequence_rules() {
@@ -861,15 +913,18 @@ mod tests {
     /// 키 순서의 둘째 키를 기다리는 동안은 입력기를 끄고 글자 키를 라틴 글자로 읽는다(#973)
     #[test]
     fn pending_sequence_turns_ime_off_and_reads_latin() {
-        assert!(ime_allowed(false, false, false, false), "평소에는 켠다");
+        assert!(ime_allowed(false, false, false, false, false), "평소에는 켠다");
         assert!(
-            !ime_allowed(false, false, false, true),
+            !ime_allowed(false, false, false, true, false),
             "앞 키가 잡혀 기다리는 동안은 끈다"
         );
-        assert!(!ime_allowed(true, false, false, false), "확인 막대(#721)");
-        assert!(!ime_allowed(false, true, false, false), "복사 모드(#930)");
-        assert!(ime_allowed(false, true, true, false), "복사 모드의 찾기 막대(#932)");
-        assert!(!ime_allowed(false, true, true, true));
+        assert!(!ime_allowed(true, false, false, false, false), "확인 막대(#721)");
+        assert!(!ime_allowed(false, true, false, false, false), "복사 모드(#930)");
+        assert!(
+            ime_allowed(false, true, true, false, false),
+            "복사 모드의 찾기 막대(#932)"
+        );
+        assert!(!ime_allowed(false, true, true, true, false));
         assert!(!wants_latin_trigger(false, false), "평소 글자 키는 입력기 몫이다");
         assert!(wants_latin_trigger(true, false));
         assert!(
