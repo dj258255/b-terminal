@@ -76,7 +76,7 @@ use winit::event_loop::EventLoop;
 const USAGE: &str =
     "사용: b-terminal [--config-file <파일>] [--config-default-files=false] [--show-config] [--list-themes] [--cwd <폴더>] [-e <프로그램> [인자...]]
 
-설정: ~/.config/b-terminal/config (Ghostty와 같은 문법). 테마 914개를 넣어 두었습니다(--list-themes).
+설정: ~/.config/b-terminal/config (Ghostty와 같은 문법). 테마 913개를 넣어 두었습니다(--list-themes).
 --config-default-files=false: 위 기본 설정 파일을 읽지 않습니다(--config-file로 준 파일은 읽습니다).
 --session <파일>: kitty 세션 파일(탭·칸·폴더·명령)로 시작합니다. none이면 설정의 startup-session도 쓰지 않습니다. 상대 경로는 설정 폴더 기준입니다.
 --<설정 키>=<값>: 설정 파일의 그 키를 덮어씁니다(예: --font-size=20). 기본 설정 파일 다음, --config-file 앞에 적용합니다.";
