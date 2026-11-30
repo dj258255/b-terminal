@@ -23,6 +23,8 @@
 
   # 제어 문자는 공백으로(OSC를 끊고 다른 OSC를 끼우지 못하게)
   fn clean {|s| re:replace '[[:cntrl:]]' ' ' $s }
+  # 명령 글의 \와 ;는 VS Code 규칙으로 적는다(읽는 쪽이 첫 ;에서 끊는다). 작은따옴표 안은 글자 그대로다
+  fn command-text {|s| str:replace ';' '\x3b' (str:replace '\' '\\' (clean $s)) }
 
   fn set-prompt-state {|new| set-env __bt_prompt_state $new }
 
@@ -36,7 +38,7 @@
 
   fn mark-output-start {|line|
     set-prompt-state 'pre-exec'
-    printf "\e]633;E;%s\a" (clean $line)
+    printf "\e]633;E;%s\a" (command-text $line)
     printf "\e]133;C\a"
   }
 

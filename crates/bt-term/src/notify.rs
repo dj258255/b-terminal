@@ -975,12 +975,7 @@ fn parse_osc(s: &str) -> Option<Signal> {
                 // VS Code: 633;E;명령(;는 \x3b, \는 \\로 적는다)
                 "E" if code == "633" => {
                     let cmd = rest.split_once(';').map(|x| x.1).unwrap_or("");
-                    let cmd = cmd
-                        .split(';')
-                        .next()
-                        .unwrap_or("")
-                        .replace("\\x3b", ";")
-                        .replace("\\\\", "\\");
+                    let cmd = unescape_command(cmd.split(';').next().unwrap_or(""));
                     Signal::CommandLine(clean(&cmd, MAX_BODY))
                 }
                 _ => return None,
@@ -1344,6 +1339,28 @@ mod apc_tests {
     }
 }
 
+/// 633;E 명령 글을 왼쪽부터 한 번에 푼다(#974): `\\`는 `\`, `\x3b`는 `;`. 두 번에 나눠 바꾸면 `\\x3b`(글자 그대로의 `\x3b`)가 `\;`로 풀린다
+fn unescape_command(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find('\\') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 1..];
+        if let Some(t) = tail.strip_prefix('\\') {
+            out.push('\\');
+            rest = t;
+        } else if let Some(t) = tail.strip_prefix("x3b") {
+            out.push(';');
+            rest = t;
+        } else {
+            out.push('\\');
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1553,6 +1570,26 @@ mod tests {
             notes(b"\x1b]9;9;\"C:\\\\\"\x07").is_empty(),
             "다른 ConEmu 명령은 버린다"
         );
+    }
+
+    /// 633;E의 명령 글은 한 번에 풀어야 한다(#974): `\\x3b`는 글자 그대로 `\x3b`이지 `\;`가 아니다
+    #[test]
+    fn command_line_unescapes_in_one_pass() {
+        let line = |s: &[u8]| Scanner::default().feed(s).pop();
+        assert_eq!(
+            line(b"\x1b]633;E;sh -c 'a\\x3b b'\x07"),
+            Some(Signal::CommandLine("sh -c 'a; b'".into()))
+        );
+        assert_eq!(
+            line(b"\x1b]633;E;printf a\\\\x3bb\x07"),
+            Some(Signal::CommandLine("printf a\\x3bb".into()))
+        );
+        assert_eq!(
+            line(b"\x1b]633;E;a\\\\b\\x3bc\\q\x07"),
+            Some(Signal::CommandLine("a\\b;c\\q".into()))
+        );
+        // 둘째 `;` 뒤(VS Code의 nonce)는 명령이 아니다
+        assert_eq!(line(b"\x1b]633;E;ls;nonce\x07"), Some(Signal::CommandLine("ls".into())));
     }
 
     #[test]

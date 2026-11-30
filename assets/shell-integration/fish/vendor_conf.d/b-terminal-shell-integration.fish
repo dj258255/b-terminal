@@ -96,7 +96,8 @@ function __bt_setup --on-event fish_prompt -d "Setup b-terminal integration"
     function __bt_mark_output_start --on-event fish_preexec
         set --global __bt_prompt_state pre-exec
         # 명령 글: 제어 문자는 공백으로(OSC를 끊고 다른 OSC를 끼우지 못하게)
-        printf '\e]633;E;%s\a' (string replace -r -a '[[:cntrl:]]' ' ' -- "$argv[1]")
+        # \와 ;는 VS Code 규칙으로 적는다(읽는 쪽이 첫 ;에서 끊는다)
+        printf '\e]633;E;%s\a' (string replace -r -a '[[:cntrl:]]' ' ' -- "$argv[1]" | string replace -a '\\' '\\\\' | string replace -a ';' '\x3b')
         echo -en "\e]133;C\a"
     end
 
