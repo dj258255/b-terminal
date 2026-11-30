@@ -31,6 +31,8 @@ pub enum Action {
     Paste,
     /// 앱 안 선택 클립보드 붙여넣기(`paste_from_selection`)
     PasteSelection,
+    /// 붙여넣기 기록 목록을 띄워 글을 골라 붙인다(`paste_from_history`, iTerm2 Paste History, #961)
+    PasteFromHistory,
     NewTab,
     /// 새 창(#36)
     NewWindow,
@@ -512,6 +514,7 @@ const VOID_ACTIONS: &[&str] = &[
     "ignore",
     "paste_from_clipboard",
     "paste_from_selection",
+    "paste_from_history",
     "new_tab",
     "new_window",
     "close_surface",
@@ -603,6 +606,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
         }),
         "paste_from_clipboard" => Action::Paste,
         "paste_from_selection" => Action::PasteSelection,
+        "paste_from_history" => Action::PasteFromHistory,
         "new_tab" => Action::NewTab,
         "new_window" => Action::NewWindow,
         "close_surface" => Action::CloseSurface,
@@ -1029,6 +1033,8 @@ pub(crate) fn defaults() -> Vec<(&'static str, &'static str)> {
             ("super+shift+z", "redo"),
             // 선택 클립보드 붙여넣기(Ghostty macOS 기본)
             ("super+shift+v", "paste_from_selection"),
+            // 붙여넣기 기록(iTerm2 Paste History의 ⌘⇧H, #961). Ghostty 기본에는 없는 키다
+            ("super+shift+h", "paste_from_history"),
             // 자연스러운 글 편집(Ghostty macOS 기본, Config.zig 7408~7437줄): Cmd+←·→·Backspace는 줄 처음·끝·줄 지우기, Option+←·→는 단어 이동
             ("super+arrow_right", "text:\\x05"),
             ("super+arrow_left", "text:\\x01"),
@@ -1832,6 +1838,21 @@ mod tests {
 
     fn trig(s: &str) -> Trigger {
         parse_trigger(s).unwrap()
+    }
+
+    #[test]
+    fn paste_from_history_is_its_own_action_without_a_value() {
+        assert_eq!(
+            parse_action("paste_from_history").unwrap(),
+            Some(Action::PasteFromHistory)
+        );
+        assert!(parse_action("paste_from_history:3").is_err(), "값을 받지 않는다");
+        if cfg!(target_os = "macos") {
+            let (km, w) = Keymap::build(&[]);
+            assert!(w.is_empty());
+            let t = parse_trigger("super+shift+h").unwrap();
+            assert_eq!(km.lookup(&t), Some(&Action::PasteFromHistory), "iTerm2의 ⌘⇧H");
+        }
     }
 
     #[test]

@@ -25,6 +25,8 @@ mod kitty_images;
 /// 사람과 AppleScript가 함께 쓰는 마우스 처리(#662). 모든 플랫폼
 mod marker_cmd;
 mod mouse_core;
+/// 붙여넣기 기록(#961)의 앱 쪽 연결
+mod paste_history_cmd;
 /// AppleScript 명령과 상태 스냅숏(#634). macOS에만 있다
 #[cfg(target_os = "macos")]
 mod script;
@@ -1077,6 +1079,8 @@ struct Win {
     hints: Option<crate::hints::HintsState>,
     /// 열린 명령 팔레트(#77): 친 글, 고른 줄
     palette: Option<(String, Option<usize>)>,
+    /// 열린 팔레트가 붙여넣기 기록 목록인가(#961). 명령 목록을 열 때 꺼진다
+    palette_history: bool,
     /// 창에 마지막으로 적용한 마우스 포인터 모양(#239). 같으면 다시 적용하지 않는다
     pointer_icon: CursorIcon,
     /// 입력 중 마우스 포인터를 숨긴 상태(#250). 숨긴 동안은 Shift가 모양을 바꾸지 않는다
@@ -1188,6 +1192,7 @@ impl Win {
             copy_jump_last: None,
             hints: None,
             palette: None,
+            palette_history: false,
             pointer_icon: CursorIcon::Default,
             pointer_hidden: false,
             quick: false,
@@ -1252,6 +1257,10 @@ pub struct App {
     selection_clipboard: Option<String>,
     /// 이 앱이 마지막으로 선택 클립보드에 쓸 때 본 이름 붙은 pasteboard의 바뀜 번호(macOS, #629)
     selection_seen: Option<isize>,
+    /// 붙여넣기 기록(#961): 사람이 복사·붙여넣은 글. 앱 메모리에만 있고 창들이 함께 쓴다
+    paste_history: crate::paste_history::PasteHistory,
+    /// 스크립트(AppleScript·제어 소켓 키)가 일하는 동안 참. 이때의 복사·붙여넣기는 붙여넣기 기록에 넣지 않는다
+    scripted: bool,
     /// 시스템 설정의 스크롤 막대(앱이 앞으로 올 때마다 다시 읽는다, #630)
     system_scroller: SystemScroller,
     first: Option<SpawnOptions>,
@@ -1360,6 +1369,7 @@ impl App {
         }
         config.warnings.extend(kw);
         let (link_regex, _) = bt_term::link_regex::UserLinkRegexes::new(&config.link_url_regex);
+        let paste_history_size = config.paste_history_size;
         Self {
             config,
             link_regex,
@@ -1373,6 +1383,8 @@ impl App {
             clipboard: arboard::Clipboard::new().ok(),
             selection_clipboard: None,
             selection_seen: None,
+            paste_history: crate::paste_history::PasteHistory::new(paste_history_size),
+            scripted: false,
             system_scroller: SystemScroller::read(),
             first: Some(first),
             next_poll: Instant::now(),
@@ -2936,10 +2948,12 @@ impl App {
                     if let Some(why) = ctl_cmd::key_overlay_refusal(self.w.confirm.is_some(), other_bar) {
                         return Response::err(id, why);
                     }
+                    self.scripted = true;
                     self.send_script_key(event_loop, pid, down);
                     if let Some(up) = up {
                         self.send_script_key(event_loop, pid, up);
                     }
+                    self.scripted = false;
                     Response::ok(id, json!({}))
                 }
                 Err(r) => r,
@@ -3151,6 +3165,11 @@ impl App {
     /// 고른 글을 시스템 클립보드에 `format` 꼴로 넣는다(Ghostty `copySelectionToClipboards`). 고른 글이 없으면 하지 않는다. 했으면 true.
     /// `plain`·`vt`는 text/plain, `html`은 text/html, `mixed`는 글 + HTML. 앱 안 선택 클립보드(`selection_clipboard`)는 늘 글만이다
     fn copy_selection(&mut self, format: bt_term::CopyFormat) -> bool {
+        self.copy_selection_as(format, true)
+    }
+
+    /// `copy_selection`. `record`가 참이면 복사한 글을 붙여넣기 기록에 넣는다(사람의 복사 명령). `copy-on-select`의 자동 복사는 넣지 않는다(#961)
+    fn copy_selection_as(&mut self, format: bt_term::CopyFormat, record: bool) -> bool {
         let Some(text) = self.selection_for_copy() else {
             return false;
         };
@@ -3164,10 +3183,14 @@ impl App {
         let Some(cb) = self.clipboard.as_mut() else {
             return false;
         };
-        match payload {
+        let ok = match payload {
             crate::copy::ClipboardPayload::Text(t) => cb.set_text(t).is_ok(),
             crate::copy::ClipboardPayload::Html { html, alt } => cb.set().html(html, alt).is_ok(),
+        };
+        if ok && record {
+            self.record_paste_history(&text);
         }
+        ok
     }
 
     /// 선택 클립보드에 쓴다. macOS는 이름 붙은 pasteboard에도 써서 다른 b-terminal과 나눈다(실패해도 앱 안 저장소는 남는다).
@@ -3225,7 +3248,7 @@ impl App {
             }
         }
         if system {
-            self.copy_selection(bt_term::CopyFormat::Mixed);
+            self.copy_selection_as(bt_term::CopyFormat::Mixed, false);
         }
     }
 
@@ -3312,7 +3335,7 @@ impl App {
             }
             let text = app.clipboard.as_mut().and_then(|cb| cb.get_text().ok());
             if let Some(text) = text.filter(|t| !t.is_empty()) {
-                app.paste(text);
+                app.paste_typed(text);
             }
         };
         match self.config.right_click_action {
@@ -4977,6 +5000,7 @@ impl App {
                 if self.panes[pi].session.readonly() {
                     self.toast("읽기 전용 칸에는 붙여넣을 수 없습니다".into());
                 } else {
+                    self.record_paste_history(&text);
                     self.paste_to(h.pane, text);
                 }
             }
@@ -5349,6 +5373,7 @@ impl App {
                     Some(crate::palette::Command::Action(a)) => self.handle_action(a, event_loop),
                     Some(crate::palette::Command::OpenSettings) => self.open_settings(),
                     Some(crate::palette::Command::Focus(pane)) => self.on_note_clicked(event_loop, pane),
+                    Some(crate::palette::Command::PasteHistory(id)) => self.paste_history_pick(id),
                     None => {}
                 }
             }
@@ -5381,6 +5406,7 @@ impl App {
             | Action::SearchSelection
             | Action::WriteFile(crate::keymap::FileSource::Selection, ..) => has_selection(self),
             Action::PasteSelection => self.selection_clipboard_text().is_some(),
+            Action::PasteFromHistory => self.paste_history.len() > 0,
             Action::Paste => self
                 .clipboard
                 .as_mut()
@@ -5437,7 +5463,9 @@ impl App {
             }
             Action::StartSearch => self.start_search(),
             Action::ToggleQuickTerminal => self.toggle_quick(event_loop),
+            Action::PasteFromHistory => self.open_paste_history(),
             Action::TogglePalette => {
+                self.w.palette_history = false;
                 self.w.palette = match self.w.palette {
                     Some(_) => None,
                     // Ghostty처럼 처음에는 아무것도 고르지 않는다(Enter가 아무 일도 하지 않음)
@@ -5448,13 +5476,13 @@ impl App {
             Action::NavigateSearch(older) => self.search_step(older),
             Action::Paste => {
                 if let Some(text) = self.clipboard.as_mut().and_then(|cb| cb.get_text().ok()) {
-                    self.paste(text);
+                    self.paste_typed(text);
                 }
             }
             // 선택 클립보드 글을 시스템 클립보드와 같은 길(붙여넣기 보호)로 붙여넣는다. 비었으면 하지 않는다
             Action::PasteSelection => {
                 if let Some(text) = self.selection_clipboard_text() {
-                    self.paste(text);
+                    self.paste_typed(text);
                 }
             }
             Action::FontBigger(n) => self.set_font_size(self.focused_font_size() + n),
@@ -5918,6 +5946,7 @@ impl App {
             }
         }
         self.config = next;
+        self.paste_history.set_limit(self.config.paste_history_size);
         self.rebuild_link_regex();
         self.sync_triggers();
         // AppleScript를 껐다 켰으면 vendor에도 알린다(#634)
@@ -7241,6 +7270,9 @@ impl App {
     /// 명령 팔레트의 항목: 기본·사용자 항목과 열린 모든 창의 칸마다 `Focus: 제목` 항목(Ghostty `jumpOptions`, #690)을
     /// 함께 이름순으로 고른다
     fn palette_entries(&self) -> Vec<crate::palette::Entry> {
+        if self.w.palette_history {
+            return crate::palette::history_entries(&self.paste_history);
+        }
         let home = std::env::var("HOME").ok();
         let mut v = crate::palette::entries(&self.config.palette_entries, !self.config.palette_defaults_cleared);
         v.extend(crate::palette::focus_entries(&self.focus_panes(), home.as_deref()));

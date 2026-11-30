@@ -300,7 +300,10 @@ impl App {
             log::debug!("AppleScript: 포기된 요청을 버렸습니다: {cmd:?}");
             return;
         }
+        // 스크립트가 하는 복사·붙여넣기는 붙여넣기 기록에 넣지 않는다(#961)
+        self.scripted = true;
         let result = admit(self.config.macos_applescript, cmd).and_then(|cmd| self.run_script(event_loop, cmd));
+        self.scripted = false;
         // 읽기 쪽이 바뀐 상태를 보게 답보다 먼저 스냅숏을 넘긴다
         winit::platform::macos::set_scripting_snapshot(self.script_snapshot());
         let _ = reply.send(result);

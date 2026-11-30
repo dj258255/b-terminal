@@ -36,6 +36,7 @@ mod palette;
 mod pane_border;
 mod pane_drag;
 mod pane_font;
+mod paste_history;
 mod pointer;
 mod quick;
 mod render_path;

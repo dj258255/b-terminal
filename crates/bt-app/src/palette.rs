@@ -25,6 +25,8 @@ pub enum Command {
     OpenSettings,
     /// 그 칸(id)으로 간다(Ghostty `Focus: 제목` 항목, #690)
     Focus(u64),
+    /// 붙여넣기 기록의 글(번호, #961). 사람의 붙여넣기와 같은 함수로 붙인다
+    PasteHistory(u64),
 }
 
 /// 칸 이동 항목 수 상한. 칸이 수백 개여도 팔레트를 열고 글자를 칠 때마다 항목을 새로 만들고 거르므로 줄인다.
@@ -96,6 +98,20 @@ pub fn focus_entries(panes: &[FocusPane], home: Option<&str>) -> Vec<Entry> {
         .collect()
 }
 
+/// 붙여넣기 기록 목록의 항목: 최근 것부터(이름순으로 다시 늘어놓지 않는다). 글은 담지 않고 번호만 담는다(항목은 프레임마다 다시 만든다)
+pub fn history_entries(history: &crate::paste_history::PasteHistory) -> Vec<Entry> {
+    history
+        .iter()
+        .map(|i| Entry {
+            label: i.preview.clone(),
+            name: "paste_from_history".to_string(),
+            description: String::new(),
+            subtitle: crate::paste_history::subtitle(i.lines, i.chars),
+            command: Command::PasteHistory(i.id),
+        })
+        .collect()
+}
+
 /// 이름순으로 고른다(Ghostty `sortedTerminalPaletteOptions`): 대소문자를 가리지 않고 ":"를 탭 문자로 바꿔 견주어
 /// "Foo:"가 "Foo Bar"보다 앞에 오게 한다. 같으면 들어온 차례를 지킨다
 pub fn sort_entries(entries: &mut [Entry]) {
@@ -120,6 +136,7 @@ const ENTRIES: &[(&str, &str)] = &[
     ("복사", "copy_to_clipboard"),
     ("붙여넣기", "paste_from_clipboard"),
     ("선택 붙여넣기", "paste_from_selection"),
+    ("붙여넣기 기록", "paste_from_history"),
     ("모두 고르기", "select_all"),
     ("화면 지우기", "clear_screen"),
     ("글자 크게", "increase_font_size:1"),
@@ -344,6 +361,39 @@ mod tests {
     #[test]
     fn every_entry_parses_to_a_command() {
         assert_eq!(entries(&[], true).len(), ENTRIES.len() + 1, "동작 글이 모두 풀린다");
+    }
+
+    #[test]
+    fn history_entries_are_newest_first_one_line_and_carry_only_the_id() {
+        let mut h = crate::paste_history::PasteHistory::new(5);
+        h.record("first\nline two");
+        h.record("evil\x1b[2J\u{202E}text");
+        let e = history_entries(&h);
+        assert_eq!(e.len(), 2);
+        assert_eq!(
+            e[0].label, "evil [2Jtext",
+            "제어 문자는 공백, 방향 글자는 삭제, 이름순으로 다시 늘어놓지 않는다"
+        );
+        assert_eq!(e[1].label, "first line two");
+        assert_eq!(e[1].subtitle, "2줄 · 14자");
+        let ids: Vec<u64> = h.iter().map(|i| i.id).collect();
+        assert_eq!(e[0].command, Command::PasteHistory(ids[0]));
+        assert!(
+            e.iter()
+                .all(|x| !x.label.contains('\n') && !x.label.chars().any(char::is_control))
+        );
+        // 고르기: 글로 거른다
+        assert_eq!(filter(&e, "line"), vec![1]);
+        assert_eq!(shortcut(&Keymap::build(&[]).0, &e[0].command), "");
+    }
+
+    #[test]
+    fn paste_history_is_a_default_palette_entry() {
+        let e = entries(&[], true);
+        assert!(
+            e.iter()
+                .any(|x| x.name == "paste_from_history" && x.command == Command::Action(Action::PasteFromHistory))
+        );
     }
 
     #[test]

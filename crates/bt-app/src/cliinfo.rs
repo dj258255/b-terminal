@@ -22,6 +22,7 @@ const ACTIONS: &[&str] = &[
     "copy_to_clipboard",
     "paste_from_clipboard",
     "paste_from_selection",
+    "paste_from_history",
     "copy_url_to_clipboard",
     "copy_title_to_clipboard",
     "increase_font_size",

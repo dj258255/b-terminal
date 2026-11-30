@@ -26,6 +26,7 @@ pub fn action_for(id: &str) -> Option<MenuCommand> {
         "copy" => MenuCommand::Action(Action::Copy(bt_term::CopyFormat::Mixed)),
         "paste" => MenuCommand::Action(Action::Paste),
         "paste_selection" => MenuCommand::Action(Action::PasteSelection),
+        "paste_history" => MenuCommand::Action(Action::PasteFromHistory),
         "select_all" => MenuCommand::Action(Action::SelectAll),
         "clear_screen" => MenuCommand::Action(Action::ClearScreen),
         "bigger" => MenuCommand::Action(Action::FontBigger(1.0)),
@@ -151,6 +152,7 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
             &item("copy", "복사"),
             &item("paste", "붙여넣기"),
             &item("paste_selection", "선택 붙여넣기"),
+            &item("paste_history", "붙여넣기 기록…"),
             &item("select_all", "모두 고르기"),
             &PredefinedMenuItem::separator(),
             &item("clear_screen", "화면 지우기"),
@@ -243,6 +245,10 @@ mod tests {
         assert_eq!(
             action_for("float_on_top"),
             Some(MenuCommand::Action(Action::ToggleFloatOnTop))
+        );
+        assert_eq!(
+            action_for("paste_history"),
+            Some(MenuCommand::Action(Action::PasteFromHistory))
         );
         assert_eq!(action_for("nope"), None);
     }
