@@ -7968,10 +7968,20 @@ mod tests {
         );
     }
 
-    /// #541·#755: Ghostty와 같은 판(iTerm2-Color-Schemes 494b809, Ghostty #15311)의 테마 묶음. 5fad1bd(#541)와 494b809에서 더해진 테마가 있다
+    /// #541·#755·#954: Ghostty와 같은 판(iTerm2-Color-Schemes c7fd7a8, Ghostty #15395)의 테마 묶음. 5fad1bd(#541)와 494b809에서 더해진 테마가 있고,
+    /// c7fd7a8에서 `Zenbones`와 내용이 같던 `Zenbones Light`가 빠졌다
     #[test]
     fn bundled_themes_match_ghostty_pinned_release() {
-        assert_eq!(BUNDLED_THEMES.len(), 914, "494b809의 ghostty/ 폴더는 914개");
+        assert_eq!(BUNDLED_THEMES.len(), 913, "c7fd7a8의 ghostty/ 폴더는 913개");
+        assert!(
+            bundled_theme_text("Zenbones Light").is_none(),
+            "c7fd7a8에서 빠진 중복 테마"
+        );
+        assert!(bundled_theme_text("Zenbones").is_some());
+        // c7fd7a8에서 바뀐 색(상류 Atom One 테마 고침)
+        let c = Config::from_text("theme = Atom One Light\n", true);
+        assert_eq!(c.theme.background, Rgb::new(0xfa, 0xfa, 0xfa));
+        assert_eq!(c.theme.foreground, Rgb::new(0x38, 0x3a, 0x42));
         for name in [
             "OpenCode Dark",
             "OpenCode Light",
