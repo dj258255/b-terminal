@@ -57,10 +57,23 @@ pub struct WindowPlan {
     pub active_tab: usize,
 }
 
+/// 화면 가장자리에 고정되는 패널 창 하나(`launch --type=os-panel`, #970): 모양과 돌릴 프로그램.
+/// 패널은 탭·창 배치에 들지 않는다(kitty도 세션과 따로 OS 패널을 만든다)
+#[derive(Debug, Clone, PartialEq)]
+pub struct PanelPlan {
+    pub spec: bt_core::panel::PanelSpec,
+    pub pane: PanePlan,
+}
+
+/// 한 세션 파일에서 열 수 있는 패널 수 상한(실수로 화면 가장자리를 덮지 않게)
+pub const MAX_PANELS: usize = 4;
+
 /// 읽은 결과: 창 계획과 경고(줄 번호가 앞에 붙은 글)
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionPlan {
     pub windows: Vec<WindowPlan>,
+    /// `launch --type=os-panel`로 정한 패널들
+    pub panels: Vec<PanelPlan>,
     pub warnings: Vec<String>,
 }
 
@@ -298,6 +311,8 @@ struct LaunchOpts {
     location: Option<String>,
     bias: Option<String>,
     kind: Option<String>,
+    /// `--os-panel 이름=값`(되풀이)
+    os_panel: Vec<String>,
     /// 알아듣지만 하지 않는 옵션 이름
     ignored: Vec<String>,
 }
@@ -337,6 +352,7 @@ fn parse_launch(tokens: &[String]) -> Result<(LaunchOpts, usize), String> {
                 "location" => o.location = Some(value),
                 "bias" => o.bias = Some(value),
                 "type" => o.kind = Some(value),
+                "os-panel" => o.os_panel.push(value),
                 _ => o.ignored.push(format!("--{name}")),
             }
             i += 1;
@@ -420,6 +436,7 @@ struct Builder<'a> {
     drop_cur: bool,
     done_tabs: usize,
     panes: usize,
+    panels: Vec<PanelPlan>,
 }
 
 /// 세션 파일 글을 읽어 배치 계획을 만든다. 모르는 줄은 경고하고 넘어간다(kitty는 모르는 줄이 있으면 파일 전체를 버린다)
@@ -434,6 +451,7 @@ pub fn parse(text: &str, ctx: &Ctx) -> SessionPlan {
         drop_cur: false,
         done_tabs: 0,
         panes: 0,
+        panels: Vec::new(),
     };
     for (i, raw) in split_lines(text).enumerate() {
         b.line = i + 1;
@@ -628,6 +646,9 @@ impl Builder<'_> {
             Ok(x) => x,
             Err(e) => return self.warn(format!("launch: {e}. 이 줄을 무시했습니다")),
         };
+        if opts.kind.as_deref() == Some("os-panel") {
+            return self.launch_panel(&opts, toks.get(at..).unwrap_or_default());
+        }
         if let Some(kind) = opts.kind.as_deref().filter(|k| *k != "window") {
             return self.warn(format!(
                 "launch --type={kind}는 세션 파일에서 쓸 수 없습니다(탭은 new_tab, 창은 new_os_window). 이 줄을 무시했습니다"
@@ -724,6 +745,62 @@ impl Builder<'_> {
         }
     }
 
+    /// `launch --type=os-panel --os-panel 옵션=값 … 프로그램 인자…`(#970). 패널 하나를 계획에 더한다.
+    /// 프로그램은 (프로그램, 인자 배열)로만 넘기고 셸 문자열로 잇지 않는다. 옵션 하나라도 못 읽거나 이 앱이 하지 않는 것이면
+    /// 반쯤 된 패널을 열지 않고 이 줄 전체를 버린다
+    fn launch_panel(&mut self, opts: &LaunchOpts, command: &[String]) {
+        if self.panels.len() >= MAX_PANELS {
+            return self.warn(format!("패널이 {MAX_PANELS}개를 넘어 이 줄을 무시했습니다"));
+        }
+        let mut spec = bt_core::panel::PanelSpec::default();
+        for item in &opts.os_panel {
+            let (name, value) = match item.split_once('=') {
+                Some((n, v)) => (n, Some(v)),
+                None => (item.as_str(), None),
+            };
+            if let Err(why) = spec.set(name, value) {
+                return self.warn(format!("launch --os-panel {item}: {why}. 이 줄을 무시했습니다"));
+            }
+        }
+        for name in &opts.ignored {
+            self.warn(format!("launch 옵션 {name}는 지원하지 않아 무시했습니다"));
+        }
+        let (program, args) = match command {
+            [first, rest @ ..] if !first.is_empty() => (Some(first.clone()), rest.to_vec()),
+            [_, ..] => return self.warn("launch: 프로그램 이름이 비어 있어 이 줄을 무시했습니다"),
+            [] => (None, Vec::new()),
+        };
+        let mut env = Vec::new();
+        for e in &opts.env {
+            match e.split_once('=') {
+                Some((k, v)) if !k.is_empty() && !k.contains('\0') && !v.contains('\0') => {
+                    if env.len() < MAX_ENV {
+                        env.push((k.to_string(), v.to_string()));
+                    }
+                }
+                _ => self.warn(format!("launch --env는 `이름=값` 꼴만 지원해 무시했습니다: {e}")),
+            }
+        }
+        let cwd = match opts.cwd.as_deref() {
+            Some(c @ ("current" | "last_reported" | "oldest" | "root")) => {
+                self.warn(format!("launch --cwd={c}는 지원하지 않아 `cd` 폴더를 씁니다"));
+                None
+            }
+            Some(c) => Some(self.resolve_dir(c)),
+            None => None,
+        };
+        self.panels.push(PanelPlan {
+            spec,
+            pane: PanePlan {
+                program,
+                args,
+                cwd,
+                env,
+                title: opts.title.clone().filter(|t| !t.is_empty()),
+            },
+        });
+    }
+
     fn finish_window(&mut self, w: WinB) -> WindowPlan {
         let mut tabs = Vec::new();
         for t in w.tabs {
@@ -776,6 +853,7 @@ impl Builder<'_> {
         }
         SessionPlan {
             windows: self.done,
+            panels: self.panels,
             warnings: self.warnings,
         }
     }

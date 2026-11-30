@@ -273,6 +273,12 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `quick-terminal-autohide` | `true` `false` | `true` | 포커스를 잃으면 숨습니다. `quick-terminal-space-behavior = move`에서 Space를 옮겨 포커스를 잃었으면 숨지 않고 새 Space에 다시 뜹니다(Ghostty와 같음, macOS) |
 | `quick-terminal-animation-duration` | 초 | `0.2` | 들어오고 나가는 움직임의 길이. `0`이면 움직이지 않습니다. 가운데(`center`)는 움직이지 않습니다 |
 | `quick-terminal-space-behavior` | `move` `remain` | `move` | Space(데스크톱)를 옮길 때 퀵 터미널이 따라오는가(`move`: 지금 Space로 따라옴, `remain`: 처음 연 Space에 남음). 퀵 창이 포커스를 받을 때 `NSWindow.collectionBehavior`를 정합니다(macOS). 실제 창에서는 아직 확인하지 않았습니다 |
+| `panel-edge` | `top` `bottom` `left` `right` `center` `none` `center-sized` | `top` | `toggle_panel`이 여는 패널이 붙는 가장자리(kitty `panel --edge`). 메뉴 막대와 Dock을 뺀 영역에 놓습니다. `center`는 그 영역 전체, `none`은 왼쪽 위에 정한 크기로, `center-sized`는 가운데에 정한 크기로. `background`(바탕 화면 뒤 위젯)는 하지 않습니다. 아래 "화면 가장자리 패널" 절 |
+| `panel-lines` · `panel-columns` | `2` `2c`(칸) `30px`(점) `0`(그 축은 끝까지) | `1` · `1` | 패널의 높이(줄)와 폭(칸)(kitty `--lines`·`--columns`). 위·아래 패널은 폭이, 왼쪽·오른쪽 패널은 높이가 끝까지라 이 값을 쓰지 않습니다. 칸 수는 1000, 점은 20000까지. 음수·소수·단위 오타는 경고하고 앞의 값을 둡니다 |
+| `panel-margin-top` · `panel-margin-left` · `panel-margin-bottom` · `panel-margin-right` | 점(0~20000) | `0` | 패널의 바깥 여백(kitty `--margin-*`). kitty 문서처럼 붙은 쪽의 반대편에는 뜻이 없습니다(위 패널의 `panel-margin-bottom` 등). `center`는 네 여백으로 줄고 `none`은 왼쪽·위 여백만큼 옮기며 `center-sized`는 여백을 쓰지 않습니다 |
+| `panel-layer` | `top` `bottom` `overlay` | `top` | 창 층(kitty `--layer`). `bottom`은 보통 창 바로 아래, `top`·`overlay`는 보통 창 위(winit이 메뉴 층 가까이까지는 못 올려 둘은 같습니다). kitty의 기본은 `bottom`이지만 macOS에서는 모든 앱 창에 가려져 터미널 패널로는 쓸 수 없어 `top`입니다. `background`는 하지 않습니다 |
+| `panel-screen` | `main` `mouse` `macos-menu-bar` | `main` | 패널이 뜨는 화면(`quick-terminal-screen`과 같은 값). 보일 때마다 다시 고릅니다. kitty `--output-name`(화면 이름으로 고르기)은 하지 않습니다 |
+| `panel-command` | 명령 | 없음(기본 셸) | `toggle_panel`이 패널에서 돌릴 명령. **셸을 거치지 않고** 따옴표와 `\`를 받는 빈칸 나누기로 갈라 프로그램과 인자 배열로 띄웁니다(`command`가 `/bin/sh -c`를 거치는 것과 다릅니다. 파이프·리디렉션은 `sh -c '…'`로 직접). 없으면 `command` 설정과 상관없이 기본 셸입니다. 따옴표가 닫히지 않으면 패널을 열지 않고 알립니다 |
 | `window-save-state` | `default` `always` `never` | `default` | 앱을 끌 때(Cmd-Q) 창 크기·자리, 탭, 분할(비율), 칸의 작업 폴더, 사람이 붙인 탭·창·칸 제목(`set_tab_title`·`set_window_title`·`set_surface_title`과 `prompt_*`)과 탭 색(탭 오른쪽 단추 메뉴로 고른 것), 탭 묶음(#933: 묶음의 이름·색·접힘과 탭이 든 묶음. 묶음이 없던 옛 파일은 묶음 없음으로 읽고, 파일에서 읽은 이름은 다시 다듬으며, 떨어져 있는 같은 묶음의 탭은 첫 구간만 묶음으로 둡니다)을 적어 두고 다음에 켤 때 새 셸로 되살립니다. 프로그램이 OSC로 정한 제목과 돌던 프로그램은 되살리지 않습니다. 화면 내용은 기본으로 되살리지 않고, 아래 `window-save-state-scrollback`을 켜면 되살립니다. 제목·탭 색이 없던 옛 상태 파일도 읽고(모르는 색 이름은 그 탭만 색 없이 엽니다), 읽은 제목은 제어 문자를 지우고 200자로 자릅니다. 마지막 창을 닫아 꺼진 경우와 `-e`·`--cwd`로 띄운 경우는 되살리지 않습니다. 세션 파일(`startup-session`·`--session`)로 시작하면 그 실행에서는 되살리지 않고 세션 파일의 배치로 엽니다(끌 때의 저장은 그대로라 다음 켤 때는 이 실행의 창이 저장 대상입니다) |
 | `window-save-state-scrollback` | `true` / `false` | `false` | b-terminal 키(kitty `restore_session_after_logout`·Windows Terminal 버퍼 복원 참고). `window-save-state`가 켜져 있을 때만 뜻이 있습니다. 켜면 앱을 끌 때 칸마다 기본 화면(vim 등 대체 화면은 저장하지 않음)의 스크롤백과 보이는 줄의 글·색·굵게 같은 꾸밈을 `상태 폴더/scrollback/`(macOS는 `~/Library/Application Support/b-terminal/scrollback/`)에 적고, 켤 때 셸이 뜨기 전에 스크롤백에 놓고 끝에 저장한 시각 줄을 붙입니다. 되살릴 때는 VT 파서를 거치지 않고 셀을 격자에 직접 놓아, 파일에 OSC 52·DCS·BEL이 있어도 실행되지 않고 제어 문자는 공백이 됩니다. **평문으로 저장합니다**(키체인 암호화 없음): 폴더 0700·파일 0600이지만 같은 사용자의 프로그램과 백업은 읽을 수 있고, 화면에 찍힌 비밀번호·토큰이 끄고 켜는 동안 디스크에 남습니다. 칸 4MiB·합 32MiB를 넘으면 오래된 줄부터 버리고, 되살린 뒤·창을 모두 닫고 끈 뒤·설정을 끄고 끈 뒤에 지웁니다. 그림·링크·프롬프트 표시·돌던 프로그램은 되살리지 않습니다 |
 | `window-save-state-scrollback-lines` | 0~100000 | `1000` | b-terminal 키. 칸마다 적는 줄 수의 상한(끝에서부터, 화면 폭에서 접힌 줄은 한 줄로 셈). `0`이면 적지 않습니다. 100000을 넘는 값은 100000으로 읽습니다 |
@@ -448,6 +454,7 @@ HTML은 `<div style="font-family: monospace; white-space: pre;">` 안에 칸의 
 | `copy_mode:이름` | 복사 모드 안의 동작(기본은 `copy_mode` 키 테이블에 묶여 있고 모드 밖에서는 아무 일도 하지 않습니다). 이름: `left` `right` `up` `down` `line_start` `line_end` `top` `bottom` `half_page_up` `half_page_down` `page_up` `page_down` `select` `select_line` `select_block` `word_forward` `word_backward` `word_end` `line_content_start` `viewport_top` `viewport_middle` `viewport_bottom` `next_line` `other_end` `other_end_horiz` `search_forward` `search_backward` `search_next` `search_prev` `jump_forward` `jump_backward` `jump_till_forward` `jump_till_backward` `jump_again` `jump_reverse` `copy` `exit` | (복사 모드 안) |
 | `copy_url_to_clipboard` | 마우스 아래 링크(화면의 URL·OSC 8) 주소를 클립보드에 | (없음) |
 | `hints:종류[,동작]` | 화면에 보이는 칸에서 `종류`에 맞는 곳마다 라벨(`1`~`9`·`a`~`z`, 35개를 넘으면 `00`부터 두 글자, 맨 아래가 `1`)을 붙이고 키로 고릅니다(kitty `hints` kitten, Ghostty에는 없는 동작). 종류: `url`(스킴 주소)·`path`(경로·파일 이름, 끝의 `:줄:칸`은 뗌)·`linenum`(`경로:줄`)·`line`(줄 전체)·`hash`(16진 7~128자)·`word`(낱말, 세 글자 이상)·`hyperlink`(OSC 8 링크)·`regex`(설정 `hint-regex`에 맞는 글, 위 표)·`ip`(IPv4·IPv6 주소, 모양이 맞고 주소로 읽히는 것만). 동작: `open`(`url`·`path`·`linenum`·`hyperlink`만, 안 적으면 이것)·`copy`(시스템 클립보드, `regex`·`ip`는 안 적으면 이것이고 `open`은 받지 않음)·`paste`(그 칸에 붙여넣기, `line`·`hash`·`word`는 안 적으면 이것). 쉼표 앞뒤에 공백을 두지 않습니다. 틀린 값은 설정 경고입니다. 라벨 글자를 치면 후보가 하나 남을 때 바로 고르고, 후보가 여럿이면 더 치거나 Enter·Space로 친 라벨을 확정합니다. Backspace는 지우고 Esc는 그만둡니다. 라벨에 없는 글자는 받지 않습니다. 키는 PTY로 가지 않고(⌘·Ctrl 조합은 힌트를 닫고 키 묶음으로 갑니다) 영문 자판으로 칩니다. `open`은 ⌘클릭과 같은 길이라 확인 막대·허용 목록을 그대로 지나고 열 수 있는 것에만 라벨이 붙습니다. `paste`는 사람의 붙여넣기와 같아 괄호 붙여넣기 틀·위험 제어 바이트 바꾸기·붙여넣기 보호를 지나고 읽기 전용 칸에는 붙여넣지 않습니다. `linenum`은 `open`·`paste` 모두 편집기 명령 `$EDITOR +줄 '경로'`를 붙여넣고 Enter는 보내지 않습니다(`copy`는 그 명령을 복사). 화면 글이 바뀌면(출력·스크롤) 힌트를 닫고, 스크롤백은 찾지 않습니다(ADR-094) | macOS: `ctrl+shift+e`=`hints:url`, `ctrl+shift+p>f`=`hints:path,paste`, `ctrl+shift+p>shift+f`=`hints:path,open`, `ctrl+shift+p>l`=`hints:line,paste`, `ctrl+shift+p>w`=`hints:word,paste`, `ctrl+shift+p>h`=`hints:hash,paste`, `ctrl+shift+p>n`=`hints:linenum,open`, `ctrl+shift+p>y`=`hints:hyperlink,open`(kitty 기본 묶음과 같은 키, Ghostty 1.4.0 macOS 기본에는 없음). 다른 OS는 없음(Ghostty Linux 기본 `ctrl+shift+e`와 겹침) |
+| `toggle_panel` | 화면 가장자리에 고정되는 패널 창(kitty `panel`)을 `panel-*` 설정대로 열고, 열려 있으면 보이고 숨깁니다(숨겨도 칸의 프로그램은 계속 돕니다). 포커스를 잃어도 숨지 않습니다. 사용자가 쓴 키 묶음(`global:`도 됨)·메뉴에서만 부르고 AppleScript `perform action`에는 열지 않습니다. 창 상태 복원과 `save_as_session`에서 빠집니다. 아래 "화면 가장자리 패널" 절 | (없음) |
 | `toggle_quick_terminal` | 퀵 터미널(화면 가장자리에서 미끄러져 나오는 창) 보이기·숨기기. 자리·크기·화면·움직임은 `quick-terminal-*` 설정. 창 상태 복원에서 빠집니다 | (없음, `global:`로 묶으세요) |
 | `toggle_background_opacity` | 지금 창의 바탕 투명도를 `background-opacity`와 불투명 사이에서 바꿉니다. `background-opacity`가 1 이상이면 아무것도 하지 않습니다(창이 처음부터 불투명하게 만들어집니다). 창마다 따로이고 설정을 다시 읽어도 남습니다. 창 자체를 불투명으로 바꾸는 것이 아니라 바탕을 칠하는 알파만 바꿉니다 | (없음) |
 | `toggle_mouse_reporting` | 지금 칸의 마우스 보고(프로그램에 마우스 보내기)를 끄고 켭니다. 끄면 프로그램이 요청해도 보내지 않아 마우스로 늘 고르기를 할 수 있습니다. 처음 값은 `mouse-reporting`이고, 이 동작으로 정한 값은 그 칸에서 다시 바꿀 때까지 설정을 다시 읽어도 남습니다 | (없음) |
@@ -584,6 +591,62 @@ macOS 앱 메뉴의 `b-terminal을 기본 터미널로 지정`(`보안 키보드
 - 클릭으로 커서 옮기기(`cursor-click-to-move`)는 Ghostty처럼 수식 키를 보지 않습니다. Option을 누른 채 끌지 않고 한 번 누르면 고른 것이 없어 커서를 옮깁니다.
 - 한계: 키보드로 사각 고르기를 늘리는 동작은 없습니다. 탭 글자는 복사하면 탭으로 남고 탭이 건넌 칸은 내지 않습니다(Ghostty는 건넌 칸을 공백으로 냅니다).
 
+## 화면 가장자리 패널
+
+kitty의 `panel` kitten·`launch --type=os-panel`처럼 화면 가장자리에 붙어 늘 떠 있는 터미널 창입니다(#970). 상태 표시 프로그램이나 늘 보이는 로그를 두는 쓰임입니다. 퀵 터미널(Ghostty)과 다른 점은 아래와 같습니다.
+
+| | 퀵 터미널 | 패널 |
+|---|---|---|
+| 포커스를 잃으면 | 숨음(`quick-terminal-autohide`) | 그대로 있음 |
+| 움직임 | 가장자리에서 미끄러져 들어옴 | 없음 |
+| 크기 | 화면의 %·점 | 줄·칸 수나 점(`30px`) |
+| 개수 | 하나 | `toggle_panel`의 것 하나 + 세션 파일의 `launch --type=os-panel` 최대 4개 |
+| 닫기 | 숨기기만 | 칸의 프로그램이 끝나면 창이 닫힘(기본 `⌘W` 등 사람이 닫기도) |
+| 창 상태 복원·`save_as_session` | 빠짐 | 빠짐 |
+
+**띄우는 길은 사용자가 쓴 것뿐입니다.** ① 키 묶음의 `toggle_panel`(`keybind = global:ctrl+alt+p=toggle_panel`처럼), ② 세션 파일의 `launch --type=os-panel`(아래), 둘뿐입니다. 프로그램 출력(OSC)·제어 소켓(`btctl`)·AppleScript `perform action`으로는 띄우지 않습니다. 패널 칸의 입력·붙여넣기·보안 입력 규칙은 보통 칸과 같습니다(같은 칸 코드).
+
+```
+# 화면 아래에 두 줄짜리 패널로 htop을 띄우는 예
+panel-edge = bottom
+panel-lines = 2
+panel-command = htop -d 10
+keybind = global:ctrl+alt+p=toggle_panel
+```
+
+### 세션 파일의 `launch --type=os-panel`
+
+```
+launch --type=os-panel --os-panel edge=bottom --os-panel lines=2 --os-panel margin-left=8 htop -d 10
+```
+
+kitty 문법 그대로 `--os-panel 이름=값`을 되풀이하고(`--os-panel=이름=값`도 됨), 값은 위 `panel-*`와 같은 이름·뜻입니다(`edge`·`layer`·`lines`·`columns`·`margin-top|left|bottom|right`, `_`도 받음). 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 인자 배열입니다(셸 문자열로 잇지 않음, `$변수`는 옵션 쪽에서만 풀림). `--title`·`--cwd`·`--env`는 칸에 적용됩니다. 세션 파일 하나에 패널은 4개까지입니다. 패널은 탭·창 배치(`layout`)에 들지 않고, 창이 하나라도 열렸을 때 포커스를 가져오지 않고 열립니다. **옵션 하나라도 읽지 못하거나 이 앱이 하지 않는 것이면 그 줄 전체를 경고하고 버립니다**(반쯤 된 패널을 열지 않음).
+
+### kitty 옵션과 macOS
+
+kitty v0.51.1의 `kittens/panel/main.py`·`simple_cli_definitions.py`(옵션 문서)·`glfw/cocoa_window.m`(`_glfwPlatformSetLayerShellConfig`)으로 옵션마다 macOS에서 뜻이 있는지 읽은 결과입니다. 실제 kitty를 띄워 재지는 않았습니다.
+
+| kitty 옵션 | macOS에서 | 이 앱 |
+|---|---|---|
+| `--edge` `top` `bottom` `left` `right` `center` `none` `center-sized` | 됨(보이는 영역 = 메뉴 막대·Dock 뺀 영역에 놓음) | 함 |
+| `--edge=background`·`--layer=background` | 됨(바탕 화면 층 `kCGDesktopWindowLevel`) | 하지 않음(바탕 화면 뒤 위젯은 범위 밖) |
+| `--lines`·`--columns` | 됨 | 함(칸·`px`, `0`은 끝까지) |
+| `--margin-top`·`--margin-left`·`--margin-bottom`·`--margin-right` | 됨(문서: macOS와 Wayland) | 함(문서의 뜻대로. kitty 코드를 읽으면 여백만큼 패널 높이도 줄이는 것으로 보이는데 여기서는 문서대로 크기를 두고 자리만 옮김) |
+| `--layer` `bottom` `top` `overlay` | 됨(NSWindow 층에 대응: `bottom`=보통−1, `top`=팝업 메뉴−2, `overlay`=팝업 메뉴−1) | `bottom`=보통 창 아래(winit `AlwaysOnBottom`, kitty와 같은 층), `top`·`overlay`=보통 창 위(winit `AlwaysOnTop`, 플로팅 층). 메뉴 층까지는 못 올림 |
+| `--focus-policy` | `not-allowed`는 키 창이 못 됨, `exclusive`·`on-demand`는 같음 | 하지 않음: 포커스를 막으려면 `NSWindow`의 `canBecomeKeyWindow`를 바꾸는 하위 클래스가 필요한데 vendor/winit에 새 네이티브 코드를 더해야 합니다. 패널은 늘 포커스를 받을 수 있습니다 |
+| `--hide-on-focus-loss` | 됨 | 하지 않음(퀵 터미널이 그 일이고, 이 둘을 가르는 것이 패널의 뜻) |
+| `--grab-keyboard` | 안 됨(문서: Apple이 허가 없이 못 하게 함) | 하지 않음 |
+| `--exclusive-zone`·`--override-exclusive-zone` | 무시(문서: "Ignored on X11 and macOS") | 하지 않음 |
+| 다른 창을 밀어내는 영역(Dock 패널) | 안 됨(kitty 문서: macOS에서 도킹 패널은 다른 창이 덮는 것을 막지 못함, Apple이 API를 주지 않음) | 하지 않음. 그래서 패널은 메뉴 막대처럼 자리를 차지하지 않고, 최대화한 앱 창이 패널 자리까지 덮을 수 있습니다 |
+| `--output-name` | 됨(화면 이름으로 고름) | 하지 않음(`panel-screen`으로 앞 창·마우스·메뉴 막대 화면 중 고름) |
+| `--class`·`--app-id`·`--name` | macOS에서는 없음(`condition=not is_macos`) | 하지 않음 |
+| `--config`·`--override` | kitty 설정 파일을 따로 읽음(kitten 전용) | 하지 않음(패널은 이 앱의 설정을 그대로 씀) |
+| `--single-instance`·`--instance-group`·`--toggle-visibility`·`--if-running`·`--listen-on`·`--move-to-active-monitor`·`--start-as-hidden`·`--hold`·`--detach` 등 kitten 프로세스 옵션 | 됨(kitten 한 프로세스를 정하는 옵션) | 하지 않음(`toggle_panel`이 보이고 숨기기를 맡고, 보일 때 `panel-screen`을 다시 고름) |
+| macOS의 `hide_from_tasks`(Dock·앱 전환 목록에서 숨김), 창 크기 조절 불가 | 패널 kitten이 켬 | 하지 않음(활성화 방식은 앱 전체의 것) |
+| 모든 Space에 두기·창 순환 제외(`CanJoinAllSpaces`·`Stationary`·`IgnoresCycle`) | kitty가 켬 | 함: 패널이 키 창이 된 직후 달립니다(퀵 터미널의 Space 동작과 같은 방법). **포커스를 한 번도 받지 않은 패널에는 달리지 않습니다** |
+
+**실제 창에서 확인하지 못했습니다.** 위 동작은 코드와 kitty 원본을 읽고 정한 것이고, 순수 계산(자리·크기·옵션 읽기)은 시험이 지킵니다. 전체 화면 앱의 Space 위에 뜨는지, 여러 모니터에서 고른 화면이 맞는지, 배율이 다른 화면으로 옮기면 크기가 맞는지, 층 `top`에서 다른 앱 창과의 앞뒤, `bottom` 층 패널이 포커스를 받는지는 확인하지 않았습니다. 패널의 줄·칸 수는 패널 창의 글꼴 크기(설정 `font-size`)·패딩·탭 줄 높이를 더해 점으로 환산합니다. 환산한 크기가 실제 창에서 정확히 그 줄 수가 되는지는 확인하지 않았습니다.
+
 ## kitty 세션 파일
 
 kitty처럼 탭·칸·작업 폴더·실행할 명령을 **손으로 써 둔 파일**로 시작할 수 있습니다(#934). 창 상태 복원(`window-save-state`)이 지난번 창을 자동으로 되살리는 것이라면, 이것은 늘 같은 배치(예: 에이전트 CLI 여러 칸)로 여는 사람이 쓰는 파일입니다.
@@ -622,7 +685,7 @@ launch --title "Log" /usr/bin/tail -f /path/to/project/log/file
 | `focus_matching_window var:이름=값` | `launch --var 이름=값`을 단 첫 칸을 "지금 칸"으로(다음 `launch --location`의 붙일 곳). 다른 매치식은 무시 |
 | `os_window_title 글` | 그 창의 제목(`set_window_title`과 같은 상태) |
 
-**`launch` 옵션:** `--title 글`(`--window-title`도 같음), `--cwd 경로`(`~`·상대 경로는 세션 파일 폴더 기준. `current`·`last_reported`·`oldest`·`root`는 지원하지 않음), `--env 이름=값`(여러 번), `--var 이름=값`, `--location=vsplit|hsplit|split|before|first|after|neighbor|last|default`와 `--bias 숫자`(둘은 `splits` 레이아웃에서만 뜻이 있고 아래에), `--type=window`(탭·창은 `new_tab`·`new_os_window`로 만들므로 다른 값은 그 줄을 무시). 그 밖의 옵션(`--hold`·`--keep-focus`·`--copy-env` 등)은 경고하고 무시합니다. 값을 받는 옵션으로 아는 이름은 kitty `launch.py`의 옵션 목록(30개와 `-w`)이고, 목록에 없는 `--옵션`은 값 없는 깃발로 봅니다. 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 그 프로그램의 인자입니다(`--` 뒤도).
+**`launch` 옵션:** `--title 글`(`--window-title`도 같음), `--cwd 경로`(`~`·상대 경로는 세션 파일 폴더 기준. `current`·`last_reported`·`oldest`·`root`는 지원하지 않음), `--env 이름=값`(여러 번), `--var 이름=값`, `--location=vsplit|hsplit|split|before|first|after|neighbor|last|default`와 `--bias 숫자`(둘은 `splits` 레이아웃에서만 뜻이 있고 아래에), `--type=window`(탭·창은 `new_tab`·`new_os_window`로 만들므로 다른 값은 그 줄을 무시. 단 `--type=os-panel`은 화면 가장자리 패널로 열립니다: 위 "화면 가장자리 패널" 절). 그 밖의 옵션(`--hold`·`--keep-focus`·`--copy-env` 등)은 경고하고 무시합니다. 값을 받는 옵션으로 아는 이름은 kitty `launch.py`의 옵션 목록(30개와 `-w`)이고, 목록에 없는 `--옵션`은 값 없는 깃발로 봅니다. 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 그 프로그램의 인자입니다(`--` 뒤도).
 
 **명령은 인자 배열로 갑니다.** 낱말은 셸처럼 나눕니다(`'…'`, `"…"`, 따옴표 밖의 `\글자`, ANSI-C `$'…'`). 나눈 낱말은 프로그램과 인자 배열 그대로 칸에 넘기고, 셸 명령 문자열로 이어 붙이지 않습니다(설정 `command`가 `/bin/sh -c`를 거치는 것과 다릅니다). 그래서 `launch sh -c "a; b"`의 `a; b`는 한 인자이고, 파이프·리디렉션을 쓰려면 `sh -c`를 직접 쓰면 됩니다.
 

@@ -26,6 +26,7 @@ mod kitty_images;
 mod marker_cmd;
 mod mouse_core;
 /// 붙여넣기 기록(#961)의 앱 쪽 연결
+mod panel_cmd;
 mod paste_history_cmd;
 /// AppleScript 명령과 상태 스냅숏(#634). macOS에만 있다
 #[cfg(target_os = "macos")]
@@ -1108,6 +1109,8 @@ struct Win {
     quick_place: Option<(crate::quick::Rect, (f64, f64))>,
     /// 퀵 창의 들어오고 나가는 움직임(#110)
     quick_anim: Option<QuickAnim>,
+    /// 화면 가장자리에 고정된 패널 창이면 그 모양(#970). 퀵 터미널과 달리 포커스를 잃어도 숨지 않는다. 창 상태 복원·세션 저장에서 뺀다
+    panel: Option<crate::panel::PanelState>,
     /// 키 순서(`ctrl+a>n`)의 기다리는 앞 키들(#106)
     keyseq: crate::keymap::Sequencer,
     /// AppleScript `send key`의 키 순서와 그 칸(#650). 사람의 `keyseq`와 섞이지 않게 따로 둔다
@@ -1159,6 +1162,11 @@ struct Win {
 }
 
 impl Win {
+    /// 퀵 터미널이나 패널 창인가. 보통 창과 달리 꾸밈·탭 떼기·크기 요청·창 상태 복원·세션 저장의 대상이 아니다
+    fn is_special(&self) -> bool {
+        self.quick || self.panel.is_some()
+    }
+
     fn new(font_size: f32) -> Self {
         static NEXT_SERIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         Self {
@@ -1213,6 +1221,7 @@ impl Win {
             quick_space: None,
             quick_place: None,
             quick_anim: None,
+            panel: None,
             keyseq: Default::default(),
             script_keyseq: None,
             confirm: None,
@@ -5493,6 +5502,7 @@ impl App {
             }
             Action::StartSearch => self.start_search(),
             Action::ToggleQuickTerminal => self.toggle_quick(event_loop),
+            Action::TogglePanel => self.toggle_panel(event_loop),
             Action::PasteFromHistory => self.open_paste_history(),
             Action::TogglePalette => {
                 self.w.palette_history = false;
@@ -6321,7 +6331,7 @@ impl App {
         for w in std::iter::once(&self.w).chain(&self.others) {
             let Some(g) = &w.gfx else { continue };
             g.window.set_theme(theme);
-            if !w.quick {
+            if !w.is_special() {
                 g.window.set_decorations(decorated);
             }
             #[cfg(target_os = "macos")]
@@ -6375,7 +6385,12 @@ impl App {
         };
         #[cfg(not(target_os = "macos"))]
         let simple_fullscreen = false;
-        if !single || self.w.quick || g.window.fullscreen().is_some() || simple_fullscreen || g.window.is_maximized() {
+        if !single
+            || self.w.is_special()
+            || g.window.fullscreen().is_some()
+            || simple_fullscreen
+            || g.window.is_maximized()
+        {
             log::debug!("창 크기 바꾸기 요청을 무시했습니다(탭·분할·퀵·전체 화면·최대화)");
             return;
         }
@@ -6453,7 +6468,7 @@ impl App {
     /// `toggle_window_decorations`: 지금 창의 제목 막대·테두리를 켜고 끈다. 위쪽 비움 높이는 `top_inset`이
     /// 창의 지금 꾸밈 상태(`is_decorated`)에서 그때그때 구하므로 격자만 다시 맞춘다. 퀵 창은 늘 꾸밈이 없다
     fn toggle_window_decorations(&mut self) {
-        if self.w.quick {
+        if self.w.is_special() {
             return;
         }
         let Some(g) = &self.w.gfx else { return };
@@ -6465,7 +6480,7 @@ impl App {
     fn goto_window(&mut self, delta: isize) {
         let serials: Vec<u64> = std::iter::once(&self.w)
             .chain(&self.others)
-            .filter(|w| w.gfx.is_some() && !w.quick)
+            .filter(|w| w.gfx.is_some() && !w.is_special())
             .map(|w| w.serial)
             .collect();
         let Some(target) = crate::winact::pick_window(&serials, self.w.serial, delta) else {
@@ -6507,7 +6522,10 @@ impl App {
 
     /// `move_tab_to_new_window`와 같고, `at`(화면 좌표)이 있으면 새 창을 그 왼쪽 위에 둔다(탭을 끌어 떼기, #935)
     fn move_tab_to_new_window_at(&mut self, event_loop: &ActiveEventLoop, at: Option<(i32, i32)>) {
-        if self.w.quick || !crate::winact::can_detach_tab(self.w.tabs.len()) || self.w.active >= self.w.tabs.len() {
+        if self.w.is_special()
+            || !crate::winact::can_detach_tab(self.w.tabs.len())
+            || self.w.active >= self.w.tabs.len()
+        {
             return;
         }
         let Some(gfx) = self.create_gfx_with(event_loop, false) else {
@@ -6729,6 +6747,15 @@ impl App {
 
     /// 퀵 창을 띄울 화면(논리 점): `quick-terminal-screen`. 찾지 못하면 메뉴 막대 화면
     fn quick_screen(&self, event_loop: &ActiveEventLoop) -> Option<crate::quick::Rect> {
+        self.screen_area(event_loop, self.config.quick.screen)
+    }
+
+    /// 고른 화면에서 메뉴 막대와 Dock을 뺀 영역(논리 점). 퀵 터미널과 패널이 같이 쓴다. 찾지 못하면 메뉴 막대 화면
+    fn screen_area(
+        &self,
+        event_loop: &ActiveEventLoop,
+        which: bt_core::config::QuickScreen,
+    ) -> Option<crate::quick::Rect> {
         let logical = |m: &winit::monitor::MonitorHandle| {
             let sf = m.scale_factor();
             let (p, s) = (m.position(), m.size());
@@ -6745,7 +6772,7 @@ impl App {
         let primary = logical(&primary);
         #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
         let screens: Vec<crate::quick::Rect> = event_loop.available_monitors().map(|m| logical(&m)).collect();
-        let picked = match self.config.quick.screen {
+        let picked = match which {
             bt_core::config::QuickScreen::MenuBar => None,
             #[cfg(target_os = "macos")]
             bt_core::config::QuickScreen::Main => crate::quick::main_screen(primary.h).and_then(|r| {
@@ -6851,7 +6878,7 @@ impl App {
         let mut wi = 0usize;
         let windows: Vec<crate::state::SavedWindow> = std::iter::once(&self.w)
             .chain(&self.others)
-            .filter(|w| !w.tabs.is_empty() && !w.quick)
+            .filter(|w| !w.tabs.is_empty() && !w.is_special())
             .filter_map(|w| {
                 let g = w.gfx.as_ref()?;
                 let size = g.window.inner_size();
@@ -9256,6 +9283,10 @@ impl ApplicationHandler<UserEvent> for App {
                 // 퀵 터미널이 키 창이 되면 Space 동작을 정한다(quick-terminal-space-behavior, #196)
                 if focused && self.w.quick {
                     crate::quick::apply_space_behavior(self.config.quick.space);
+                }
+                // 패널이 키 창이 되면 모든 Space에 두고 창 순환에서 뺀다(#970)
+                if focused && self.w.panel.is_some() {
+                    crate::panel::apply_space_behavior();
                 }
                 if focused {
                     // 창으로 돌아오면 보고 있던 탭의 안 읽음을 지운다

@@ -278,6 +278,11 @@ pub fn resolve_script_action(action: &str) -> Option<crate::keymap::Action> {
             None
         }
         // 세션 파일은 칸에서 돌릴 명령을 담고, 쓰기는 스크립트가 고른 경로를 덮을 수 있다. 사람이 쓴 키 묶음·메뉴·팔레트에서만 부른다(ADR-104)
+        // 패널은 `panel-command`를 돌리는, 포커스를 잃어도 숨지 않고 화면 가장자리를 덮는 창을 새로 띄운다. 사람이 쓴 키 묶음에서만 부른다(ADR-108)
+        Ok(crate::keymap::Action::TogglePanel) => {
+            log::debug!("AppleScript perform action: 패널 동작은 스크립트에 열지 않습니다");
+            None
+        }
         Ok(crate::keymap::Action::SaveAsSession(_) | crate::keymap::Action::GotoSession(_)) => {
             log::debug!("AppleScript perform action: 세션 파일 동작은 스크립트에 열지 않습니다");
             None
@@ -912,6 +917,21 @@ mod tests {
             assert!(resolve_script_action(closed).is_none(), "{closed}");
         }
         assert!(resolve_script_action("new_tab").is_some(), "다른 동작은 그대로");
+    }
+
+    #[test]
+    fn panel_action_is_closed_to_scripts() {
+        // 패널을 여는 길은 사용자가 쓴 설정·키 묶음·세션 파일·명령줄뿐이다(ADR-108)
+        assert!(resolve_script_action("toggle_panel").is_none());
+        assert_eq!(
+            parse_script_action("toggle_panel").unwrap(),
+            crate::keymap::Action::TogglePanel,
+            "해석은 되지만 실행 대상에서 걸러진다"
+        );
+        assert!(
+            resolve_script_action("toggle_quick_terminal").is_some(),
+            "퀵 터미널은 그대로"
+        );
     }
 
     #[test]

@@ -46,7 +46,7 @@ impl App {
     pub(super) fn session_snapshot(&self) -> Vec<WindowPlan> {
         std::iter::once(&self.w)
             .chain(&self.others)
-            .filter(|w| !w.tabs.is_empty() && !w.quick)
+            .filter(|w| !w.tabs.is_empty() && !w.is_special())
             .map(|w| WindowPlan {
                 title: w.window_title.clone(),
                 active_tab: w.active.min(w.tabs.len() - 1),
@@ -150,8 +150,8 @@ impl App {
 
     /// `goto_session:경로`: 세션 파일을 읽어 그 배치를 연다. 첫 창은 지금 창에 탭으로 더하고 나머지 창은 새 창으로 연다
     pub(super) fn goto_session(&mut self, event_loop: &ActiveEventLoop, raw: &str) {
-        if self.w.quick {
-            self.toast("퀵 터미널에서는 세션 파일을 열 수 없습니다".to_string());
+        if self.w.is_special() {
+            self.toast("퀵 터미널과 패널에서는 세션 파일을 열 수 없습니다".to_string());
             return;
         }
         let home = std::env::var_os("HOME")

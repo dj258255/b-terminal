@@ -845,6 +845,12 @@ pub struct Config {
     pub confirm_close: ConfirmClose,
     /// 퀵 터미널의 자리·크기·화면·자동 숨김·움직임(Ghostty `quick-terminal-*`, #110)
     pub quick: QuickTerminal,
+    /// 화면 가장자리에 고정되는 패널 창의 모양(kitty `panel`, #970). `toggle_panel`이 이 모양으로 연다
+    pub panel: crate::panel::PanelSpec,
+    /// 패널이 뜨는 화면(퀵 터미널의 `quick-terminal-screen`과 같은 값)
+    pub panel_screen: QuickScreen,
+    /// 패널에서 돌릴 명령(`panel-command`). 셸을 거치지 않고 빈칸으로 갈라 인자 배열로 띄운다. 없으면 기본 셸
+    pub panel_command: Option<String>,
     /// 배경 그림(Ghostty `background-image`·`-opacity`·`-position`·`-fit`·`-repeat`, #134)
     pub background_image: Option<PathBuf>,
     pub background_image_opacity: f32,
@@ -2060,6 +2066,9 @@ impl Default for Config {
             macos_custom_icon: None,
             confirm_close: ConfirmClose::True,
             quick: QuickTerminal::default(),
+            panel: crate::panel::PanelSpec::default(),
+            panel_screen: QuickScreen::Main,
+            panel_command: None,
             background_image: None,
             background_image_opacity: 1.0,
             background_image_position: BgPosition::Center,
@@ -4279,6 +4288,19 @@ impl Config {
                 Ok(d) if d.is_finite() && d >= 0.0 => self.quick.animation = d.min(5.0),
                 _ => bad(warnings),
             },
+            "panel-edge" | "panel-layer" | "panel-lines" | "panel-columns" | "panel-margin-top" | "panel-margin-left"
+            | "panel-margin-bottom" | "panel-margin-right" => {
+                if let Err(why) = self.panel.set(&e.key["panel-".len()..], Some(v)) {
+                    warnings.push(format!("{}:{}: {} 값을 읽지 못했습니다: {why}", e.file.display(), e.line, e.key));
+                }
+            }
+            "panel-screen" => match v {
+                "main" => self.panel_screen = QuickScreen::Main,
+                "mouse" => self.panel_screen = QuickScreen::Mouse,
+                "macos-menu-bar" => self.panel_screen = QuickScreen::MenuBar,
+                _ => bad(warnings),
+            },
+            "panel-command" => self.panel_command = Some(v.to_string()).filter(|s| !s.is_empty()),
             "confirm-close-surface" => match v {
                 "true" => self.confirm_close = ConfirmClose::True,
                 "false" => self.confirm_close = ConfirmClose::False,
@@ -6815,6 +6837,50 @@ mod tests {
             Config::from_text("quick-terminal-screen = left\n", true).warnings.len(),
             1
         );
+    }
+
+    #[test]
+    fn panel_keys_read_kitty_options_and_reject_the_rest() {
+        use crate::panel::{PanelDim, PanelEdge, PanelLayer};
+        let d = Config::default();
+        assert_eq!(d.panel, crate::panel::PanelSpec::default());
+        assert_eq!((d.panel_screen, d.panel_command.as_deref()), (QuickScreen::Main, None));
+        let c = Config::from_text(
+            "panel-edge = bottom\npanel-layer = bottom\npanel-lines = 3\npanel-columns = 80px\npanel-margin-top = 4\npanel-margin-left = 5\npanel-margin-bottom = 6\npanel-margin-right = 7\npanel-screen = mouse\npanel-command = htop -d 10\n",
+            true,
+        );
+        assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+        let p = c.panel;
+        assert_eq!((p.edge, p.layer), (PanelEdge::Bottom, PanelLayer::Bottom));
+        assert_eq!((p.lines, p.columns), (PanelDim::Cells(3), PanelDim::Px(80)));
+        assert_eq!(
+            (p.margin_top, p.margin_left, p.margin_bottom, p.margin_right),
+            (4, 5, 6, 7)
+        );
+        assert_eq!(
+            (c.panel_screen, c.panel_command.as_deref()),
+            (QuickScreen::Mouse, Some("htop -d 10"))
+        );
+        // 틀린 값은 경고 하나, 앞의 값을 지우지 않는다
+        for bad in [
+            "panel-edge = background",
+            "panel-edge = diagonal",
+            "panel-layer = background",
+            "panel-lines = -1",
+            "panel-lines = 2lines",
+            "panel-columns = ",
+            "panel-margin-top = -1",
+            "panel-margin-left = 1.5",
+            "panel-screen = left",
+        ] {
+            let c = Config::from_text(&format!("panel-edge = right\npanel-lines = 2\n{bad}\n"), true);
+            assert_eq!(c.warnings.len(), 1, "{bad}: {:?}", c.warnings);
+            assert_eq!(
+                (c.panel.edge, c.panel.lines),
+                (PanelEdge::Right, PanelDim::Cells(2)),
+                "{bad}"
+            );
+        }
     }
 
     #[test]

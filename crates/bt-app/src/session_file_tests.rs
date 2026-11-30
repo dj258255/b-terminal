@@ -431,3 +431,89 @@ fn read_file_limits_and_kinds() {
         let _ = std::fs::remove_file(f);
     }
 }
+
+// ---- launch --type=os-panel (#970) ----
+
+#[test]
+fn os_panel_lines_make_panels_apart_from_the_window_layout() {
+    use bt_core::panel::{PanelDim, PanelEdge, PanelLayer};
+    let p = parse_text(
+        "launch --type=os-panel --os-panel edge=bottom --os-panel lines=2 --os-panel margin_left=8 --env A=1 --cwd ~/w --title st htop -d 5\n\
+         launch --type=os-panel --os-panel=edge=left --os-panel=columns=30px --os-panel layer=bottom\n\
+         launch main-shell\n",
+    );
+    assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+    assert_eq!(p.panels.len(), 2);
+    let a = &p.panels[0];
+    assert_eq!(
+        (a.spec.edge, a.spec.lines, a.spec.margin_left),
+        (PanelEdge::Bottom, PanelDim::Cells(2), 8)
+    );
+    assert_eq!(a.spec.layer, PanelLayer::Top, "layer를 안 주면 기본");
+    assert_eq!(a.pane.program.as_deref(), Some("htop"));
+    assert_eq!(a.pane.args, ["-d", "5"]);
+    assert_eq!(a.pane.env, [("A".to_string(), "1".to_string())]);
+    assert_eq!(a.pane.cwd.as_deref(), Some(Path::new("/home/u/w")));
+    assert_eq!(a.pane.title.as_deref(), Some("st"));
+    let b = &p.panels[1];
+    assert_eq!(
+        (b.spec.edge, b.spec.columns, b.spec.layer),
+        (PanelEdge::Left, PanelDim::Px(30), PanelLayer::Bottom)
+    );
+    assert_eq!(b.pane.program, None, "프로그램이 없으면 기본 셸");
+    // 패널은 탭·창 배치에 들지 않는다: 보통 칸 하나만
+    assert_eq!(p.windows.len(), 1);
+    assert_eq!(tab0(&p).panes.len(), 1);
+    assert_eq!(tab0(&p).panes[0].program.as_deref(), Some("main-shell"));
+}
+
+#[test]
+fn os_panel_command_is_an_argv_never_a_shell_string() {
+    let p = parse_text("launch --type=os-panel sh -c 'echo $HOME; rm -rf x' '$PROJ'\n");
+    assert!(p.warnings.is_empty(), "{:?}", p.warnings);
+    let pane = &p.panels[0].pane;
+    assert_eq!(pane.program.as_deref(), Some("sh"));
+    assert_eq!(
+        pane.args,
+        ["-c", "echo $HOME; rm -rf x", "$PROJ"],
+        "$변수는 옵션 쪽에서만 풀고 인자는 그대로"
+    );
+}
+
+#[test]
+fn os_panel_with_an_option_we_do_not_do_is_dropped_whole() {
+    for opt in [
+        "focus-policy=exclusive",
+        "hide-on-focus-loss",
+        "exclusive-zone=20",
+        "output-name=DP-1",
+        "edge=background",
+        "layer=background",
+        "lines=abc",
+        "nope=1",
+        "margin-top=-4",
+    ] {
+        let p = parse_text(&format!(
+            "launch --type=os-panel --os-panel edge=top --os-panel {opt} htop\nlaunch ok\n"
+        ));
+        assert!(p.panels.is_empty(), "{opt}: 반쯤 된 패널을 열지 않는다");
+        assert_eq!(p.warnings.len(), 1, "{opt}: {:?}", p.warnings);
+        assert!(p.warnings[0].contains("이 줄을 무시"), "{opt}: {:?}", p.warnings);
+        assert_eq!(tab0(&p).panes.len(), 1, "{opt}: 뒤 줄은 그대로");
+    }
+}
+
+#[test]
+fn os_panel_count_is_capped() {
+    let text = "launch --type=os-panel htop\n".repeat(MAX_PANELS + 2);
+    let p = parse_text(&text);
+    assert_eq!(p.panels.len(), MAX_PANELS);
+    assert_eq!(p.warnings.len(), 2, "{:?}", p.warnings);
+}
+
+#[test]
+fn other_launch_types_are_still_refused() {
+    let p = parse_text("launch --type=overlay x\nlaunch --type=os-window y\n");
+    assert!(p.panels.is_empty());
+    assert_eq!(p.warnings.len(), 2, "{:?}", p.warnings);
+}
