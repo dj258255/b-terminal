@@ -1957,12 +1957,105 @@ Ghostty 1.4.0·kitty 견주기 셋째 판. kitty에 있는 화면·입력 소품
 | [#892](https://github.com/dj258255/b-terminal/issues/892) | 대체 글꼴 크기 맞춤 | [#897](https://github.com/dj258255/b-terminal/pull/897) | 11-26 15:19 → 19:14 | 고치기 에이전트, 실제 창 전·뒤 비교, #891과의 충돌 합침, 되돌림 다시 확인·병합 |
 | [#893](https://github.com/dj258255/b-terminal/issues/893) | 시각 벨 | [#898](https://github.com/dj258255/b-terminal/pull/898) | 11-26 15:19 → 19:32 | 고치기 에이전트, 절반 시간을 kitty 소스대로 고침, 실제 창, #891과의 충돌 합침, 병합 |
 
+## 0.116.0 (2026-11-30)
+
+0.107~0.116 마일스톤을 한 판으로 냅니다. 2026-11-27 10시쯤부터 이 Mac의 커널 tty가 막혀 PTY를 여는 프로세스가 끊을 수 없는 대기에 걸렸고, 그동안 PR 35개(#906~#972)를 PTY 시험과 실제 창 확인 없이 병합했습니다(뺀 시험은 CI가 돌림). 11-30 13:08 재부팅 뒤 전체 시험과 실제 창 확인을 한꺼번에 했고, 거기서 찾은 결함 셋(#973·#974·#976)을 고쳐 넣었습니다. 0.107.0~0.115.0은 따로 태그하지 않았습니다.
+
+- 판의 내용
+  - 0.107~0.109 화면 모양 둘째~넷째: 글리프 가로 소수 픽셀 자리, 탭 줄 모양·색·자리·제목 틀, 픽셀 스크롤, 글자 덮음 곡선, 스크롤 막대 모양, 칸 테두리, 칸 제목 막대.
+  - 0.110~0.113 다른 터미널의 대표 기능과 b-studio 연동: 제어 소켓의 탭 상태·이벤트 구독(`btctl watch`), OSC 21337, 명령 블록 표시, kitty 마커와 정규식 링크, 안전한 트리거, vi 복사 모드, kitty 세션 파일로 시작, 세로 탭 줄과 탭 떼기, 탭 묶음.
+  - 0.114 원본 대조: 넣어 둔 테마 913개, 일부 스크롤 때의 고르기(kitty 668c77f), Ghostty OSC 파서 시험 285개 견주기(OSC 52·777을 좁힘).
+  - 0.115~0.116 kitty·iTerm2 기능: 힌트 정규식·ip, `save_as_session`·`goto_session`, 붙여넣기 기록, 유니코드 글자 넣기, 화면 가장자리 패널.
+- 사용자가 쓰던 동작이 바뀝니다.
+  - 글자가 칸 안에서 가로로 소수 픽셀만큼 옮겨져 그려집니다(Ghostty 1.4.0처럼, 기본 글꼴에서 0.1px). `adjust-cell-width`로 칸을 넓히면 글자가 칸 가운데에 놓입니다.
+  - OSC 52는 인자가 셋일 때만, OSC 777 알림은 제목 뒤에 `;`가 있을 때만 받습니다(Ghostty처럼).
+  - 한글 입력 소스에서 키 순서의 둘째 키와 유니코드 글자 넣기 막대의 글자 키를 ⌘ 층 글자로 읽습니다(그동안만 그 창의 입력기를 끔).
+  - 그 밖의 새 기능은 설정을 적거나 키를 눌러야 켜집니다.
+- 전체 시험: 재부팅 뒤 `cargo test --workspace`를 PTY 시험까지 돌렸습니다(0.106 뒤 main f7b6283f에서 통과 3543개, 마지막 수정 뒤 3549개, 실패 0).
+  - `bt-term`의 `concurrent_spawns_do_not_fail_on_transient_openpty_errors`가 약 15분 사이 전체 시험에서 세 번 실패했습니다(`openpty: Device not configured`, 6400번 가운데 9~12번). 같은 코드로 그 뒤 통과했고, 단독 실행 네 번과 f7b6283f의 전체 시험도 통과했습니다. 원인은 확인하지 못했습니다(그 시간대 기계의 PTY 일시 오류로 봄). 다시 나오면 이슈로 엽니다.
+- 실제 창 확인: 격리한 창(HOME·짧은 TMPDIR), 묶음 앱, `/bin/sh`와 zsh(셸 통합), 항목마다 한 번. 키는 `CGEvent.postToPid`, 마우스는 AppleScript로 보냈습니다. 글로 읽을 수 있는 것은 `btctl`·AppleScript·창 목록으로, 화면은 자리 비움일 때만 창을 잠깐 앞으로 올려 찍고 본 뒤 지웠습니다.
+  - 기대대로였던 것
+    - 탭 줄: `powerline`·`slant` 모양, 아래쪽·왼쪽 자리, 제목 틀(`{index}:{title}`)과 활동 기호, 묶음 머리표.
+    - 칸: 제목 막대(칸 둘, `stty size` 줄 수와 화면 줄 수가 같음), 테두리(`window-border-width = 2pt`에서 고른 칸 쪽 초록·옆 칸 쪽 파랑을 픽셀로 셈), 스크롤 막대(`scrollbar = always`에서 한 칸 폭 빨간 둥근 손잡이와 트랙), 픽셀 스크롤(맨 아랫줄이 걸쳐 그려짐), 밝은 테마 `Atom One Light`와 `text-composition-strategy = platform`, `+list-themes` 913개.
+    - 제어 소켓: OSC 21337 뒤 `list --json`의 `status`(working·blocked·지움), `watch`의 status·notification·tab_opened·tab_closed, 아홉째 `watch` 거절, 멈춘(`kill -STOP`) 구독자가 있어도 앱이 답함, `send --key`, 묶음 이름·접힘.
+    - 명령 블록(zsh): 실패 빨강·성공 초록 막대, `btctl run`의 종료 코드, `last --json`.
+    - 마커(`toggle_marker`, `scroll_to_mark` 앞·뒤, `remove_marker`), 트리거(강조, 다른 탭의 `attention`), 잘못된 정규식의 설정 경고.
+    - vi 복사 모드: 제목 표시, 블록 커서, `v`·`w`로 고른 글(`get-text --extent selection`), 키가 셸에 가지 않음.
+    - 일부 스크롤과 고르기(#956): 영역 밖 줄의 고르기는 그대로, 영역에 걸친 고르기는 지워짐.
+    - 세션: `--session`으로 tall 세 칸(20x38, 9x38, 9x38)과 폴더, `os-panel` 줄이 화면 위에 한 줄 패널로 뜨고 포커스를 가져가지 않음. `save_as_session`이 0600 파일을 쓰고, 같은 이름은 확인 막대에서 n이면 그대로, AppleScript로는 false. 서브셸(`(cd /tmp && sleep)`)이 도는 동안에도 셸의 폴더를 씀(#967). `goto_session`이 지금 창에 탭을 더함.
+    - 힌트: `hint-regex`의 라벨과 `,paste`, `hints:regex,open`의 설정 경고.
+    - 유니코드 글자 넣기: `2192` → `→`, `2603` 목록, `1f600` → 😀(고친 뒤, 한글 입력 소스).
+    - 붙여넣기 기록: 목록이 뜨고 힌트로 붙인 글이 기록됨, `paste-history-size = 0`이면 뜨지 않음.
+    - 패널: `panel-edge = bottom`·`panel-lines = 2`가 Dock 바로 위에 화면 폭으로(2056x51pt, 떠 있는 층), 다시 누르면 숨고 보임, 칸에서 `exit`하면 닫힘.
+  - 실제 창에서 찾은 것
+    - 셸 통합의 명령 글이 `;`에서 잘림(#974, troubleshooting 129).
+    - 한글 입력 소스에서 키 순서의 글자 둘째 키가 맞지 않고 셸에 들어감(#973, troubleshooting 130). ADR-070이 한계로 적어 둔 것을 풀었습니다.
+    - 한글 입력 소스에서 유니코드 글자 넣기 막대에 `e`가 `ㄷ`으로 들어감(#976, troubleshooting 131).
+    - 둘은 그동안의 실제 창 확인이 영문 입력 소스에서만 돌아 안 보였던 것입니다. 이번에는 시험 때 입력 소스가 한글이었습니다(시험 중 입력 소스는 바꾸지 않음).
+  - 확인하지 못한 것
+    - 네이티브 전체 화면에서 투명도 끄기(#921): 전체 화면이 쓰는 사람의 화면을 차지해 띄우지 않았습니다.
+    - 탭을 창 밖으로 끌어 떼기(#935), 명령 막대 위의 마우스 띠(#927), 스크롤 막대의 마우스 올림 폭·끌기(#917), 링크 hover(#924): 진짜 마우스가 있어야 합니다. 보통 URL의 ⌘클릭이 열리는 것은 AppleScript 마우스로 봤습니다.
+    - OSC 52와 OSC 777 알림(#760): 시스템 클립보드와 데스크톱 알림을 건드리지 않아 보내지 않았습니다. 붙여넣기 기록의 ⌘C 길(#961)도 같습니다.
+    - 패널의 `panel-layer` 값들, Space 옮기기, 전체 화면 앱 위, 모니터 둘(#970).
+    - 접힌 묶음의 탭 줄 모양: 묶음에 탭 하나만 넣고 봐서 접힘이 화면에 드러나지 않았습니다(`list`의 "접힘"은 확인).
+    - 영문 입력 소스에서 #973·#976을 고친 뒤의 동작(단위 시험만).
+    - PTY 처리량 측정(#923의 후속): 하지 않았습니다.
+- 진행 중 일
+  - 주 세션의 시험 실수가 여덟 있었고 모두 결함이 아니었습니다: 저장 파일 이름(확장자를 붙이지 않음), 힌트 라벨(숫자부터), 키 도구의 수식 키 이름, `btctl run`에 넘긴 인자가 공백으로 이어져 `exit`가 셸을 닫음, `scrollbar` 기본값 `system`, 1px 테두리, 먼저 골라 둔 글 위의 ⌘클릭(끈 것으로 봄), 주소가 아닌 정규식 링크.
+  - #976을 올리던 중 네트워크가 끊겨 검사 지켜보기가 한 번 실패했습니다. 검사는 통과해 있었고 다시 확인한 뒤 병합했습니다.
+  - ship 도구의 clippy 검사가 `pipefail`과 `grep -q` 때문에 경고를 놓쳐 온 것을 11-30에 고쳤고, 경고의 뿌리는 #963으로 없앴습니다.
+  - #967 커밋의 자동 보안 검토는 모델에 닿지 못해 끝나지 않았습니다.
+- 그대로 둔 것(주 세션 추천안): `paste-actions` 기본 `no-op`, OSC 52의 다른 종류 글자와 패딩 없는 base64는 받지 않음.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.107 | [#901](https://github.com/dj258255/b-terminal/issues/901) | 탭 줄 모양과 탭 색을 kitty처럼 고름: tab-bar-style 등 키 13개 | [#907](https://github.com/dj258255/b-terminal/pull/907) | 11-27 07:28 |
+| 0.107 | [#902](https://github.com/dj258255/b-terminal/issues/902) | 트랙패드 픽셀 스크롤 pixel-scroll(kitty처럼, 기본 꺼짐) | [#908](https://github.com/dj258255/b-terminal/pull/908) | 11-27 07:35 |
+| 0.107 | [#903](https://github.com/dj258255/b-terminal/issues/903) | 글리프를 Ghostty처럼 칸 폭과 전진 폭 차이의 절반만큼 가로 소수 픽셀 옮겨 그림 | [#906](https://github.com/dj258255/b-terminal/pull/906) | 11-27 07:22 |
+| 0.107 | [#904](https://github.com/dj258255/b-terminal/issues/904) | 밑줄·윗줄·취소선에도 최소 명암비와 고름 글자색(Ghostty 1.4.0처럼) | [#905](https://github.com/dj258255/b-terminal/pull/905) | 11-26 23:20 |
+| 0.108 | [#909](https://github.com/dj258255/b-terminal/issues/909) | 탭 줄을 칸 아래에 둘 수 있게, 탭 줄 여백(kitty tab_bar_edge·tab_bar_margin) | [#912](https://github.com/dj258255/b-terminal/pull/912) | 11-27 10:38 |
+| 0.108 | [#910](https://github.com/dj258255/b-terminal/issues/910) | 탭 제목 틀을 kitty처럼(이름 바꾸기와 꾸밈만), 벨·활동 기호, 제목 최대 길이 | [#914](https://github.com/dj258255/b-terminal/pull/914) | 11-27 15:50 |
+| 0.108 | [#911](https://github.com/dj258255/b-terminal/issues/911) | 글자 덮음 곡선을 고를 수 있게(kitty text_composition_strategy), 기본은 그대로 | [#913](https://github.com/dj258255/b-terminal/pull/913) | 11-27 10:47 |
+| 0.109 | [#915](https://github.com/dj258255/b-terminal/issues/915) | 칸 테두리를 kitty처럼(고른 칸 색·전체 테두리·둥근 모서리·벨), 설정이 없으면 경계선 그대로 | [#919](https://github.com/dj258255/b-terminal/pull/919) | 11-27 16:22 |
+| 0.109 | [#916](https://github.com/dj258255/b-terminal/issues/916) | 칸마다 제목 막대(kitty window_title_bar), 프로그램이 보낸 제목은 틀로 다시 해석하지 않음 | [#920](https://github.com/dj258255/b-terminal/pull/920) | 11-27 16:34 |
+| 0.109 | [#917](https://github.com/dj258255/b-terminal/issues/917) | 스크롤 막대 모양을 kitty처럼(폭·둥글기·색·트랙), 안 적으면 지금 막대 그대로 | [#918](https://github.com/dj258255/b-terminal/pull/918) | 11-27 16:11 |
+| 0.110 | [#921](https://github.com/dj258255/b-terminal/issues/921) | 네이티브 전체 화면에서는 배경 투명도를 끔(Ghostty처럼) | [#922](https://github.com/dj258255/b-terminal/pull/922) | 11-27 16:51 |
+| 0.110 | [#923](https://github.com/dj258255/b-terminal/issues/923) | 실험 E28: PTY 없이 빠른 출력 처리량을 단계별로 잼 | [#939](https://github.com/dj258255/b-terminal/pull/939) | 11-27 17:08 |
+| 0.110 | [#924](https://github.com/dj258255/b-terminal/issues/924) | 링크 hover 때 화면 전체를 복사하지 않고 그 논리 줄만 읽음 | [#937](https://github.com/dj258255/b-terminal/pull/937) | 11-27 17:07 |
+| 0.110 | [#925](https://github.com/dj258255/b-terminal/issues/925) | 제어 소켓: 탭 상태·종료 코드 내보내기, watch 이벤트 구독, send --key (b-studio 연동) | [#944](https://github.com/dj258255/b-terminal/pull/944) | 11-27 21:00 |
+| 0.110 | [#926](https://github.com/dj258255/b-terminal/issues/926) | OSC 21337(iTerm2 세션 상태)을 받아 탭 상태로 보임 | [#940](https://github.com/dj258255/b-terminal/pull/940) | 11-27 17:14 |
+| 0.111 | [#927](https://github.com/dj258255/b-terminal/issues/927) | 명령 블록 표시: 프롬프트 줄 왼쪽 막대로 종료 코드, 마우스로 걸린 시간 | [#941](https://github.com/dj258255/b-terminal/pull/941) | 11-27 20:38 |
+| 0.111 | [#928](https://github.com/dj258255/b-terminal/issues/928) | 트리거(안전한 것만): 출력이 정규식에 맞으면 강조·알림·벨·탭 표시 | [#945](https://github.com/dj258255/b-terminal/pull/945) | 11-27 21:21 |
+| 0.111 | [#929](https://github.com/dj258255/b-terminal/issues/929) | kitty 마커(toggle_marker·scroll_to_mark)와 사용자 정규식 링크(link-url-regex) | [#942](https://github.com/dj258255/b-terminal/pull/942) | 11-27 20:46 |
+| 0.111 | [#938](https://github.com/dj258255/b-terminal/issues/938) | 알림 스캐너: 볼 일 없는 CSI는 문자열을 만들지 않고 건너뜀(색 출력에서 스캐너 2.6배) | [#943](https://github.com/dj258255/b-terminal/pull/943) | 11-27 20:53 |
+| 0.112 | [#930](https://github.com/dj258255/b-terminal/issues/930) | vi 복사 모드 1: 들어가기·움직이기·고르기·복사(WezTerm CopyMode처럼) | [#946](https://github.com/dj258255/b-terminal/pull/946) | 11-27 21:28 |
+| 0.112 | [#931](https://github.com/dj258255/b-terminal/issues/931) | vi 복사 모드 2: 커서 그리기, w b e ^ H M L, 출력 중 따라가기, 다시 접힘에도 같은 글자 | [#949](https://github.com/dj258255/b-terminal/pull/949) | 11-27 22:00 |
+| 0.112 | [#932](https://github.com/dj258255/b-terminal/issues/932) | vi 복사 모드 3: 찾기(/ ? n N), 줄 안 글자 찾기(f F t T ; ,), o O, Enter | [#951](https://github.com/dj258255/b-terminal/pull/951) | 11-27 22:25 |
+| 0.113 | [#933](https://github.com/dj258255/b-terminal/issues/933) | 탭 묶음: 이름·색 붙은 묶음, 머리표 접기, 끌기 규칙, 창 상태 저장 | [#950](https://github.com/dj258255/b-terminal/pull/950) | 11-27 22:18 |
+| 0.113 | [#934](https://github.com/dj258255/b-terminal/issues/934) | kitty 세션 파일로 시작(--session, startup-session) | [#947](https://github.com/dj258255/b-terminal/pull/947) | 11-27 21:46 |
+| 0.113 | [#935](https://github.com/dj258255/b-terminal/issues/935) | 세로 탭 줄(tab-bar-edge left·right)과 탭을 창 밖으로 끌어 새 창으로 떼기 | [#948](https://github.com/dj258255/b-terminal/pull/948) | 11-27 21:53 |
+| 0.113 | [#952](https://github.com/dj258255/b-terminal/issues/952) | 제어 소켓 list의 탭 정보에 묶음 이름과 접힘(읽기 전용) | [#953](https://github.com/dj258255/b-terminal/pull/953) | 11-27 22:33 |
+| 0.114 | [#760](https://github.com/dj258255/b-terminal/issues/760) | Ghostty 1.4.0 OSC 파서 시험 285개 견주기, OSC 52·777을 Ghostty처럼 좁힘 | [#960](https://github.com/dj258255/b-terminal/pull/960) | 11-30 01:52 |
+| 0.114 | [#954](https://github.com/dj258255/b-terminal/issues/954) | 넣어 둔 테마를 Ghostty가 새로 고정한 판(c7fd7a8, Ghostty #15395)으로 | [#955](https://github.com/dj258255/b-terminal/pull/955) | 11-30 00:54 |
+| 0.114 | [#956](https://github.com/dj258255/b-terminal/issues/956) | 화면 일부만 스크롤될 때 고르기가 다른 글로 튀어 다른 글이 복사되던 것(kitty 668c77f처럼) | [#959](https://github.com/dj258255/b-terminal/pull/959) | 11-30 01:43 |
+| 0.115 | [#957](https://github.com/dj258255/b-terminal/issues/957) | 힌트에 사용자 정규식(hint-regex, hints:regex)과 ip 종류를 더함(kitty hints) | [#965](https://github.com/dj258255/b-terminal/pull/965) | 11-30 02:12 |
+| 0.115 | [#958](https://github.com/dj258255/b-terminal/issues/958) | kitty save_as_session·goto_session: 지금 배치를 세션 파일로 쓰고 키 묶음으로 열기 | [#962](https://github.com/dj258255/b-terminal/pull/962) | 11-30 02:03 |
+| 0.115 | [#961](https://github.com/dj258255/b-terminal/issues/961) | 붙여넣기 기록(paste_from_history): 사람이 복사·붙여넣은 최근 글을 메모리에만 두고 골라 다시 붙임 | [#966](https://github.com/dj258255/b-terminal/pull/966) | 11-30 02:20 |
+| 0.115 | [#963](https://github.com/dj258255/b-terminal/issues/963) | 작업 공간 Cargo.toml의 쓰지 않는 의존성 6개를 지워 빌드 경고를 없앰 | [#964](https://github.com/dj258255/b-terminal/pull/964) | 11-30 02:08 |
+| 0.115 | [#967](https://github.com/dj258255/b-terminal/issues/967) | save_as_session이 쓰는 작업 폴더를 셸의 폴더로(kitty ffa9de31f처럼) | [#968](https://github.com/dj258255/b-terminal/pull/968) | 11-30 03:13 |
+| 0.116 | [#969](https://github.com/dj258255/b-terminal/issues/969) | kitty unicode_input: 코드 포인트·이름으로 유니코드 글자를 찾아 넣는 목록 | [#971](https://github.com/dj258255/b-terminal/pull/971) | 11-30 03:42 |
+| 0.116 | [#970](https://github.com/dj258255/b-terminal/issues/970) | kitty panel: 화면 가장자리에 고정되는 패널 창(toggle_panel, 세션 파일 os-panel) | [#972](https://github.com/dj258255/b-terminal/pull/972) | 11-30 03:50 |
+| 0.116 | [#973](https://github.com/dj258255/b-terminal/issues/973) | 한글 입력 소스에서도 키 순서의 둘째 키가 듣게 | [#977](https://github.com/dj258255/b-terminal/pull/977) | 11-30 05:09 |
+| 0.116 | [#974](https://github.com/dj258255/b-terminal/issues/974) | 셸 통합의 명령 글(OSC 633;E)이 ; 에서 잘리던 것을 고침 | [#975](https://github.com/dj258255/b-terminal/pull/975) | 11-30 05:00 |
+| 0.116 | [#976](https://github.com/dj258255/b-terminal/issues/976) | 한글 입력 소스에서도 유니코드 글자 넣기 막대에 코드와 이름을 칠 수 있게 | [#978](https://github.com/dj258255/b-terminal/pull/978) | 11-30 06:29 |
+
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다. 무엇을 확인했고 무엇을 못 했는지는 위 0.91.0~0.95.0 절에 있습니다. 남은 것: 데스크톱 알림 띠가 하나만 뜨는지와 VoiceOver 소리, Space, 저전력 모드를 끈 0.42, 외부 모니터, 타자 느낌. 이 가운데 VoiceOver와 저전력 모드는 시스템 설정을 바꿔야 하고, Space 옮기기는 하드웨어 키 입력이 있어야 하며, 외부 모니터는 이 기기에 없어 주 세션이 확인하지 않았습니다. 알림 띠는 시험 앱 묶음에 알림 허락이 없어(알림 설정에 항목이 없음) 뜨지 않고, 허락하려면 시스템 설정을 바꿔야 해서 확인하지 않았습니다. 타자 느낌은 사람이 쳐 봐야 압니다.
 - 0.94 뒤 tmux 3.8을 확인했습니다(격리한 실제 창, 한 번 잼). 받은 병이 의존 라이브러리 경로 때문에 실행되지 않던 것을 의존 병과 함께 이어 실행했습니다. tmux가 알아본 바깥 터미널 기능 목록, 가로 나누기 뒤 왼쪽 칸에 찍은 한글(`가나다라마 끝`)·이모지(`😀🙂 이모지`) 줄과 칸 경계선(경계선 앞 폭이 모든 줄에서 40칸으로 같음), 마우스로 칸 고르기, Shift+Enter가 안쪽 프로그램에 `ESC[27;2;13~`으로 가는 것을 봤습니다.
 - Ctrl+Enter가 아무 바이트도 내지 않는 것처럼 보였으나(#751) 결함이 아니었습니다. 앱이 뒤에 있을 때 보낸 합성 키를 AppKit이 창까지 넘기지 않은 탓이었고, 앱을 앞에 두고 보내면 `ESC[27;5;13~`이 갑니다(한 번 잼).
-- 다음 판: 화면 모양 둘째(2026-11-26 조사의 남은 순서). 기본 밝음/어둠 테마 짝, 서브픽셀 가로 정렬 실측(Ghostty 1.3), `macos-glass-*` 실제 유리 효과(Ghostty 1.3), 탭 막대 모양·탭 색(kitty·Ghostty 1.3), 픽셀 스크롤·관성(kitty), 앱 아이콘 변형(Ghostty 1.2), 커서 흔적의 `prompt` 낱말과 칸을 넘는 흔적. 찍기 묶음의 첫 창이 명령 전 화면으로 찍히는 원인도 찾습니다. 그 밖의 후보: Ghostty 새 병합분(2026-11-26 04:14 UTC까지 봄), Ghostty 단위 시험 가운데 남은 파일(`PageList.zig`·`page.zig`는 대부분 내부 구조, `tmux/*`·`kitty/dnd*`는 Ghostty 앱도 쓰지 않음), 밑줄·취소선의 최소 명암비, Ghostty가 글리프를 그리기 시작하면 따라가기, kitty 그림이 대체 화면을 나와도 남는 것(Ghostty는 화면 저장소째 버림).
+- 다음 판: 0.116.0에서 확인하지 못한 것(진짜 마우스가 필요한 것, 네이티브 전체 화면, 패널의 층·Space, PTY 처리량 측정)과 Ghostty·kitty의 새 병합분(Ghostty는 2026-11-29 18:51 UTC까지, kitty는 v0.51.1과 603064c5b까지 봄). 남은 화면 모양 후보는 `macos-glass-*` 유리 효과와 앱 아이콘 변형입니다.
 - 범수 님이 직접 해야 할 것: 키보드·마우스 확인(한글 2벌식 "안녕 하세요⏎", Claude Code의 Shift+Enter, Cmd-D·Cmd-F·Cmd-클릭·Cmd-N·Cmd-Shift-P, 메뉴, 창 닫기 단추, vim·htop, kitty icat·yazi, 투명 창), Developer ID 계정으로 `scripts/bundle-macos.sh --sign … --notarize … --dmg`
 - 정함(0.49·0.50, 주 세션 추천안): `window-colorspace` 기본은 `display-p3` 그대로. 0.50부터 `srgb`도 GPU 길로 그립니다(창마다 약 13.6MB 더, ADR-047). 기본을 Ghostty처럼 `srgb`로 바꾸시려면 알려 주세요
 - 범수 님이 확인할 것(0.6): 퀵 터미널을 실제 전역 단축키로(`keybind = global:ctrl+backquote=toggle_quick_terminal`), 외부 모니터로 창을 옮겼을 때 present 시간(`RUST_LOG=b_terminal=debug`)
