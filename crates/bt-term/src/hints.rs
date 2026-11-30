@@ -4,9 +4,13 @@
 //! (동작은 앱이 한다). 여기는 창 없이 시험할 수 있는 찾기와 라벨 차례만 둔다. 찾기는 링크 스캐너(`links::find_urls`)를 다시 쓴다.
 //!
 //! kitty 0.51.1 `kittens/hints/`(marks.go, main.go, hints_generator.go)와 맞춘 것: 라벨 알파벳·차례·`offset 1`·아래가 1번,
-//! 종류별 정규식(`path`·`line`·`hash`·`word`·`linenum`)과 앞뒤 괄호·따옴표 벗기기, 최소 3글자. 다른 것은 docs/decisions.md ADR-094
+//! 종류별 정규식(`path`·`line`·`hash`·`word`·`linenum`)과 앞뒤 괄호·따옴표 벗기기, 최소 3글자,
+//! `ip`의 후보 정규식과 주소 검사, `regex`(설정 `hint-regex`, 무리 `hint`·첫 번호 무리, #957). 다른 것은 docs/decisions.md ADR-094
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::sync::OnceLock;
+
+use regex::Regex;
 
 use crate::links::{LinkSpan, find_urls, starts_with_known_scheme, wraps};
 use crate::screen::{CellFlags, Screen};
@@ -42,10 +46,14 @@ pub enum HintKind {
     Word,
     /// 프로그램이 OSC 8로 단 링크
     Hyperlink,
+    /// 설정 `hint-regex`에 맞는 글(kitty `--type regex`, #957)
+    Regex,
+    /// IPv4·IPv6 주소(kitty `--type ip`, #957)
+    Ip,
 }
 
 impl HintKind {
-    pub const ALL: [HintKind; 7] = [
+    pub const ALL: [HintKind; 9] = [
         HintKind::Url,
         HintKind::Path,
         HintKind::Linenum,
@@ -53,6 +61,8 @@ impl HintKind {
         HintKind::Hash,
         HintKind::Word,
         HintKind::Hyperlink,
+        HintKind::Regex,
+        HintKind::Ip,
     ];
 
     pub fn name(self) -> &'static str {
@@ -64,6 +74,8 @@ impl HintKind {
             HintKind::Hash => "hash",
             HintKind::Word => "word",
             HintKind::Hyperlink => "hyperlink",
+            HintKind::Regex => "regex",
+            HintKind::Ip => "ip",
         }
     }
 
@@ -80,9 +92,12 @@ impl HintKind {
             )
     }
 
-    /// 동작을 적지 않았을 때: 열 수 있는 것은 열기, 나머지는 붙여넣기(kitty 기본 묶음의 `--program -`와 같다)
+    /// 동작을 적지 않았을 때: 열 수 있는 것은 열기, `regex`·`ip`는 복사(#957: 정규식이 맞은 글을 칸에 바로 붙이지 않는다), 나머지는
+    /// 붙여넣기(kitty 기본 묶음의 `--program -`와 같다)
     pub fn default_action(self) -> HintAction {
-        if self.allows(HintAction::Open) {
+        if matches!(self, HintKind::Regex | HintKind::Ip) {
+            HintAction::Copy
+        } else if self.allows(HintAction::Open) {
             HintAction::Open
         } else {
             HintAction::Paste
@@ -348,14 +363,132 @@ fn word_char(c: char) -> bool {
     c.is_alphanumeric() || WORD_CHARS.contains(c)
 }
 
-/// 맞은 곳을 위에서 아래, 왼쪽에서 오른쪽 차례로 찾는다. `MAX_MARKS`를 넘으면 맨 아래 쪽만 남긴다
+/// 컴파일해 둔 사용자 힌트 정규식들(설정 `hint-regex`, #957). 설정 순서가 곧 같은 자리에서 이기는 차례다
+#[derive(Debug, Clone, Default)]
+pub struct HintRegexes {
+    res: Vec<Regex>,
+}
+
+impl HintRegexes {
+    /// 설정의 정규식 글들을 `bt_core::user_regex::compile`의 상한으로 컴파일한다. 못 읽는 것은 건너뛰고 이유를 돌려준다
+    pub fn new(patterns: &[String]) -> (Self, Vec<String>) {
+        let mut res = Vec::new();
+        let mut warnings = Vec::new();
+        for p in patterns {
+            if res.len() >= bt_core::user_regex::MAX_PATTERNS {
+                warnings.push(format!(
+                    "hint-regex는 {}개까지만 받습니다",
+                    bt_core::user_regex::MAX_PATTERNS
+                ));
+                break;
+            }
+            match bt_core::user_regex::compile(p, false) {
+                Ok(r) => res.push(r),
+                Err(why) => warnings.push(format!("hint-regex를 무시합니다({why}): {p}")),
+            }
+        }
+        (HintRegexes { res }, warnings)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.res.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.res.len()
+    }
+}
+
+/// `ip` 종류의 후보(kitty `marks.go`의 ip 정규식 그대로, IPv4·IPv6 모두 검사 없이 모양만). 맞은 뒤 `IpAddr`로 읽혀야 주소다
+fn ip_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}|(?:[a-fA-F0-9]{0,4}:){2,7}[a-fA-F0-9]{0,4}").expect("고정 정규식")
+    })
+}
+
+/// 줄 글(`chars`)과, 그 바이트 자리를 글자 자리로 옮기는 표
+fn text_and_offsets(chars: &[char]) -> (String, Vec<usize>) {
+    let text: String = chars.iter().collect();
+    let mut at = vec![0usize; text.len() + 1];
+    for (ci, (bi, c)) in text.char_indices().enumerate() {
+        for k in 0..c.len_utf8() {
+            at[bi + k] = ci;
+        }
+    }
+    at[text.len()] = chars.len();
+    (text, at)
+}
+
+/// 끝의 빈 칸을 뺀다(kitty는 맞은 글 끝의 널 바이트를 뺀다)
+fn trim_end_blank(chars: &[char], s: usize, mut e: usize) -> usize {
+    while e > s && is_space(chars[e - 1]) {
+        e -= 1;
+    }
+    e
+}
+
+fn ip_spans(chars: &[char]) -> Vec<(usize, usize)> {
+    let (text, at) = text_and_offsets(chars);
+    ip_regex()
+        .find_iter(&text)
+        .filter(|m| m.as_str().parse::<std::net::IpAddr>().is_ok())
+        .map(|m| (at[m.start()], at[m.end()]))
+        .collect()
+}
+
+/// `hint-regex`에 맞는 구간(글자 자리). 규칙은 kitty `marks.go`의 `mark`와 같다: 맞은 글이 세 글자 미만이면 건너뛰고, 무리 `hint`가
+/// 있으면 그 부분만, 이름 있는 무리가 없고 번호 무리가 있으면 첫 무리만 고른다. 식 여럿이 같은 자리에 맞으면 앞 식이 이긴다
+fn regex_spans(user: &HintRegexes, chars: &[char]) -> Vec<(usize, usize)> {
+    if user.is_empty() {
+        return Vec::new();
+    }
+    let (text, at) = text_and_offsets(chars);
+    let mut found: Vec<(usize, usize, usize)> = Vec::new();
+    for (idx, re) in user.res.iter().enumerate() {
+        let named = re.capture_names().flatten().next().is_some();
+        for caps in re.captures_iter(&text) {
+            let Some(whole) = caps.get(0) else { continue };
+            let (ws, we) = (at[whole.start()], at[whole.end()]);
+            let we = trim_end_blank(chars, ws, we);
+            if we - ws < MIN_CHARS {
+                continue;
+            }
+            let (mut s, mut e) = (ws, we);
+            let group = caps.name("hint").or_else(|| if named { None } else { caps.get(1) });
+            if let Some(g) = group {
+                s = s.max(at[g.start()]);
+                e = e.min(at[g.end()]);
+            }
+            if e > s {
+                found.push((s, e, idx));
+            }
+        }
+    }
+    found.sort_by_key(|&(s, _, idx)| (s, idx));
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (s, e, _) in found {
+        if out.last().is_none_or(|&(_, le)| s >= le) {
+            out.push((s, e));
+        }
+    }
+    out
+}
+
+/// 맞은 곳을 위에서 아래, 왼쪽에서 오른쪽 차례로 찾는다. `MAX_MARKS`를 넘으면 맨 아래 쪽만 남긴다.
+/// `regex` 종류는 사용자 정규식이 없으면 아무것도 찾지 않는다(`find_marks_with`로 정규식을 준다)
 pub fn find_marks(screen: &Screen, kind: HintKind) -> Vec<HintMark> {
+    find_marks_with(screen, kind, &HintRegexes::default())
+}
+
+/// `find_marks`에 사용자 정규식(`hint-regex`)을 더한 것
+pub fn find_marks_with(screen: &Screen, kind: HintKind, user: &HintRegexes) -> Vec<HintMark> {
     let mut marks = if kind == HintKind::Hyperlink {
         hyperlink_marks(screen)
     } else {
         let mut v = Vec::new();
         for line in logical_lines(screen) {
-            line_marks(screen, &line, kind, &mut v);
+            line_marks(screen, &line, kind, user, &mut v);
         }
         v
     };
@@ -365,7 +498,7 @@ pub fn find_marks(screen: &Screen, kind: HintKind) -> Vec<HintMark> {
     marks
 }
 
-fn line_marks(screen: &Screen, line: &Line, kind: HintKind, out: &mut Vec<HintMark>) {
+fn line_marks(screen: &Screen, line: &Line, kind: HintKind, user: &HintRegexes, out: &mut Vec<HintMark>) {
     let chars = &line.chars;
     let mut push = |s: usize, e: usize, path: Option<String>, ln: Option<u32>| {
         if e > s && e - s >= MIN_CHARS {
@@ -449,6 +582,17 @@ fn line_marks(screen: &Screen, line: &Line, kind: HintKind, out: &mut Vec<HintMa
                 } else {
                     i += 1;
                 }
+            }
+        }
+        HintKind::Regex => {
+            // 세 글자 미만 거르기는 맞은 글 전체에 이미 했다. 고른 무리가 더 짧아도 그대로 둔다(kitty `mark`)
+            for (s, e) in regex_spans(user, chars) {
+                out.push(mark_of(screen, line, s, e));
+            }
+        }
+        HintKind::Ip => {
+            for (s, e) in ip_spans(chars) {
+                push(s, e, None, None);
             }
         }
         HintKind::Hyperlink => {}
@@ -690,7 +834,7 @@ mod tests {
             assert_eq!(HintKind::parse(n), Some(k));
             assert_eq!(k.name(), n);
         }
-        assert_eq!(HintKind::parse("regex"), None, "kitty의 regex·ip는 두지 않는다");
+        assert_eq!(HintKind::parse("program"), None, "kitty `--program`은 두지 않는다");
         assert_eq!(HintKind::parse("URL"), None);
         for (n, a) in [
             ("open", HintAction::Open),
@@ -1031,5 +1175,153 @@ mod tests {
         assert_eq!(editor_command("~/a b.rs", 9), "$EDITOR +9 ~/'a b.rs'");
         // `-`로 시작하는 이름은 옵션으로 읽히지 않게 `--`를 앞세운다
         assert_eq!(editor_command("-x.rs", 2), "$EDITOR +2 -- '-x.rs'");
+    }
+
+    // ---- regex·ip(#957, kitty `--type regex`·`--type ip`) ----
+
+    fn regexes(patterns: &[&str]) -> HintRegexes {
+        let v: Vec<String> = patterns.iter().map(|p| p.to_string()).collect();
+        let (r, warnings) = HintRegexes::new(&v);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        r
+    }
+
+    fn rtexts(line: &str, patterns: &[&str]) -> Vec<String> {
+        let s = screen(&[line], 200, &[]);
+        find_marks_with(&s, HintKind::Regex, &regexes(patterns))
+            .into_iter()
+            .map(|m| m.text)
+            .collect()
+    }
+
+    #[test]
+    fn regex_and_ip_kinds_parse_and_default_to_copy() {
+        assert_eq!(HintKind::parse("regex"), Some(HintKind::Regex));
+        assert_eq!(HintKind::parse("ip"), Some(HintKind::Ip));
+        assert_eq!(HintKind::Regex.name(), "regex");
+        assert_eq!(HintKind::Ip.name(), "ip");
+        for k in [HintKind::Regex, HintKind::Ip] {
+            assert_eq!(k.default_action(), HintAction::Copy, "{k:?}");
+            assert!(!k.allows(HintAction::Open), "열기는 열 수 있는 종류만: {k:?}");
+            assert!(k.allows(HintAction::Copy) && k.allows(HintAction::Paste));
+        }
+    }
+
+    #[test]
+    fn ip_kind_matches_kitty_marks_test_table() {
+        // kitty `marks_test.go`의 ip 표(같은 입력·같은 결과)
+        for ok in [
+            "100.64.0.0",
+            "2001:0db8:0000:0000:0000:ff00:0042:8329",
+            "2001:db8:0:0:0:ff00:42:8329",
+            "2001:db8::ff00:42:8329",
+            "2001:DB8::FF00:42:8329",
+            "0000:0000:0000:0000:0000:0000:0000:0001",
+            "2600:1901:0:b2bd::",
+            "::1",
+        ] {
+            assert_eq!(texts(ok, HintKind::Ip), [ok], "{ok}");
+        }
+        assert!(texts("255.255.255.256", HintKind::Ip).is_empty());
+        assert!(texts(":1", HintKind::Ip).is_empty());
+        // 시각·버전 같은 것은 주소가 아니다
+        assert!(texts("at 12:34:56 v1.2.3", HintKind::Ip).is_empty());
+        assert_eq!(texts("ping 10.0.0.1, then ::1.", HintKind::Ip), ["10.0.0.1", "::1"]);
+    }
+
+    #[test]
+    fn regex_kind_without_patterns_finds_nothing() {
+        let s = screen(&["JIRA-123 here"], 40, &[]);
+        assert!(find_marks(&s, HintKind::Regex).is_empty());
+        assert!(find_marks_with(&s, HintKind::Regex, &HintRegexes::default()).is_empty());
+    }
+
+    #[test]
+    fn regex_kind_finds_every_match_in_order() {
+        assert_eq!(
+            rtexts("fix JIRA-123 and JIRA-4567 now", &["JIRA-[0-9]+"]),
+            ["JIRA-123", "JIRA-4567"]
+        );
+        // 세 글자 미만은 건너뛴다(kitty `--minimum-match-length` 기본 3)
+        assert_eq!(rtexts("a1 b22 c333", &["[a-z][0-9]+"]), ["b22", "c333"]);
+        // 줄 끝의 빈 칸은 맞은 글에 들어가지 않는다
+        assert_eq!(rtexts("abc   ", &[".*"]), ["abc"]);
+    }
+
+    #[test]
+    fn regex_kind_picks_the_hint_group_then_the_first_numbered_group() {
+        // 이름 무리 `hint`: 그 부분만 고른다
+        assert_eq!(rtexts("id=ABC-12;", &["id=(?P<hint>[A-Z]+-[0-9]+);"]), ["ABC-12"]);
+        // 이름 없는 무리는 첫 번째만(kitty `marks_test.go`의 `(?ms)^[*]?\s(\S+)`)
+        assert_eq!(rtexts("* 2b687c2 - test1", &["(?ms)^[*]?\\s(\\S+)"]), ["2b687c2"]);
+        // 세 글자 미만 거르기는 맞은 글 전체에 한다: 고른 무리가 한 글자여도 마크가 된다
+        assert_eq!(rtexts("7-xx", &["(?P<hint>[0-9])-x+"]), ["7"]);
+        // 이름 있는 무리가 `hint`가 아니면 전체 맞음
+        assert_eq!(rtexts("id=ABC-12;", &["id=(?P<other>[A-Z]+-[0-9]+);"]), ["id=ABC-12;"]);
+        // `hint`가 있으면 첫 무리보다 `hint`
+        assert_eq!(rtexts("a=bbb=ccc", &["(a)=(?P<hint>b+)=c+"]), ["bbb"]);
+    }
+
+    #[test]
+    fn regex_kind_with_several_patterns_keeps_the_earlier_one_on_overlap() {
+        // 같은 자리는 앞 식이 이긴다
+        assert_eq!(rtexts("abc-123", &["[a-z]+-[0-9]+", "[0-9]+"]), ["abc-123"]);
+        // 시작이 같으면 식 차례(짧은 쪽이 아니라 앞 식)
+        assert_eq!(rtexts("abc-12", &["abc-[0-9]+", "abc"]), ["abc-12"]);
+        // 겹치지 않는 맞음은 둘 다, 화면 차례로
+        assert_eq!(
+            rtexts("77777 abc-123", &["[a-z]+-[0-9]+", "[0-9]{5}"]),
+            ["77777", "abc-123"]
+        );
+    }
+
+    #[test]
+    fn regex_kind_follows_wrapped_rows_and_wide_cells() {
+        // 접힌 줄은 한 줄로 이어 맞추고 구간은 줄마다
+        let s = screen(&["go JIRA-1", "2345 end"], 9, &[0]);
+        let m = find_marks_with(&s, HintKind::Regex, &regexes(&["JIRA-[0-9]+"]));
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].text, "JIRA-12345");
+        assert_eq!(m[0].spans.len(), 2);
+        assert_eq!((m[0].spans[0].row, m[0].spans[0].start, m[0].spans[0].end), (0, 3, 9));
+        assert_eq!((m[0].spans[1].row, m[0].spans[1].start, m[0].spans[1].end), (1, 0, 4));
+        // 넓은 글자는 두 칸: `한글 `이 5칸
+        let s = screen(&["한글 JIRA-77 끝"], 40, &[]);
+        let m = find_marks_with(&s, HintKind::Regex, &regexes(&["JIRA-[0-9]+"]));
+        assert_eq!((m[0].spans[0].start, m[0].spans[0].end), (5, 12));
+        // 정규식이 넓은 글자를 맞춰도 칸 구간이 두 칸씩 센다(`한글 J` = 4 + 1 + 1칸, 두 글자 낱말은 세 글자 미만이라 건너뜀)
+        let m = find_marks_with(&s, HintKind::Regex, &regexes(&["한글 J"]));
+        assert_eq!(m.len(), 1);
+        assert_eq!((m[0].spans[0].start, m[0].spans[0].end), (0, 6));
+    }
+
+    #[test]
+    fn hint_regexes_drop_bad_patterns_with_a_reason() {
+        let pats: Vec<String> = ["(unclosed", "(?<=a)b", "JIRA-[0-9]+", ""]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let (r, warnings) = HintRegexes::new(&pats);
+        assert_eq!(warnings.len(), 3, "{warnings:?}");
+        assert!(warnings.iter().all(|w| w.contains("hint-regex")), "{warnings:?}");
+        let s = screen(&["JIRA-5 ab"], 40, &[]);
+        let m = find_marks_with(&s, HintKind::Regex, &r);
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].text, "JIRA-5");
+        // 크기 상한을 넘는 식도 건너뛴다
+        let big = vec!["(a{1000}){1000}".to_string()];
+        let (r, w) = HintRegexes::new(&big);
+        assert!(r.is_empty() && w.len() == 1, "{w:?}");
+        // 개수 상한
+        let many: Vec<String> = (0..40).map(|i| format!("x{i}")).collect();
+        let (r, _) = HintRegexes::new(&many);
+        assert_eq!(r.len(), bt_core::user_regex::MAX_PATTERNS);
+    }
+
+    #[test]
+    fn regex_kind_does_not_backtrack() {
+        // 백트래킹이 없어 `(a*)*b`가 긴 줄에서도 끝난다
+        let line = "a".repeat(190);
+        assert!(rtexts(&line, &["(a*)*b"]).is_empty());
     }
 }

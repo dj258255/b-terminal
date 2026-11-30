@@ -267,7 +267,7 @@ pub fn parse_script_action(action: &str) -> Result<crate::keymap::Action, String
     }
 }
 
-/// `perform action`이 실행할 동작. 읽지 못한 글(모르는 동작, 인자 오류, `unbind`, `all:` 같은 접두사)과 키 테이블·순서 동작은 `None`이고
+/// `perform action`이 실행할 동작. 읽지 못한 글(모르는 동작, 인자 오류, `unbind`, `all:` 같은 접두사)과 키 테이블·순서 동작·세션 파일 동작(`save_as_session`·`goto_session`)은 `None`이고
 /// 스크립트는 오류가 아니라 거짓을 받는다(Ghostty `ghostty_surface_binding_action`이 해석 실패에 `false`를 돌려주는 것과 같다)
 pub fn resolve_script_action(action: &str) -> Option<crate::keymap::Action> {
     match parse_script_action(action) {
@@ -275,6 +275,11 @@ pub fn resolve_script_action(action: &str) -> Option<crate::keymap::Action> {
         // 스크립트의 키는 사람이 켠 키 테이블을 쓰지 않으므로(`send key`) 스크립트에는 열지 않는다
         Ok(a) if crate::keymap::is_table_action(&a) => {
             log::debug!("AppleScript perform action: 키 테이블·순서 동작은 스크립트에 열지 않습니다");
+            None
+        }
+        // 세션 파일은 칸에서 돌릴 명령을 담고, 쓰기는 스크립트가 고른 경로를 덮을 수 있다. 사람이 쓴 키 묶음·메뉴·팔레트에서만 부른다(ADR-104)
+        Ok(crate::keymap::Action::SaveAsSession(_) | crate::keymap::Action::GotoSession(_)) => {
+            log::debug!("AppleScript perform action: 세션 파일 동작은 스크립트에 열지 않습니다");
             None
         }
         Ok(a) => Some(a),
@@ -894,6 +899,19 @@ mod tests {
             resolve_script_action("text:a\\nb"),
             Some(crate::keymap::Action::Text("a\nb".into()))
         );
+    }
+
+    #[test]
+    fn session_actions_are_closed_to_scripts() {
+        // 세션 파일은 칸에서 돌릴 명령을 담는다. 불러오기·쓰기는 사람이 쓴 키 묶음·메뉴·팔레트에서만 부른다(ADR-104)
+        for closed in [
+            "goto_session:/tmp/x.kitty-session",
+            "save_as_session:/tmp/x.kitty-session",
+            "save_as_session",
+        ] {
+            assert!(resolve_script_action(closed).is_none(), "{closed}");
+        }
+        assert!(resolve_script_action("new_tab").is_some(), "다른 동작은 그대로");
     }
 
     #[test]

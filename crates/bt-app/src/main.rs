@@ -50,6 +50,9 @@ mod session_file;
 mod session_file_tests;
 mod session_layout;
 mod session_start;
+mod session_write;
+#[cfg(test)]
+mod session_write_tests;
 mod shellint;
 mod split;
 mod startup;

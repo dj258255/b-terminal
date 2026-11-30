@@ -16,6 +16,8 @@ pub fn kind_label(kind: HintKind) -> &'static str {
         HintKind::Hash => "해시",
         HintKind::Word => "낱말",
         HintKind::Hyperlink => "링크",
+        HintKind::Regex => "정규식",
+        HintKind::Ip => "IP 주소",
     }
 }
 

@@ -23,6 +23,7 @@ pub fn action_for(id: &str) -> Option<MenuCommand> {
         "surface_title" => MenuCommand::Action(Action::PromptSurfaceTitle),
         "tab_title" => MenuCommand::Action(Action::PromptTabTitle),
         "window_title" => MenuCommand::Action(Action::PromptWindowTitle),
+        "save_session" => MenuCommand::Action(Action::SaveAsSession(None)),
         "copy" => MenuCommand::Action(Action::Copy(bt_term::CopyFormat::Mixed)),
         "paste" => MenuCommand::Action(Action::Paste),
         "paste_selection" => MenuCommand::Action(Action::PasteSelection),
@@ -143,6 +144,8 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
             &item("surface_title", "제목 바꾸기…"),
             &item("tab_title", "탭 제목 바꾸기…"),
             &item("window_title", "창 제목 바꾸기…"),
+            &PredefinedMenuItem::separator(),
+            &item("save_session", "세션 파일로 저장…"),
         ],
     );
     let edit = Submenu::with_items(

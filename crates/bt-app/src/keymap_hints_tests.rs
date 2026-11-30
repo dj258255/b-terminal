@@ -36,12 +36,25 @@ fn hints_action_parses_kind_and_optional_action() {
 }
 
 #[test]
+fn hints_regex_and_ip_default_to_copy_and_take_copy_or_paste() {
+    assert_eq!(act("hints:regex"), Action::Hints(HintKind::Regex, HintAction::Copy));
+    assert_eq!(act("hints:ip"), Action::Hints(HintKind::Ip, HintAction::Copy));
+    assert_eq!(
+        act("hints:regex,paste"),
+        Action::Hints(HintKind::Regex, HintAction::Paste)
+    );
+    assert_eq!(act("hints:ip,copy"), Action::Hints(HintKind::Ip, HintAction::Copy));
+}
+
+#[test]
 fn hints_action_rejects_unknown_kind_action_and_unopenable_open() {
     for bad in [
         "hints",
         "hints:",
-        "hints:regex",
-        "hints:ip",
+        "hints:regex=JIRA-[0-9]+",
+        "hints:regex,open",
+        "hints:ip,open",
+        "hints:regex,copy,paste",
         "hints:URL",
         "hints:url,run",
         "hints:url,open,copy",

@@ -160,6 +160,7 @@ const ENTRIES: &[(&str, &str)] = &[
     ("탭 묶음: 이름 바꾸기", "prompt_tab_group_title"),
     ("탭 묶음: 풀기", "dissolve_tab_group"),
     ("창 제목 바꾸기", "prompt_window_title"),
+    ("세션 파일로 저장…", "save_as_session"),
     ("제목 복사", "copy_title_to_clipboard"),
     ("스크롤백을 파일로 열기", "write_scrollback_file:open"),
     ("화면을 파일로 열기", "write_screen_file:open"),

@@ -949,7 +949,8 @@ fn parse_osc(s: &str) -> Option<Signal> {
         "777" => {
             // 777;notify;제목;본문
             let rest = rest.strip_prefix("notify;")?;
-            let (title, body) = rest.split_once(';').unwrap_or((rest, ""));
+            // 제목 뒤에 `;`가 있어야 한다(Ghostty `rxvt_extension.zig`: `notify;제목`만 있으면 명령이 아니다, #760). 본문은 비어도 된다
+            let (title, body) = rest.split_once(';')?;
             let (title, body) = (clean(title, MAX_TITLE), clean(body, MAX_BODY));
             (!title.is_empty() || !body.is_empty()).then_some(Signal::Notify(Notification { title, body }))
         }
@@ -1697,8 +1698,9 @@ mod tests {
 
     #[test]
     fn control_chars_are_stripped_and_length_capped() {
-        let evil = format!("\x1b]777;notify;t\x1b[31m;{}\x07", "가".repeat(2000));
-        // 제목 안의 ESC는 OSC를 끝낸다(#595, 엔진과 같다): 거기까지가 알림이고, 뒤의 `[31m;가가…`는 글자일 뿐 알림 글이 아니다
+        let evil = format!("\x1b]777;notify;t;\x1b[31m;{}\x07", "가".repeat(2000));
+        // 본문 자리의 ESC는 OSC를 끝낸다(#595, 엔진과 같다): 거기까지가 알림이고, 뒤의 `[31m;가가…`는 글자일 뿐 알림 글이 아니다.
+        // 제목 뒤 `;`가 있어야 알림이다(#760)
         let out = notes(evil.as_bytes());
         assert_eq!(out.len(), 1);
         let Signal::Notify(note) = &out[0] else { panic!() };
