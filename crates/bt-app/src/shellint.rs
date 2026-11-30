@@ -527,6 +527,20 @@ mod tests {
         assert!(out.contains("\x1b]633;E;: ls\x07"), "{out:?}");
     }
 
+    /// 명령 글의 `;`와 `\`는 VS Code 규칙(`\x3b`, `\\`)으로 적는다(#974). 읽는 쪽이 첫 `;`에서 끊으므로, 그대로 보내면 명령이 잘린다
+    #[test]
+    fn command_text_escapes_semicolon_and_backslash() {
+        each_shell(|sh| {
+            let script = match sh {
+                Shell::Zsh => r"_bt_precmd; _bt_precmd_prompt; _bt_preexec ': a;b\c'",
+                _ => r"_bt_precmd; : 'a;b\c'",
+            };
+            let out = run_script(sh, Some(""), None, script);
+            assert!(out.contains(r"a\x3bb\\c"), "{sh:?}: {out:?}");
+            assert!(!out.contains("a;b"), "{sh:?}: ;가 그대로 나감: {out:?}");
+        });
+    }
+
     /// 폴더 이름은 믿을 수 없는 글이다(Ghostty main #14859). 이름 안의 ESC·BEL이 OSC 7을 일찍 끝내고 다른 OSC(52 클립보드 쓰기 등)를 끼우면 안 된다
     #[test]
     fn cwd_report_drops_control_bytes_from_the_directory_name() {

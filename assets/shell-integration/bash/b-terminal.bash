@@ -78,6 +78,9 @@ _bt_preexec() {
   [ -n "$_bt_f_cursor" ] && printf '\e[0 q'
   # title: 명령이 도는 동안은 명령 글(200자까지)
   [ -n "$_bt_f_title" ] && printf '\e]2;%s\a' "${cmd:0:200}"
+  # 명령 글의 \와 ;는 VS Code 규칙으로 적는다(읽는 쪽이 첫 ;에서 끊는다)
+  cmd="${cmd//\\/\\\\}"
+  cmd="${cmd//;/\\x3b}"
   printf '\e]633;E;%s\a' "$cmd"
   printf '\e]133;C\a'
 }
