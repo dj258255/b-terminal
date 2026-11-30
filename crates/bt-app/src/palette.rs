@@ -27,6 +27,8 @@ pub enum Command {
     Focus(u64),
     /// 붙여넣기 기록의 글(번호, #961). 사람의 붙여넣기와 같은 함수로 붙인다
     PasteHistory(u64),
+    /// 유니코드 글자 넣기 목록에서 고른 글자(#969). 사람이 친 글과 같은 길(`App::commit_text`)로 넣는다
+    UnicodeChar(char),
 }
 
 /// 칸 이동 항목 수 상한. 칸이 수백 개여도 팔레트를 열고 글자를 칠 때마다 항목을 새로 만들고 거르므로 줄인다.
@@ -112,6 +114,30 @@ pub fn history_entries(history: &crate::paste_history::PasteHistory) -> Vec<Entr
         .collect()
 }
 
+/// 유니코드 글자 넣기 목록의 항목: 검색어에 맞는 글자들(코드 포인트로 읽히는 글자가 맨 앞). 목록은 검색어에서 만들어지므로
+/// 팔레트의 이름 거르기(`filter`)를 다시 거치지 않는다
+pub fn unicode_entries(query: &str) -> Vec<Entry> {
+    crate::unicode_input::search(query)
+        .into_iter()
+        .map(|h| Entry {
+            label: crate::unicode_input::label(h.ch),
+            name: "input_unicode_character".to_string(),
+            description: String::new(),
+            subtitle: h.name,
+            command: Command::UnicodeChar(h.ch),
+        })
+        .collect()
+}
+
+/// 보일 항목의 자리들. 유니코드 목록(`unicode`)은 검색어가 이미 항목을 정했으므로 모두 보이고, 나머지는 이름으로 거른다
+pub fn shown(entries: &[Entry], query: &str, unicode: bool) -> Vec<usize> {
+    if unicode {
+        (0..entries.len()).collect()
+    } else {
+        filter(entries, query)
+    }
+}
+
 /// 이름순으로 고른다(Ghostty `sortedTerminalPaletteOptions`): 대소문자를 가리지 않고 ":"를 탭 문자로 바꿔 견주어
 /// "Foo:"가 "Foo Bar"보다 앞에 오게 한다. 같으면 들어온 차례를 지킨다
 pub fn sort_entries(entries: &mut [Entry]) {
@@ -137,6 +163,7 @@ const ENTRIES: &[(&str, &str)] = &[
     ("붙여넣기", "paste_from_clipboard"),
     ("선택 붙여넣기", "paste_from_selection"),
     ("붙여넣기 기록", "paste_from_history"),
+    ("유니코드 글자 넣기", "input_unicode_character"),
     ("모두 고르기", "select_all"),
     ("화면 지우기", "clear_screen"),
     ("글자 크게", "increase_font_size:1"),
@@ -386,6 +413,42 @@ mod tests {
         // 고르기: 글로 거른다
         assert_eq!(filter(&e, "line"), vec![1]);
         assert_eq!(shortcut(&Keymap::build(&[]).0, &e[0].command), "");
+    }
+
+    #[test]
+    fn unicode_entries_carry_only_insertable_chars_and_show_all() {
+        let e = unicode_entries("2192");
+        assert_eq!(e[0].command, Command::UnicodeChar('→'));
+        assert_eq!(e[0].label, "→  U+2192");
+        assert_eq!(e[0].subtitle, "rightwards arrow");
+        // 넣을 수 없는 코드 포인트는 목록에 없다
+        for q in ["0", "7f", "85", "d800", "ffff", "110000"] {
+            assert!(
+                unicode_entries(q)
+                    .iter()
+                    .all(|x| matches!(x.command, Command::UnicodeChar(c) if crate::unicode_input::insertable(c))),
+                "{q}"
+            );
+            assert!(unicode_entries(q).iter().all(|x| x.subtitle != "null"), "{q}");
+        }
+        // 방향 글자를 그대로 그리지 않는다
+        let e = unicode_entries("202e");
+        assert_eq!(e[0].command, Command::UnicodeChar('\u{202E}'));
+        assert_eq!(e[0].label, "□  U+202E");
+        // 유니코드 목록은 이름 거르기를 다시 거치지 않는다(검색어 `2192`는 라벨 `→  U+2192`에서 거르면 뒤따르는 글자를 잃는다)
+        let e = unicode_entries("right arrow");
+        assert_eq!(shown(&e, "right arrow", true).len(), e.len());
+        assert_eq!(shown(&e, "zzz", true).len(), e.len());
+        assert!(shown(&e, "zzzzqqq", false).is_empty(), "일반 목록은 거른다");
+    }
+
+    #[test]
+    fn unicode_input_is_a_default_palette_entry() {
+        let e = entries(&[], true);
+        assert!(
+            e.iter()
+                .any(|x| x.name == "input_unicode_character" && x.command == Command::Action(Action::UnicodeInput))
+        );
     }
 
     #[test]

@@ -33,6 +33,7 @@ mod paste_history_cmd;
 mod script;
 /// 트리거(#928)의 앱 쪽 연결
 mod trigger_cmd;
+mod unicode_input_cmd;
 #[cfg(target_os = "macos")]
 pub use script::install as install_scripting;
 mod bundles;
@@ -1095,6 +1096,8 @@ struct Win {
     palette: Option<(String, Option<usize>)>,
     /// 열린 팔레트가 붙여넣기 기록 목록인가(#961). 명령 목록을 열 때 꺼진다
     palette_history: bool,
+    /// 열린 팔레트가 유니코드 글자 넣기 목록인가(#969). 명령 목록을 열 때 꺼진다
+    palette_unicode: bool,
     /// 창에 마지막으로 적용한 마우스 포인터 모양(#239). 같으면 다시 적용하지 않는다
     pointer_icon: CursorIcon,
     /// 입력 중 마우스 포인터를 숨긴 상태(#250). 숨긴 동안은 Shift가 모양을 바꾸지 않는다
@@ -1214,6 +1217,7 @@ impl Win {
             hints: None,
             palette: None,
             palette_history: false,
+            palette_unicode: false,
             pointer_icon: CursorIcon::Default,
             pointer_hidden: false,
             quick: false,
@@ -5394,7 +5398,7 @@ impl App {
         let Some((query, selected)) = self.w.palette.as_mut() else {
             return false;
         };
-        let shown = crate::palette::filter(&entries, query);
+        let shown = crate::palette::shown(&entries, query, self.w.palette_unicode);
         match &event.logical_key {
             Key::Named(NamedKey::Escape) => self.w.palette = None,
             Key::Named(NamedKey::ArrowDown) => *selected = crate::palette::move_selection(*selected, shown.len(), true),
@@ -5413,6 +5417,7 @@ impl App {
                     Some(crate::palette::Command::OpenSettings) => self.open_settings(),
                     Some(crate::palette::Command::Focus(pane)) => self.on_note_clicked(event_loop, pane),
                     Some(crate::palette::Command::PasteHistory(id)) => self.paste_history_pick(id),
+                    Some(crate::palette::Command::UnicodeChar(c)) => self.unicode_pick(c),
                     None => {}
                 }
             }
@@ -5504,8 +5509,10 @@ impl App {
             Action::ToggleQuickTerminal => self.toggle_quick(event_loop),
             Action::TogglePanel => self.toggle_panel(event_loop),
             Action::PasteFromHistory => self.open_paste_history(),
+            Action::UnicodeInput => self.open_unicode_input(),
             Action::TogglePalette => {
                 self.w.palette_history = false;
+                self.w.palette_unicode = false;
                 self.w.palette = match self.w.palette {
                     Some(_) => None,
                     // Ghostty처럼 처음에는 아무것도 고르지 않는다(Enter가 아무 일도 하지 않음)
@@ -7332,6 +7339,10 @@ impl App {
         if self.w.palette_history {
             return crate::palette::history_entries(&self.paste_history);
         }
+        if self.w.palette_unicode {
+            let query = self.w.palette.as_ref().map(|(q, _)| q.as_str()).unwrap_or_default();
+            return crate::palette::unicode_entries(query);
+        }
         let home = std::env::var("HOME").ok();
         let mut v = crate::palette::entries(&self.config.palette_entries, !self.config.palette_defaults_cleared);
         v.extend(crate::palette::focus_entries(&self.focus_panes(), home.as_deref()));
@@ -7877,7 +7888,7 @@ impl App {
         // 명령 팔레트: (친 글, 보일 줄들(이름, 부제, 단축키), 고른 줄)
         let palette = self.w.palette.as_ref().map(|(q, sel)| {
             let entries = self.palette_entries();
-            let rows: Vec<(String, String, String)> = crate::palette::filter(&entries, q)
+            let rows: Vec<(String, String, String)> = crate::palette::shown(&entries, q, self.w.palette_unicode)
                 .into_iter()
                 .map(|i| {
                     let e = &entries[i];

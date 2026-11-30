@@ -287,6 +287,11 @@ pub fn resolve_script_action(action: &str) -> Option<crate::keymap::Action> {
             log::debug!("AppleScript perform action: 세션 파일 동작은 스크립트에 열지 않습니다");
             None
         }
+        // 글자 찾기 목록은 사람이 고르는 화면이고 고른 글자는 사람이 친 글처럼 칸에 간다. 스크립트가 열지 못하게 한다(#969)
+        Ok(crate::keymap::Action::UnicodeInput) => {
+            log::debug!("AppleScript perform action: 유니코드 글자 넣기는 스크립트에 열지 않습니다");
+            None
+        }
         Ok(a) => Some(a),
         // 해석 오류 글에는 스크립트가 보낸 글이 들어 있어 로그에 남기지 않는다(길이만)
         Err(_) => {
