@@ -33,6 +33,8 @@ pub enum Action {
     PasteSelection,
     /// 붙여넣기 기록 목록을 띄워 글을 골라 붙인다(`paste_from_history`, iTerm2 Paste History, #961)
     PasteFromHistory,
+    /// 코드 포인트(16진)나 이름으로 유니코드 글자를 찾아 넣는 목록을 띄운다(`input_unicode_character`, kitty `unicode_input` kitten, #969)
+    UnicodeInput,
     NewTab,
     /// 새 창(#36)
     NewWindow,
@@ -519,6 +521,7 @@ const VOID_ACTIONS: &[&str] = &[
     "paste_from_clipboard",
     "paste_from_selection",
     "paste_from_history",
+    "input_unicode_character",
     "new_tab",
     "new_window",
     "close_surface",
@@ -611,6 +614,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
         "paste_from_clipboard" => Action::Paste,
         "paste_from_selection" => Action::PasteSelection,
         "paste_from_history" => Action::PasteFromHistory,
+        "input_unicode_character" => Action::UnicodeInput,
         "new_tab" => Action::NewTab,
         "new_window" => Action::NewWindow,
         "close_surface" => Action::CloseSurface,
@@ -1069,6 +1073,9 @@ pub(crate) fn defaults() -> Vec<(&'static str, &'static str)> {
         // kitty의 `hints` kitten 기본 묶음(kitty.conf의 `kitty_mod+e`, `kitty_mod+p>…`, kitty_mod = ctrl+shift, #865). Ghostty 1.4.0 macOS 기본에
         // 없는 키다(Config.zig 6826줄의 비macOS 갈래에서만 `ctrl+shift+e`=`new_split:down`, 6888줄). Linux는 그 Ghostty Linux 기본과 겹쳐 두지 않는다
         v.extend([
+            // kitty의 `unicode_input` kitten 기본 묶음(`kitty_mod+u`, #969). Ghostty macOS 기본에 없다. kitty의 macOS 기본 `ctrl+cmd+space`는
+            // 시스템 문자 뷰어가 먼저 받는 키라 쓰지 않는다. Linux는 GTK 입력기의 유니코드 입력 키와 겹칠 수 있어 기본 키를 두지 않는다
+            ("ctrl+shift+u", "input_unicode_character"),
             ("ctrl+shift+e", "hints:url"),
             ("ctrl+shift+p>f", "hints:path,paste"),
             ("ctrl+shift+p>shift+f", "hints:path,open"),
@@ -1862,6 +1869,30 @@ mod tests {
             assert!(w.is_empty());
             let t = parse_trigger("super+shift+h").unwrap();
             assert_eq!(km.lookup(&t), Some(&Action::PasteFromHistory), "iTerm2의 ⌘⇧H");
+        }
+    }
+
+    #[test]
+    fn input_unicode_character_is_its_own_action_without_a_value() {
+        assert_eq!(
+            parse_action("input_unicode_character").unwrap(),
+            Some(Action::UnicodeInput)
+        );
+        assert!(
+            parse_action("input_unicode_character:2192").is_err(),
+            "값을 받지 않는다"
+        );
+        let (km, w) = Keymap::build(&[]);
+        assert!(w.is_empty());
+        let t = parse_trigger("ctrl+shift+u").unwrap();
+        if cfg!(target_os = "macos") {
+            assert_eq!(km.lookup(&t), Some(&Action::UnicodeInput), "kitty의 kitty_mod+u");
+        } else {
+            assert_eq!(
+                km.lookup(&t),
+                None,
+                "Linux는 GTK 입력기 키와 겹칠 수 있어 기본 키가 없다"
+            );
         }
     }
 

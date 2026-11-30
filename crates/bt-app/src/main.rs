@@ -69,6 +69,7 @@ mod text_blink;
 mod themepick;
 mod toggles;
 mod undo;
+mod unicode_input;
 mod vtabs;
 mod winact;
 mod winbar;

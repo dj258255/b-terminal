@@ -28,6 +28,7 @@ pub fn action_for(id: &str) -> Option<MenuCommand> {
         "paste" => MenuCommand::Action(Action::Paste),
         "paste_selection" => MenuCommand::Action(Action::PasteSelection),
         "paste_history" => MenuCommand::Action(Action::PasteFromHistory),
+        "unicode_input" => MenuCommand::Action(Action::UnicodeInput),
         "select_all" => MenuCommand::Action(Action::SelectAll),
         "clear_screen" => MenuCommand::Action(Action::ClearScreen),
         "bigger" => MenuCommand::Action(Action::FontBigger(1.0)),
@@ -156,6 +157,7 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
             &item("paste", "붙여넣기"),
             &item("paste_selection", "선택 붙여넣기"),
             &item("paste_history", "붙여넣기 기록…"),
+            &item("unicode_input", "유니코드 글자 넣기…"),
             &item("select_all", "모두 고르기"),
             &PredefinedMenuItem::separator(),
             &item("clear_screen", "화면 지우기"),
@@ -252,6 +254,10 @@ mod tests {
         assert_eq!(
             action_for("paste_history"),
             Some(MenuCommand::Action(Action::PasteFromHistory))
+        );
+        assert_eq!(
+            action_for("unicode_input"),
+            Some(MenuCommand::Action(Action::UnicodeInput))
         );
         assert_eq!(action_for("nope"), None);
     }
