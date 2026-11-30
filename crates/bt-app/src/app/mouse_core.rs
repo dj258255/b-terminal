@@ -330,7 +330,7 @@ impl App {
             if pressed && !input.script && mouse::middle_click_pastes(self.config.middle_click_action) {
                 let text = self.clipboard.as_mut().and_then(|cb| cb.get_text().ok());
                 if let Some(text) = text.filter(|t| !t.is_empty()) {
-                    self.paste(text);
+                    self.paste_typed(text);
                 }
             }
             return;

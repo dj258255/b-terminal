@@ -298,6 +298,9 @@ pub struct CodepointRule {
     pub replacement: String,
 }
 
+/// `paste-history-size`의 최댓값(글 수). 글 하나가 1MiB까지라 개수를 막아 앱 메모리를 지킨다(총량 상한은 `paste_history`가 따로 건다)
+pub const PASTE_HISTORY_MAX: usize = 100;
+
 /// OSC 52 클립보드 쓰기 한 번의 고정 상한(바이트). `clipboard-write-limit-bytes`는 이보다 크게 늘리지 못하고 줄이기만 한다(ADR-013)
 /// 입력 함께 보내기 묶음의 테두리 색 기본값(Ghostty 열린 PR #13745의 `BroadcastGroupColors`와 같다. 이웃한 번호끼리 헷갈리지 않게 늘어놓은 순서다)
 pub const BROADCAST_GROUP_COLORS: [Rgb; 16] = [
@@ -798,6 +801,8 @@ pub struct Config {
     pub paste_protection: bool,
     /// 괄호 붙여넣기 모드의 붙여넣기는 안전으로 본다(Ghostty `clipboard-paste-bracketed-safe`)
     pub paste_bracketed_safe: bool,
+    /// 붙여넣기 기록에 남기는 글 수(`paste-history-size`, 기본 20, 0이면 끔, 최대 `PASTE_HISTORY_MAX`). 앱 메모리에만 남고 디스크에는 쓰지 않는다
+    pub paste_history_size: usize,
     /// 붙여넣기 동작(kitty `paste_actions`, #866). 기본은 모두 꺼짐이라 지금 동작과 같다
     pub paste_actions: PasteActions,
     /// 분할에서 고르지 않은 칸의 불투명도(0.15~1). 낮을수록 흐리게 덮는다(Ghostty 기본 0.7)
@@ -2018,6 +2023,7 @@ impl Default for Config {
             clipboard_read: crate::clipboard::ClipboardAccess::Ask,
             paste_protection: true,
             paste_bracketed_safe: true,
+            paste_history_size: 20,
             paste_actions: PasteActions::default(),
             shell_integration: "detect".into(),
             shell_integration_features: ShellFeatures::default(),
@@ -3976,6 +3982,10 @@ impl Config {
                 Some(b) => self.paste_protection = b,
                 None => bad(warnings),
             },
+            "paste-history-size" => match v.parse::<usize>() {
+                Ok(n) if n <= PASTE_HISTORY_MAX => self.paste_history_size = n,
+                _ => bad(warnings),
+            },
             "clipboard-paste-bracketed-safe" => match parse_bool(v) {
                 Some(b) => self.paste_bracketed_safe = b,
                 None => bad(warnings),
@@ -4739,6 +4749,7 @@ impl Config {
         );
         push("clipboard-paste-protection", self.paste_protection.to_string());
         push("clipboard-paste-bracketed-safe", self.paste_bracketed_safe.to_string());
+        push("paste-history-size", self.paste_history_size.to_string());
         push("paste-actions", self.paste_actions.to_list());
         push(
             "confirm-close-surface",
@@ -6123,6 +6134,26 @@ mod tests {
             1
         );
         assert_eq!(Config::from_text("title-report = maybe\n", true).warnings.len(), 1);
+    }
+
+    #[test]
+    fn paste_history_size_key() {
+        assert_eq!(Config::default().paste_history_size, 20);
+        let c = Config::from_text("paste-history-size = 5\n", true);
+        assert_eq!((c.paste_history_size, c.warnings.len()), (5, 0));
+        assert!(c.render().contains("paste-history-size = 5"));
+        let off = Config::from_text("paste-history-size = 0\n", true);
+        assert_eq!((off.paste_history_size, off.warnings.len()), (0, 0), "0이면 끈다");
+        let top = Config::from_text(&format!("paste-history-size = {PASTE_HISTORY_MAX}\n"), true);
+        assert_eq!((top.paste_history_size, top.warnings.len()), (PASTE_HISTORY_MAX, 0));
+        for bad in ["-1", "many", "101", "1000000"] {
+            let c = Config::from_text(&format!("paste-history-size = 3\npaste-history-size = {bad}\n"), true);
+            assert_eq!(
+                (c.paste_history_size, c.warnings.len()),
+                (3, 1),
+                "{bad}: 읽지 못하면 앞의 값을 지키고 경고"
+            );
+        }
     }
 
     #[test]
