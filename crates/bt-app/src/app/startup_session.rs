@@ -92,7 +92,29 @@ impl App {
             self.last_focused = self.w.id();
             self.resize_all();
         }
+        // 화면 가장자리 패널(`launch --type=os-panel`, #970). 창을 하나라도 열었을 때만 연다(창이 없는 채 패널만 남지 않게)
+        if opened && !plan.panels.is_empty() {
+            self.open_plan_panels(event_loop, &plan.panels);
+        }
         opened
+    }
+
+    /// 계획의 칸 하나를 띄울 옵션. 프로그램은 셸 문자열을 잇지 않고 (프로그램, 인자 배열) 그대로 넘긴다
+    pub(super) fn plan_spawn_options(&self, pane: &crate::session_file::PanePlan) -> SpawnOptions {
+        let mut opts: SpawnOptions = self.default_spawn();
+        if let Some(program) = &pane.program {
+            opts.program = Some(program.clone());
+            opts.args = pane.args.clone();
+        }
+        if let Some(dir) = &pane.cwd {
+            if dir.is_dir() {
+                opts.cwd = Some(dir.clone());
+            } else {
+                log::warn!("세션 파일: 폴더가 없어 기본 폴더로 띄웁니다: {}", dir.display());
+            }
+        }
+        opts.env.extend(pane.env.iter().cloned());
+        opts
     }
 
     /// 계획의 탭 하나를 지금 창 끝에 연다. 칸을 모두 띄웠을 때만 참
@@ -102,20 +124,7 @@ impl App {
         let size = self.grid_size_for(self.content_rect(), font_size);
         let mut ids = Vec::new();
         for pane in &tab.panes {
-            let mut opts: SpawnOptions = self.default_spawn();
-            if let Some(program) = &pane.program {
-                // 셸 문자열을 잇지 않고 (프로그램, 인자 배열) 그대로 넘긴다
-                opts.program = Some(program.clone());
-                opts.args = pane.args.clone();
-            }
-            if let Some(dir) = &pane.cwd {
-                if dir.is_dir() {
-                    opts.cwd = Some(dir.clone());
-                } else {
-                    log::warn!("세션 파일: 폴더가 없어 기본 폴더로 띄웁니다: {}", dir.display());
-                }
-            }
-            opts.env.extend(pane.env.iter().cloned());
+            let opts = self.plan_spawn_options(pane);
             if let Some(p) = self.spawn_pane(opts, size, font_size) {
                 ids.push(p.id);
                 self.events.publish(bt_core::proto::Event::TabOpened { tab: p.id });

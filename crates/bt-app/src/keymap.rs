@@ -58,6 +58,8 @@ pub enum Action {
     EndSearch,
     /// 퀵 터미널을 보이고 숨긴다(#95)
     ToggleQuickTerminal,
+    /// 화면 가장자리에 고정되는 패널 창을 `panel-*` 설정대로 열고, 열려 있으면 보이고 숨긴다(kitty `panel`, #970). 사용자가 쓴 키 묶음·메뉴에서만(스크립트에는 열지 않는다)
+    TogglePanel,
     /// 명령 팔레트를 열고 닫는다(#77)
     TogglePalette,
     /// 다음 맞은 곳: 참이면 위(오래된 쪽)로
@@ -535,6 +537,7 @@ const VOID_ACTIONS: &[&str] = &[
     "end_search",
     "search_selection",
     "toggle_quick_terminal",
+    "toggle_panel",
     "toggle_command_palette",
     "next_tab",
     "previous_tab",
@@ -645,6 +648,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
         "toggle_split_zoom" => Action::ToggleSplitZoom,
         "start_search" => Action::StartSearch,
         "toggle_quick_terminal" => Action::ToggleQuickTerminal,
+        "toggle_panel" => Action::TogglePanel,
         "toggle_command_palette" => Action::TogglePalette,
         "end_search" => Action::EndSearch,
         // next는 위(오래된 출력)로: 터미널은 맨 아래에서 찾기 시작한다(iTerm2와 같다)

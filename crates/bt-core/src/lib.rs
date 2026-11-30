@@ -4,6 +4,7 @@ pub mod clipboard;
 pub mod config;
 pub mod kitty_geom;
 pub mod paneborder;
+pub mod panel;
 pub mod proto;
 pub mod session_path;
 pub mod tabstyle;

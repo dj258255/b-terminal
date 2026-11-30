@@ -102,6 +102,7 @@ const ACTIONS: &[&str] = &[
     "toggle_mouse_reporting",
     "toggle_command_palette",
     "toggle_quick_terminal",
+    "toggle_panel",
     "toggle_visibility",
     "toggle_background_opacity",
     "toggle_readonly",

@@ -109,7 +109,7 @@ impl App {
             crate::tabbundle::BarItem::Tab(t) => Some(t),
             crate::tabbundle::BarItem::Chip(b) => self.w.tabs.iter().position(|t| t.bundle == Some(b)),
         });
-        let outside = !self.w.quick && self.cursor_outside_frame();
+        let outside = !self.w.is_special() && self.cursor_outside_frame();
         match self.w.tab_drag.release_at(count, to, outside) {
             tabbar::TabDrop::Move { from, to } => match dropped {
                 Some(crate::tabbundle::BarItem::Chip(b)) => self.reorder_tab_to_chip(from, b),
