@@ -1437,7 +1437,11 @@ impl<T> Term<T> {
             self.set_row_prompt(Line(top + i as i32), mark);
         }
 
-        self.selection = None;
+        // b-terminal(#956): 좌우 여백이 있으면 줄의 일부만 움직여 줄 단위로 따라갈 수 없다. 움직이는 줄(`top..bottom`)에 닿은 고르기만 지운다
+        self.selection = self.selection.take().filter(|s| {
+            let range = (Line(top))..(Line(bottom));
+            !s.intersects_range(range)
+        });
         self.mark_fully_damaged();
     }
 
@@ -1532,8 +1536,12 @@ impl<T> Term<T> {
         let region = origin..self.scroll_region.end;
 
         // Scroll selection.
-        self.selection =
-            self.selection.take().and_then(|s| s.rotate(self, &region, -(lines as i32)));
+        // b-terminal(#956): 스크롤백은 아래로 스크롤해도 움직이지 않는다. 움직이는 줄의 고르기만 따라가고 걸치거나 버려지면 지운다
+        let oldest = Line(-(self.history_size() as i32));
+        self.selection = self
+            .selection
+            .take()
+            .and_then(|s| s.rotate_partial(&region, -(lines as i32), false, oldest));
 
         // Scroll vi mode cursor.
         let line = &mut self.vi_mode_cursor.point.line;
@@ -1565,7 +1573,16 @@ impl<T> Term<T> {
         let region = origin..self.scroll_region.end;
 
         // Scroll selection.
-        self.selection = self.selection.take().and_then(|s| s.rotate(self, &region, lines as i32));
+        // b-terminal(#956): 맨 윗줄이 스크롤백으로 들어갈 때만(대체 화면·DL·위 여백이 있는 영역은 아님) 스크롤백 줄도 함께 올라간다
+        let via_history = history && region.start == 0 && self.grid.max_scroll_limit() > 0;
+        let oldest = Line(-(cmp::min(
+            self.history_size() + if via_history { lines } else { 0 },
+            self.grid.max_scroll_limit(),
+        ) as i32));
+        self.selection = self
+            .selection
+            .take()
+            .and_then(|s| s.rotate_partial(&region, lines as i32, via_history, oldest));
 
         if history {
             self.grid.scroll_up(&region, lines);

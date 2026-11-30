@@ -206,3 +206,8 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 
 - vte: `src/ansi.rs`의 `Attr::CancelBoldOnly`·`CancelDimOnly`와 SGR `[221]`·`[222]` 갈래. kitty 확장이고 Ghostty 1.4.0은 모르는 속성으로 버린다. `b-terminal(#863)`로 찾을 수 있습니다
 - alacritty_terminal: `src/term/mod.rs`의 `terminal_attribute`가 두 속성을 처리하고, `Term::remove_lines`(+`src/grid/mod.rs`의 `Grid::remove_lines`)가 스크롤백·화면의 줄 구간을 떼어 내고 아래를 끌어올립니다(kitty `erase_last_command`). 되돌릴 조건: upstream이 같은 SGR·줄 삭제를 내놓으면 지웁니다. 시험은 `crates/bt-term/tests/kitty_small863.rs`
+
+## alacritty_terminal: 화면 일부만 스크롤될 때의 고르기(#956, ADR-105)
+
+- 더한 곳: `src/selection.rs`의 `Selection::rotate_partial`(제자리 줄은 그대로, 움직이는 줄은 글을 따라감, 걸치거나 버려지는 줄은 지움)과 그 `use` 한 줄(`max`). 고친 곳: `src/term/mod.rs`의 `scroll_down_relative`·`scroll_up_relative_with`가 `rotate` 대신 이것을 부르고, `scroll_rect`(좌우 여백 밀기)는 고르기를 모두 지우던 것을 움직이는 줄에 닿은 것만 지웁니다. `Term::resize`는 옛 `rotate`를 그대로 씁니다. `b-terminal(#956)`로 찾을 수 있습니다. 이유: 옛 `rotate`는 영역 안쪽 끝만 옮겨 강조와 복사가 다른 글이 되고, 위 여백이 0이면 스크롤백을 움직이지 않는 스크롤에서도 밀었습니다. kitty 668c77f와 같은 규칙입니다. 되돌릴 조건: alacritty_terminal이 같은 규칙을 내면 지웁니다.
+
