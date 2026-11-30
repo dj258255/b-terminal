@@ -1456,6 +1456,19 @@ impl Session {
         Some(crate::process::Foreground { pid, name })
     }
 
+    /// 칸을 띄운 프로세스(셸)의 작업 폴더. 셸이 돌리는 프로그램의 것이 아니다(#967, 세션 파일에 쓰는 폴더)
+    pub fn root_cwd(&self) -> Option<PathBuf> {
+        crate::process::process_cwd(self.pid? as i32)
+    }
+
+    /// 칸을 띄운 프로세스가 전경 프로세스 그룹의 리더인가(셸이 아무것도 돌리지 않고 입력을 기다린다)
+    pub fn root_in_foreground(&self) -> bool {
+        match (self.pid, self.foreground_pid()) {
+            (Some(root), Some(front)) => root as i32 == front,
+            _ => false,
+        }
+    }
+
     /// 전경 프로세스의 작업 폴더(없으면 셸의 것)
     pub fn cwd(&self) -> Option<PathBuf> {
         let pid = self

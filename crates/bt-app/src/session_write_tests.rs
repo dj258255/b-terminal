@@ -487,3 +487,72 @@ fn session_actions_parse() {
     );
     assert!(parse_action("goto_session:").is_err());
 }
+
+// ---- 칸의 작업 폴더 고르기(#967, kitty ffa9de31f) ----
+
+fn facts(at_prompt: bool, root_in_foreground: bool) -> CwdFacts {
+    CwdFacts {
+        at_prompt,
+        root_in_foreground,
+    }
+}
+
+fn pb(s: &str) -> Option<PathBuf> {
+    Some(PathBuf::from(s))
+}
+
+#[test]
+fn saved_cwd_is_the_shells_not_the_running_programs() {
+    // 셸(~/a)이 `make -C /build`를 돌리는 중, OSC 7 없음: 다시 뜨는 것은 셸이므로 셸의 폴더
+    let got = saved_cwd(None, facts(false, false), || pb("/home/u/a"), || pb("/build"));
+    assert_eq!(got, pb("/home/u/a"));
+}
+
+#[test]
+fn saved_cwd_ignores_a_folder_reported_while_a_program_runs() {
+    // zsh `(cd /tmp && sleep 100)`: 서브셸이 /tmp를 알렸지만 셸은 ~/a에 있다
+    let rep = Path::new("/tmp");
+    let got = saved_cwd(Some(rep), facts(false, false), || pb("/home/u/a"), || pb("/tmp"));
+    assert_eq!(got, pb("/home/u/a"));
+}
+
+#[test]
+fn saved_cwd_trusts_the_reported_folder_at_a_prompt_or_when_the_root_is_in_front() {
+    let rep = Path::new("/reported");
+    // 프롬프트에 있음(OSC 133): 알린 폴더. 프로세스 폴더를 묻지 않는다
+    let got = saved_cwd(
+        Some(rep),
+        facts(true, false),
+        || panic!("묻지 않음"),
+        || panic!("묻지 않음"),
+    );
+    assert_eq!(got, pb("/reported"));
+    // 셸 통합이 없어 프롬프트를 모르지만 칸을 띄운 프로세스가 전경: 알린 폴더
+    let got = saved_cwd(
+        Some(rep),
+        facts(false, true),
+        || panic!("묻지 않음"),
+        || panic!("묻지 않음"),
+    );
+    assert_eq!(got, pb("/reported"));
+    // 알린 적 없으면 프롬프트에 있어도 칸을 띄운 프로세스의 폴더
+    let got = saved_cwd(None, facts(true, true), || pb("/home/u/a"), || panic!("묻지 않음"));
+    assert_eq!(got, pb("/home/u/a"));
+}
+
+#[test]
+fn saved_cwd_falls_back_to_the_foreground_only_when_the_root_is_unknown() {
+    let got = saved_cwd(None, facts(false, false), || None, || pb("/fg"));
+    assert_eq!(got, pb("/fg"));
+    let got = saved_cwd(Some(Path::new("/rep")), facts(false, false), || None, || None);
+    assert_eq!(got, None, "믿지 않는 알림은 물러설 자리로도 쓰지 않는다");
+}
+
+#[test]
+fn session_snapshot_uses_the_session_rule_not_the_new_tab_rule() {
+    // 앱 연결은 창 없이 돌릴 수 없어 소스로 지킨다: 새 탭이 폴더를 이어받는 규칙(`inherited_cwd`)을 세션 저장에 쓰지 않는다
+    let src = include_str!("app/session_save.rs");
+    assert!(src.contains("saved_cwd("));
+    assert!(src.contains("root_cwd()"));
+    assert!(!src.contains("inherited_cwd"));
+}
