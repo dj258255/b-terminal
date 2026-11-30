@@ -1084,3 +1084,22 @@
 - 정한 것: Ghostty는 창을 불투명으로 바꾸지만(`NSWindow.isOpaque`), 우리는 창 전체를 직접 칠하므로 그리는 불투명도를 1로 해도 보이는 결과가 같다. 그래서 vendor/winit에 새 네이티브 호출을 더하지 않았다. 비네이티브 전체 화면은 Ghostty처럼 투명도를 지킨다
 - 남긴 것: 실제 창에서 보지 않았다(이 Mac은 11-27부터 PTY를 열 수 없어 앱을 띄우지 못함). 전체 화면에 들어가고 나오는 애니메이션 동안의 한 프레임 모양도 보지 않았다
 - 0.106.0에서 풀기: 없음(전체 화면에서 투명하게 쓰고 싶으면 `macos-non-native-fullscreen = true`)
+
+## 127. OSC 52에 `;`가 더 붙으면 앞쪽 데이터만 클립보드에 써 버린다
+
+- 언제: 2026-11-30, #760. 0.106.0 뒤 main까지의 동작이다. Ghostty 1.4.0 `clipboard_operation.zig`의 `parse`를 읽고 같은 바이트를 우리 엔진에 넣어 견주다 찾았다(실제 창으로 본 것이 아니라 엔진 시험)
+- 증상: `ESC ] 52 ; c ; SGVsbG8= ; x ST`(데이터 뒤에 `;x`)를 받으면 `Hello`가 클립보드 쓰기 사건으로 나왔다. 읽기 `52;c;?;x`도 읽기 사건이 났다
+- 까닭: 엔진(`vendor/vte`)이 OSC를 `;`로 나눠 `params`를 만든 뒤 52 갈래가 `params.len() < 3`만 거르고 셋째 칸만 데이터로 썼다. Ghostty는 종류 뒤의 모든 것(`SGVsbG8=;x`)을 데이터로 읽고, `;`가 base64 글자가 아니라 쓰기 전체를 버린다(`Surface.zig` `clipboardWrite`의 `decodeStrict`)
+- 고침: `params.len() != 3`이 아니면 버린다(`vendor/vte/src/ansi.rs`, `vendor/README.md`에 적음). 버리는 쪽으로만 바뀌어 거르기를 느슨하게 하지 않는다. 고치기 전 시험 `osc52_data_is_everything_after_the_kind`가 `clip-store(Hello)`로 실패했고(`before-ghostty_osc.txt`), 고친 줄만 되돌리면 같은 시험이 다시 실패한다
+- 정한 것: 같은 Ghostty 파서와 다른 세 가지는 두고 보고했다. (1) 종류 글자가 `c`·`s`·`p`가 아니면(`52;0;…`) Ghostty는 표준 클립보드로 쓰지만 우리는 버린다: 쓰기 입구를 넓히지 않는다. (2) 종류 목록(`52;cp;…`)을 우리는 첫 글자로 받는다(xterm과 같고 Ghostty는 명령이 아니라고 본다). (3) 패딩 빠진 base64(`52;c;SGVsbG8`)를 Ghostty는 받고 우리는 버린다: base64 거르기를 느슨하게 하지 않는다. 읽기 답의 끝맺음은 요청과 같게(BEL이면 BEL) 하는데 Ghostty는 늘 ST다(xterm은 같게 한다)
+- 남긴 것: 실제 창에서 OSC 52를 보내 보지 않았다(PTY 막힘). 위 (1)·(3)을 Ghostty처럼 바꿀지는 소유자가 정한다
+- 0.106.0에서 풀기: 없음(`;`가 든 OSC 52를 보내는 프로그램은 찾지 못했다)
+
+## 128. OSC 777 알림이 제목만 있어도 뜬다
+
+- 언제: 2026-11-30, #760. 0.106.0 뒤 main까지의 동작이다. Ghostty 1.4.0 `rxvt_extension.zig`의 `parse`를 읽고 같은 바이트를 우리 스캐너에 넣어 견주다 찾았다(실제 창으로 본 것이 아니라 엔진 시험)
+- 증상: `ESC ] 777 ; notify ; 제목 ST`(제목 뒤 `;` 없음)가 제목만 있는 데스크톱 알림이 됐다
+- 까닭: `notify.rs`의 777 갈래가 `rest.split_once(';').unwrap_or((rest, ""))`로 `;`가 없으면 본문을 빈 글로 두고 알림을 냈다. Ghostty는 제목을 끝낼 `;`가 없으면 `rxvt notify extension is missing the title`로 명령을 버린다
+- 고침: `split_once(';')?`로 `;`가 없으면 신호를 내지 않는다. `notify;제목;`(본문이 빔)·`notify;;본문`(제목이 빔)·`notify;a;b;c`(본문에 `;`)는 그대로 알림이다. 고치기 전 시험 `osc777_needs_the_semicolon_before_the_body`가 `notify[Title|]`로 실패했고, 고친 줄만 되돌리면 다시 실패한다
+- 남긴 것: 실제 창에서 알림을 띄워 보지 않았다(데스크톱 알림을 보내지 않는다는 작업 규칙, PTY 막힘)
+- 0.106.0에서 풀기: 없음(제목 뒤에 `;`를 붙여 보낸다)
