@@ -101,6 +101,18 @@ pub(crate) fn latin_letter_key(
     layout_trigger_key(without_modifiers, mods | ModifiersState::CONTROL, command_layer)
 }
 
+/// 사람이 누른 키를 라틴 글자로 읽어 키 묶음에 맞출 때인가(#973). 복사 모드(#930)와, 키 순서의 앞 키가 잡혀 다음 키를
+/// 기다리는 동안이다: 한글 2벌식에서 `ctrl+a>t`의 `t` 자리는 `ㅅ`이라, 그대로 읽으면 둘째 키가 맞지 않는다
+pub(crate) fn wants_latin_trigger(copy_mode: bool, sequence_pending: bool) -> bool {
+    copy_mode || sequence_pending
+}
+
+/// 창의 입력기를 켜 둘 때인가(#721, #930, #973). 확인 막대·복사 모드(찾기 막대가 열린 동안은 빼고)·키 순서를 기다리는 동안은
+/// 끈다: 한국어 입력기는 수식 키 없는 글자 키를 조합으로 가져가 `KeyboardInput`이 오지 않으므로, 꺼야 그 키가 키로 온다
+pub(crate) fn ime_allowed(confirm_open: bool, copy_mode: bool, search_open: bool, sequence_pending: bool) -> bool {
+    !confirm_open && (!copy_mode || search_open) && !sequence_pending
+}
+
 /// 지금 자판의 ⌘ 층 글자(#709). macOS만 읽을 수 있다
 #[cfg(target_os = "macos")]
 fn command_layer(key: PhysicalKey) -> Option<String> {
@@ -831,6 +843,50 @@ pub(crate) fn encode_legacy(k: &LegacyKey, modes: bt_term::Modes, option_as_alt:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 앱이 위 판단을 실제로 쓰는가(#973). `App`은 창 없이 만들 수 없어 소스를 대조한다
+    #[test]
+    fn app_uses_the_pending_sequence_rules() {
+        let app = include_str!("app.rs");
+        assert!(app.contains("keys::wants_latin_trigger(self.copy_mode_on(), self.w.keyseq.is_pending())"));
+        let sync = &app[app.find("fn sync_confirm_ime").expect("sync_confirm_ime")..];
+        let sync = &sync[..sync.find("\n    }\n").expect("함수 끝")];
+        assert!(sync.contains("keys::ime_allowed(") && sync.contains("self.w.keyseq.is_pending()"));
+        // 순서가 기다리기 시작하거나 끝난 바로 뒤에 입력기를 맞춘다
+        let feed = &app[app.find("fn feed_key").expect("feed_key")..];
+        let feed = &feed[..feed.find("\n    }\n").expect("함수 끝")];
+        assert!(feed.contains("self.w.keyseq.is_pending() != was_pending"));
+    }
+
+    /// 키 순서의 둘째 키를 기다리는 동안은 입력기를 끄고 글자 키를 라틴 글자로 읽는다(#973)
+    #[test]
+    fn pending_sequence_turns_ime_off_and_reads_latin() {
+        assert!(ime_allowed(false, false, false, false), "평소에는 켠다");
+        assert!(
+            !ime_allowed(false, false, false, true),
+            "앞 키가 잡혀 기다리는 동안은 끈다"
+        );
+        assert!(!ime_allowed(true, false, false, false), "확인 막대(#721)");
+        assert!(!ime_allowed(false, true, false, false), "복사 모드(#930)");
+        assert!(ime_allowed(false, true, true, false), "복사 모드의 찾기 막대(#932)");
+        assert!(!ime_allowed(false, true, true, true));
+        assert!(!wants_latin_trigger(false, false), "평소 글자 키는 입력기 몫이다");
+        assert!(wants_latin_trigger(true, false));
+        assert!(
+            wants_latin_trigger(false, true),
+            "기다리는 둘째 키는 ⌘ 층 글자로 읽는다"
+        );
+        // 한글 2벌식 T 자리(`ㅅ`)가 둘째 키 `t`로 읽힌다
+        let t = Key::Character("ㅅ".into());
+        assert_eq!(
+            trigger_of(
+                &latin_letter_key(&t, ModifiersState::empty(), || Some("t".to_string())),
+                ModifiersState::empty()
+            )
+            .map(|x| x.key),
+            Some("t".to_string())
+        );
+    }
     use bt_term::{encode_text, encode_text_with};
 
     /// #930: 복사 모드에서는 수식 키 없는 한글 글자 키도 ⌘ 층 글자로 읽어 `h j k l` 묶음에 맞는다
