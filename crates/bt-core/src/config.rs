@@ -685,6 +685,8 @@ pub struct Config {
     pub triggers: Vec<crate::trigger::TriggerSpec>,
     /// `link-url-regex`(kitty `detect_url_regex`, #929): 보통 URL이 없을 때 링크로 볼 정규식들(앞에서부터 시도). 이미 컴파일해 본 것만 담는다
     pub link_url_regex: Vec<String>,
+    /// `hint-regex`(#957, kitty `hints --type regex`·WezTerm `quick_select_patterns`): 힌트 `hints:regex`가 찾는 정규식들. 컴파일해 본 것만 담는다
+    pub hint_regex: Vec<String>,
     /// `link-osc8`(Ghostty 1.4, 기본 켬): OSC 8 링크를 링크로 다룬다
     pub link_osc8: bool,
     /// `link-previews`(기본 true): Cmd를 누른 채 링크 위에 있을 때 주소 띠
@@ -1967,6 +1969,7 @@ impl Default for Config {
             background_opacity_cells: false,
             link_url: true,
             link_url_regex: Vec::new(),
+            hint_regex: Vec::new(),
             triggers: Vec::new(),
             link_osc8: true,
             link_previews: LinkPreviews::True,
@@ -3624,6 +3627,28 @@ impl Config {
                     }
                 }
             }
+            // 힌트 `hints:regex`의 사용자 정규식(#957). `link-url-regex`와 같은 상한과 되풀이 규칙
+            "hint-regex" => {
+                if v.is_empty() {
+                    self.hint_regex.clear();
+                } else if self.hint_regex.len() >= crate::user_regex::MAX_PATTERNS {
+                    warnings.push(format!(
+                        "{}:{}: hint-regex는 {}개까지만 받습니다. 이 줄은 무시합니다",
+                        e.file.display(),
+                        e.line,
+                        crate::user_regex::MAX_PATTERNS
+                    ));
+                } else {
+                    match crate::user_regex::compile(v, false) {
+                        Ok(_) => self.hint_regex.push(v.to_string()),
+                        Err(why) => warnings.push(format!(
+                            "{}:{}: hint-regex를 무시합니다({why}): {v}",
+                            e.file.display(),
+                            e.line
+                        )),
+                    }
+                }
+            }
             // iTerm2 Triggers의 안전한 부분집합(#928, ADR-102): 여러 번 쓸 수 있다. 빈 값은 지금까지 쌓은 것을 비운다
             "trigger" => {
                 if v.is_empty() {
@@ -4528,6 +4553,9 @@ impl Config {
         push("link-url", self.link_url.to_string());
         for r in &self.link_url_regex {
             push("link-url-regex", r.clone());
+        }
+        for r in &self.hint_regex {
+            push("hint-regex", r.clone());
         }
         for t in &self.triggers {
             push("trigger", t.to_config_value());

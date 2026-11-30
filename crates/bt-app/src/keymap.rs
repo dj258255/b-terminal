@@ -843,7 +843,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
         "hints" => {
             use bt_term::hints::{HintAction, HintKind};
             let usage = || {
-                "hints:url·path·linenum·line·hash·word·hyperlink 뒤에 선택으로 ,open·,copy·,paste(열기는 url·path·linenum·hyperlink만)"
+                "hints:url·path·linenum·line·hash·word·hyperlink·regex·ip 뒤에 선택으로 ,open·,copy·,paste(열기는 url·path·linenum·hyperlink만, regex·ip는 안 적으면 copy)"
                     .to_string()
             };
             let (kind, then) = match arg
