@@ -42,6 +42,7 @@ impl App {
             return;
         }
         self.w.palette_history = true;
+        self.w.palette_unicode = false;
         // 맨 위(가장 최근 글)를 미리 고른다: Enter만 눌러도 방금 쓴 글이 붙는다
         self.w.palette = Some((String::new(), Some(0)));
     }

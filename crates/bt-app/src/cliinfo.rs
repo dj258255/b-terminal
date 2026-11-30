@@ -23,6 +23,7 @@ const ACTIONS: &[&str] = &[
     "paste_from_clipboard",
     "paste_from_selection",
     "paste_from_history",
+    "input_unicode_character",
     "copy_url_to_clipboard",
     "copy_title_to_clipboard",
     "increase_font_size",
