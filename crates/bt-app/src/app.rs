@@ -3174,7 +3174,13 @@ impl App {
     fn sync_confirm_ime(&mut self) {
         // 복사 모드(#930)에서도 끈다: 글자 키(h j k l…)가 조합으로 사라지지 않고 키로 와야 하고, 조합 글자가 PTY에 섞이지 않는다
         // 복사 모드의 찾기 막대(`/ ?`)가 열려 있는 동안은 켠다: 한글 같은 글을 확정해 넣을 수 있게(확정한 글만 막대로 간다, #932)
-        let allowed = self.w.confirm.is_none() && (!self.copy_mode_on() || self.w.search.is_some());
+        // 키 순서의 앞 키가 잡혀 다음 키를 기다리는 동안에도 끈다(#973): 한글 입력 소스에서 `ctrl+a>t`의 `t`가 조합으로 사라지지 않게
+        let allowed = keys::ime_allowed(
+            self.w.confirm.is_some(),
+            self.copy_mode_on(),
+            self.w.search.is_some(),
+            self.w.keyseq.is_pending(),
+        );
         if let Some(g) = self.w.gfx.as_ref() {
             g.window.set_ime_allowed(allowed);
         }
@@ -4393,6 +4399,7 @@ impl App {
     ) {
         // performable: 묶음은 동작을 지금 할 수 있을 때만 키를 먹는다
         // 사람의 키 순서와 스크립트의 키 순서는 나눈다: 한쪽이 쌓은 앞 키가 다른 쪽 칸으로 새지 않게(#650)
+        let was_pending = script_pane.is_none() && self.w.keyseq.is_pending();
         let mut seq = match script_pane {
             None => std::mem::take(&mut self.w.keyseq),
             Some(pane) => {
@@ -4414,6 +4421,13 @@ impl App {
         match script_pane {
             None => self.w.keyseq = seq,
             Some(pane) => self.w.script_keyseq = Some((pane, seq)),
+        }
+        // 사람의 키 순서가 기다리기 시작하거나 끝나면 입력기를 맞춘다(#973). 쓰던 조합 글자는 끄기 전에 칸에 확정한다
+        if script_pane.is_none() && self.w.keyseq.is_pending() != was_pending {
+            if !was_pending {
+                self.settle_preedit();
+            }
+            self.sync_confirm_ime();
         }
         if out.action.is_none() && script_pane.is_none() && self.config.mouse_hide_while_typing {
             if let Some(g) = &self.w.gfx {
@@ -5837,6 +5851,8 @@ impl App {
                 if !flush.is_empty() {
                     self.write_active(&flush);
                 }
+                // `end_key_sequence`로 기다리던 순서가 끝났을 수 있다(#973)
+                self.sync_confirm_ime();
             }
             Action::ToggleBackgroundOpacity => self.toggle_background_opacity(),
             Action::ToggleMouseReporting => self.toggle_mouse_reporting(),
@@ -5958,6 +5974,12 @@ impl App {
         self.keymap = keymap;
         // 기다리던 키 순서는 옛 키 묶음의 것이라 버린다
         for w in std::iter::once(&mut self.w).chain(&mut self.others) {
+            // 순서를 기다리느라 꺼 둔 입력기를 다시 켠다(#973). 확인 막대나 복사 모드로 꺼 둔 창은 그대로 둔다
+            if w.keyseq.is_pending() && w.confirm.is_none() && !w.keyseq.has_table(crate::copy_mode::TABLE) {
+                if let Some(g) = w.gfx.as_ref() {
+                    g.window.set_ime_allowed(true);
+                }
+            }
             w.keyseq = Default::default();
             w.script_keyseq = None;
         }
@@ -9385,7 +9407,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 // 키 묶음(키 순서 포함, #106): 앞 키는 기다리고, 순서가 깨지면 쌓은 키를 그대로 보낸다
                 self.sync_copy_mode_table();
-                let trigger = if self.copy_mode_on() {
+                let trigger = if keys::wants_latin_trigger(self.copy_mode_on(), self.w.keyseq.is_pending()) {
                     keys::trigger_latin(&event, self.mods)
                 } else {
                     keys::trigger(&event, self.mods)

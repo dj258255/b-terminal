@@ -1594,6 +1594,11 @@ impl Sequencer {
         self.stack.iter().any(|t| t.name == name)
     }
 
+    /// 키 순서의 앞 키가 잡혀 다음 키를 기다리는 중인가(#973)
+    pub fn is_pending(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
     /// 켜진 키 테이블 가운데 이름이 `name`인 것을 모두 내린다(복사 모드가 끝날 때, #930). 내린 것이 있으면 참
     pub fn remove_table(&mut self, name: &str) -> bool {
         let n = self.stack.len();
