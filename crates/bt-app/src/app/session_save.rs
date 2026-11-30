@@ -6,7 +6,7 @@ use std::path::Path;
 
 use winit::event_loop::ActiveEventLoop;
 
-use super::{App, Pending, TitleTarget, inherited_cwd};
+use super::{App, Pending, TitleTarget};
 use crate::session_file::{PanePlan, TabPlan, WindowPlan};
 use crate::session_layout::PlanNode;
 use crate::split::{Axis, Node};
@@ -61,7 +61,15 @@ impl App {
                                 Some(p) => PanePlan {
                                     program: p.launch.as_ref().map(|l| l.0.clone()),
                                     args: p.launch.as_ref().map(|l| l.1.clone()).unwrap_or_default(),
-                                    cwd: inherited_cwd(p.cwd.as_deref(), p.cwd_reset, || p.session.cwd()),
+                                    cwd: crate::session_write::saved_cwd(
+                                        p.cwd.as_deref(),
+                                        crate::session_write::CwdFacts {
+                                            at_prompt: p.session.cursor_at_prompt(),
+                                            root_in_foreground: p.session.root_in_foreground(),
+                                        },
+                                        || p.session.root_cwd(),
+                                        || p.session.cwd(),
+                                    ),
                                     env: Vec::new(),
                                     title: p.user_title.clone(),
                                 },

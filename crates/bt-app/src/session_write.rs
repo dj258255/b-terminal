@@ -25,6 +25,32 @@ const SLOT_VAR: &str = "bt_slot";
 /// 이름 없는 사람이 친 경로에 붙이는 확장자(kitty `save_as_session_part2`)
 const DEFAULT_EXTENSION: &str = ".kitty-session";
 
+/// 칸의 작업 폴더를 고를 때 보는 사실들(#967)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CwdFacts {
+    /// 셸이 프롬프트에 있다(OSC 133)
+    pub at_prompt: bool,
+    /// 칸을 띄운 프로세스가 전경이다(셸 통합이 없어도 셸이 아무것도 돌리지 않으면 참)
+    pub root_in_foreground: bool,
+}
+
+/// 세션 파일에 쓸 칸의 작업 폴더(kitty `Window.cwd_for_serialization`, 커밋 ffa9de31f).
+/// 다시 띄우는 것은 칸을 띄운 프로세스(셸)이므로 그 프로세스의 폴더를 쓴다. OSC 7로 알린 폴더는 셸이 프롬프트에 있거나
+/// 칸을 띄운 프로세스가 전경일 때만 믿는다(셸이 돌리는 프로그램도 폴더를 알린다. zsh는 `(cd /tmp && cmd)` 서브셸에서 알린다).
+/// 칸을 띄운 프로세스의 폴더를 모를 때만 전경 프로세스의 폴더로 물러선다
+pub fn saved_cwd(
+    reported: Option<&Path>,
+    facts: CwdFacts,
+    root: impl FnOnce() -> Option<PathBuf>,
+    foreground: impl FnOnce() -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    reported
+        .filter(|_| facts.at_prompt || facts.root_in_foreground)
+        .map(Path::to_path_buf)
+        .or_else(root)
+        .or_else(foreground)
+}
+
 fn sanitize_line(text: &str) -> String {
     text.chars()
         .map(|c| if BREAKS.contains(&c) { ' ' } else { c })
