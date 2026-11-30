@@ -438,6 +438,7 @@ HTML은 `<div style="font-family: monospace; white-space: pre;">` 안에 칸의 
 | `new_tab_group` / `leave_tab_group` / `join_tab_group` | 탭 묶음(#933): 지금 탭을 새 묶음에 혼자 넣기(색은 번호마다 돌아가며 정해지고 이름은 없음 `묶음`) / 묶음에서 빼기(묶음 가운데 탭이면 묶음 바로 뒤로 나가고, 가장자리 탭이면 제자리에서 묶음만 벗음) / 옆 탭의 묶음에 넣기(왼쪽 탭의 묶음이 먼저, 없으면 오른쪽. 이웃이 같은 묶음이거나 묶음이 없으면 아무 일도 없음). 이미 혼자뿐인 묶음의 탭에는 `new_tab_group`이 아무 일도 하지 않습니다. iTerm2 3.7·Warp의 탭 그룹 모양이고 Ghostty·kitty에는 없습니다 | (없음, 탭 오른쪽 단추 메뉴와 팔레트) |
 | `toggle_tab_group` / `prompt_tab_group_title` / `set_tab_group_title:글` / `set_tab_group_color:색` / `dissolve_tab_group` | 지금 탭이 든 묶음에 하는 일(묶음에 들지 않았으면 아무 일도 없음): 접기·펴기 / 이름을 입력 막대로 묻기(탭 제목 바꾸기와 같은 막대) / 이름 정하기(빈 글이면 기본 이름으로, 제어 문자를 지우고 60자로 자름) / 색 정하기(`none` `blue` `purple` `pink` `red` `orange` `yellow` `green` `teal` `graphite`, 탭 색과 같은 목록) / 묶음 풀기(탭은 그대로 남고 묶음만 없어짐). 접은 묶음은 머리표만 보이되 지금 고른 탭은 보입니다(Warp·브라우저 탭 그룹처럼 접어도 지금 보는 탭을 숨기지 않습니다) | (없음, 머리표를 누르거나 오른쪽 단추 메뉴와 팔레트) |
 | `prompt_window_title` / `set_window_title:글` | 지금 창의 제목을 입력 막대로 묻기 / 정하기. 설정 `title`이 있으면 그것이 먼저이고, 아니면 이 제목, 없으면 지금 탭 제목입니다. 빈 글이면 지웁니다. 탭 줄에는 영향이 없습니다 | (없음, 메뉴 "셸 › 창 제목 바꾸기…"와 팔레트) |
+| `save_as_session[:경로]` / `goto_session:경로` | kitty처럼 지금 창·탭·칸 배치를 세션 파일로 쓰기 / 세션 파일을 열어 그 배치를 더하기(아래 "kitty 세션 파일" 절의 "쓰기와 불러오기"). `save_as_session`은 경로가 없으면 입력 막대로 묻습니다. `goto_session`은 경로가 꼭 있어야 하고 고르는 화면은 없습니다. 키 묶음·메뉴·팔레트에서만 부르고 제어 소켓·AppleScript·OSC로는 부르지 않습니다 | (없음, `save_as_session`은 메뉴 "셸 › 세션 파일로 저장…"과 팔레트) |
 | `copy_title_to_clipboard` | 지금 칸의 터미널 제목(사람이 붙인 것, 없으면 프로그램이 정한 것)을 클립보드로 복사합니다. 제목이 없거나 비면 하지 않습니다 | (없음, 팔레트) |
 | `write_scrollback_file:할일[,형식]` / `write_screen_file:할일[,형식]` / `write_selection_file:할일[,형식]` | 스크롤백 전체 / 화면 / 고른 글을 파일로 쓰고(형식은 `plain`(기본, 글만)·`vt`(색·꾸밈 이스케이프가 든 글, `.txt`)·`html`(바탕·글자 기본색을 넣은 HTML, `.html`)이고 쉼표 앞뒤에 공백을 두지 않습니다. 형식이 틀리면 설정 경고입니다), 할일이 `copy`면 경로를 클립보드에, `paste`면 칸에 붙여넣고, `open`이면 기본 앱으로 엽니다. 파일은 이 사용자 전용 임시 폴더에 두고 앱이 끝날 때 지웁니다. 고른 글이 없으면 아무것도 하지 않습니다. `plain`은 Ghostty처럼 화면 폭에서 접힌 줄을 잇고, 끝의 빈 줄은 내지 않으며, 직접 친 줄 끝 공백은 남깁니다 | `write_screen_file`: `super+shift+j`(paste) `super+shift+alt+j`(open) `super+ctrl+shift+j`(copy)(macOS). 나머지는 (없음, 팔레트에 열기·복사) |
 | `adjust_selection:방향` | 고른 것의 끝점을 옮깁니다. 방향은 `left` `right`(글이 있는 앞·다음 칸까지 빈 칸을 건너뛰고 줄을 넘어감) `up`(맨 윗줄이면 줄 처음으로) `down`(글이 있는 다음 줄로, 없으면 줄 끝으로) `page_up` `page_down`(한 화면만큼 옮길 수 없으면 `home`·`end`) `home` `end`(글이 있는 마지막 줄의 끝) `beginning_of_line` `end_of_line`. Ghostty `Selection.adjust`와 같습니다. 고른 것이 없으면 아무것도 하지 않습니다 | `shift+arrow_left` `right` `up` `down`(`performable`이라 고른 것이 없으면 키는 프로그램으로 갑니다). Ghostty는 `shift+home` `end` `page_up` `page_down`도 이 동작이지만 b-terminal은 그 키를 스크롤에 둡니다 |
@@ -656,12 +657,29 @@ b-terminal의 칸 나누기는 이진 분할 트리(좌우·위아래)와 칸 �
 
 `window-save-state`는 기본이 켜져 있어서 둘이 부딪칩니다. **세션 파일(`startup-session`·`--session`)을 정했으면 그 실행에서는 세션 파일이 이기고 지난 창 상태는 불러오지 않습니다.** 끌 때 창 상태를 적는 것은 그대로라 다음 켤 때 세션을 쓰지 않으면 이 실행의 창이 되살아납니다. 세션 파일을 못 읽었을 때만 평소처럼 복원합니다. 근거: kitty는 `restore_session_after_logout`(기본 끔, 로그아웃 때 저장한 것)이 `startup_session`보다 앞서고 명령줄 `--session`이 있으면 복원을 건너뜁니다(`main.py`의 `logout_snapshot_to_restore`·`_run_app`). Ghostty에는 세션 파일이 없습니다. b-terminal은 복원이 기본으로 켜져 있어 kitty처럼 복원이 이기면 `startup-session`이 두 번째 실행부터 쓸모없어지므로 설정한 사람의 뜻을 앞세웠습니다([ADR-104](decisions.md#adr-104-세션-파일은-설정과-같은-신뢰로-사용자가-쓴-파일에서만-읽고-프로그램-출력이나-소켓으로는-불러오지-않는다)). 설정 `startup-session`은 `-e`·`--cwd`가 있으면 쓰지 않지만 `--session`은 `-e`보다 앞서 `-e`의 프로그램을 무시합니다(kitty `--session` 설명과 같음).
 
+### 쓰기와 불러오기(`save_as_session`·`goto_session`)
+
+kitty처럼 지금 배치를 세션 파일로 쓰고(#958), 키로 세션 파일을 열 수 있습니다. 쓴 파일은 위 "읽는 규칙"으로 다시 읽으면 같은 배치가 열립니다(왕복 시험이 있습니다). 원본은 kitty `session.py`의 `save_as_session`·`goto_session`입니다.
+
+```
+keybind = ctrl+shift+s=save_as_session
+keybind = ctrl+shift+o=goto_session:~/dev/myproject/launch.session
+```
+
+- **`save_as_session`** (메뉴 "셸 › 세션 파일로 저장…", 팔레트 "세션 파일로 저장…"): 경로가 없으면 입력 막대(`세션 파일 ›`)로 묻고, `save_as_session:경로`처럼 경로를 주면 묻지 않습니다. `~`를 풀고 **상대 경로는 설정 폴더(`~/.config/b-terminal`) 기준**입니다(`goto_session`과 같은 기준). 입력 막대에 친 이름에 점이 없으면 kitty처럼 `.kitty-session`을 붙입니다. 폴더면 거절하고, 이미 있는 파일이면 확인 막대로 묻고 덮습니다. 폴더가 없으면 만듭니다.
+- **쓰는 것:** 모든 창의 탭 제목·창 제목, 탭마다 분할 배치(`layout splits`와 `launch --location=vsplit|hsplit`·`--bias`), 칸마다 작업 폴더(셸이 OSC 7로 알린 폴더, 없으면 칸 프로세스의 폴더)와 사람이 붙인 칸 제목, 그리고 **칸을 띄운 명령(프로그램과 인자 배열)**. 칸을 띄운 명령은 `-e`나 세션 파일의 `launch`처럼 부른 쪽이 정한 것만이고, 설정 `command`로 뜬 기본 칸은 적지 않습니다(다시 열 때 설정 `command`가 쓰이게). 앞 칸이 아닌 칸을 나누는 배치는 `--var=bt_slot=번호`와 `focus_matching_window var:bt_slot=번호`로 씁니다.
+- **쓰지 않는 것:** 칸 안의 셸이 띄운 프로그램(전경 프로세스)의 명령줄(kitty `--use-foreground-process`는 하지 않습니다. 지우던 `rm` 같은 명령이 열 때마다 다시 돌 수 있어서), 환경 변수 값(kitty는 `--env`로 씁니다. 비밀이 들어 있을 수 있어 쓰지 않습니다), 화면 글·스크롤백, 창 크기·자리(kitty `--os-window-geometry`), 칸 확대 상태, `--match`·`--relocatable`·`--base-dir`·`--save-only`.
+- **줄바꿈 글자 막기:** 제목은 줄바꿈 글자(`\r`·`\v`·`\f`·U+2028 등 kitty와 같은 줄 경계)를 공백으로 바꾸고, 명령 인자는 줄바꿈이 있으면 `$'…'`로 써서 칸 제목이나 인자가 새 줄(`launch …`)을 끼워 넣지 못하게 합니다. `$`는 `$$`로 써서 읽을 때 풀리지 않습니다.
+- **파일:** 권한 0600으로 같은 폴더에 임시 파일을 만들어 쓰고 `rename`으로 바꿉니다(쓰다 멈춰도 있던 파일이 반쯤 잘리지 않습니다). 있던 파일의 권한은 이어받지 않고, 심볼릭 링크를 따라가 쓰지 않고 링크 자리를 바꿉니다.
+- **`goto_session:경로`:** `~`·`$변수`를 풀고 상대 경로는 설정 폴더 기준입니다(kitty `resolve_session_arg_path`). 세션 파일의 첫 창은 지금 창 끝에 탭으로 더하고(kitty `add_tabs_from_session`), `new_os_window` 뒤의 창은 새 창으로 엽니다. 읽기 규칙·상한·인자 배열은 시작할 때와 같습니다. 폴더·없는 파일·읽지 못한 파일은 알림으로 알립니다. 퀵 터미널에서는 쓰지 않습니다.
+- **키 묶음·메뉴·팔레트에서만:** 세션 파일은 칸에서 돌릴 명령을 담으므로 두 동작은 사용자가 쓴 키 묶음·메뉴·팔레트에서만 부릅니다. 제어 소켓(`btctl`)에는 없고, AppleScript `perform action`과 OSC로는 열리지 않습니다(그 요청은 `false`로 답합니다).
+
 ### kitty와 다른 점
 
 - 모르는 줄을 경고하고 넘어갑니다(kitty는 파일 전체를 버림).
 - `launch --cwd`의 상대 경로는 세션 파일 폴더 기준입니다(kitty는 `os.path.abspath`라 kitty 프로세스의 작업 폴더 기준으로 읽었습니다. 이 차이는 코드를 읽어 안 것이고 실제 kitty로 재지 않았습니다).
 - 표준 입력(`--session -`)은 받지 않습니다.
-- `save_as_session`·`goto_session`·`close_session`·`new_window_with_cwd`처럼 세션을 저장·전환하는 동작과 `{session_name}` 탭 제목 틀은 없습니다.
+- `close_session`·`new_window_with_cwd`와 `{session_name}` 탭 제목 틀은 없습니다. `goto_session`은 경로를 꼭 줘야 하고(고르는 화면·이전 세션으로 가기 `-1`·`--sort-by`·`--active-only`는 없음), 이미 연 세션으로 돌아가지 않고 열 때마다 새로 엽니다. `save_as_session`은 위에 쓴 옵션 몇 개만 있습니다(`--use-foreground-process`·`--relocatable`·`--match`·`--base-dir`·`--save-only`·`--os-window-geometry`는 없고, 저장 뒤 편집기로 열지도 않습니다). 쓰는 글도 kitty와 달라 `set_layout_state`·`enabled_layouts`는 쓰지 않고 `layout splits`로 씁니다.
 - 칸 안의 환경(`--env`)은 값이 있는 `이름=값`만 받고, `--env 이름`(kitty 환경에서 복사)은 경고합니다.
 
 ## kitty 색 프로토콜(OSC 21)

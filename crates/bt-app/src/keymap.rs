@@ -124,6 +124,10 @@ pub enum Action {
     TabGroup(Option<crate::tabbundle::Id>, crate::tabbundle::BundleOp),
     /// 입력 막대로 지금 창의 제목을 묻는다(Ghostty `prompt_window_title`, #207)
     PromptWindowTitle,
+    /// 지금 창·탭·칸 배치를 kitty 세션 파일로 쓴다(kitty `save_as_session`, #958). 경로가 없으면 입력 막대로 묻는다
+    SaveAsSession(Option<String>),
+    /// 세션 파일을 열어 그 배치를 더한다(kitty `goto_session`, #958). 키 묶음·메뉴·팔레트에서만 부른다(스크립트에는 열지 않는다, ADR-104)
+    GotoSession(String),
     /// 지금 탭의 제목을 덮어쓴다. 빈 글이면 덮어쓴 제목을 지운다(Ghostty `set_tab_title`, #207)
     SetTabTitle(String),
     /// 지금 창의 제목을 덮어쓴다. 빈 글이면 덮어쓴 제목을 지운다(Ghostty `set_window_title`, #207)
@@ -740,6 +744,12 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
             ),
         ),
         "prompt_window_title" => Action::PromptWindowTitle,
+        "save_as_session" => Action::SaveAsSession(arg.map(|a| a.trim().to_string()).filter(|a| !a.is_empty())),
+        "goto_session" => Action::GotoSession(
+            arg.map(|a| a.trim().to_string())
+                .filter(|a| !a.is_empty())
+                .ok_or("goto_session:세션 파일 경로(고르는 화면은 없습니다)")?,
+        ),
         "set_tab_title" => Action::SetTabTitle(arg.unwrap_or("").to_string()),
         "set_window_title" => Action::SetWindowTitle(arg.unwrap_or("").to_string()),
         "copy_title_to_clipboard" => Action::CopyTitle,
