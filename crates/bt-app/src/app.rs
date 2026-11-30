@@ -4888,7 +4888,7 @@ impl App {
     /// 힌트 모드를 시작한다(#865, kitty `hints` kitten): 고른 칸의 보이는 화면에서 `kind`에 맞는 글을 찾아 라벨을 붙인다.
     /// 열기는 열 수 있는 것(`link_target`이 거르는 것)만 라벨을 받는다. 확인 막대가 떠 있으면 시작하지 않는다
     fn start_hints(&mut self, kind: bt_term::hints::HintKind, then: bt_term::hints::HintAction) {
-        use bt_term::hints::{HintAction, HintKind, find_marks};
+        use bt_term::hints::{HintAction, HintKind, HintRegexes, find_marks_with};
         if self.w.confirm.is_some() {
             self.toast("확인할 일이 있어 힌트를 열지 않았습니다".into());
             return;
@@ -4901,7 +4901,17 @@ impl App {
         let id = self.panes[i].id;
         let mut screen = self.panes[i].session.snapshot();
         screen.crop_columns(self.panes[i].session.size().cols as usize);
-        let mut marks = find_marks(&screen, kind);
+        // `hint-regex`는 힌트를 시작할 때만 컴파일한다(설정을 읽을 때 이미 한 번 걸렀고, 식은 16개 이하라 가볍다)
+        let (user, _) = if kind == HintKind::Regex {
+            HintRegexes::new(&self.config.hint_regex)
+        } else {
+            (HintRegexes::default(), Vec::new())
+        };
+        if kind == HintKind::Regex && user.is_empty() {
+            self.toast("hint-regex가 설정에 없어 고를 것이 없습니다".into());
+            return;
+        }
+        let mut marks = find_marks_with(&screen, kind, &user);
         if then == HintAction::Open && kind != HintKind::Linenum {
             let explicit = kind == HintKind::Hyperlink;
             marks.retain(|m| self.link_target(&m.text, explicit, id).is_some());
