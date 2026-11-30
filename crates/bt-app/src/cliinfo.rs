@@ -72,6 +72,8 @@ const ACTIONS: &[&str] = &[
     "set_tab_group_color",
     "dissolve_tab_group",
     "prompt_window_title",
+    "save_as_session",
+    "goto_session",
     "set_surface_title",
     "set_tab_title",
     "set_window_title",
