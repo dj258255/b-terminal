@@ -612,6 +612,14 @@ fn fresh(body: &str, tag: &str) -> String {
     )
 }
 
+/// 거는 호출이 컴파일을 기다렸는가를 시간 비로 가린다: 거는 데 든 시간의 5배가 결과를 받을 때까지의 시간보다 짧아야 한다.
+/// 기다리는 구현이면 비가 늘 1 근처다
+fn returned_early(started: std::time::Duration, total: std::time::Duration) -> bool {
+    started * 5 < total
+}
+
+/// 시간 비는 거는 스레드가 스케줄러에 밀리면 한 번은 깨질 수 있다(#999: 부하 65에서 한 번 실패). 처음 보는 소스로
+/// 세 번까지 다시 재서 한 번이라도 맞으면 통과한다. 상태 단언(받기 전에는 셰이더가 돌지 않음)은 번마다 본다
 #[test]
 fn set_custom_shaders_returns_before_the_compile_finishes() {
     let Some(mut g) = gpu() else { return };
@@ -620,29 +628,48 @@ fn set_custom_shaders_returns_before_the_compile_finishes() {
     let mut s = Scene::new(300, 200);
     let want = baseline(&mut g, &mut s);
 
-    let list = [
-        ("a", fresh(&crt, "a")),
-        ("b", fresh(&crt, "b")),
-        ("c", fresh(&crt, "c")),
-    ];
-    let list: Vec<_> = list.iter().map(|(n, c)| (*n, c.as_str())).collect();
-    let t = std::time::Instant::now();
-    start(&mut g, &list);
-    let started = t.elapsed();
-    assert!(g.custom_shaders_pending(), "결과를 받기 전이다");
-    assert!(!g.has_custom_shaders(), "받기 전에는 셰이더가 돌지 않는다");
-    assert!(s.compose(&mut g) == want, "받기 전에는 셰이더 없이 그린다");
-    let errors = g.wait_custom_shaders();
-    let total = t.elapsed();
-    assert!(errors.is_empty(), "{errors:?}");
-    eprintln!("거는 데 {started:?}, 받을 때까지 {total:?}");
+    let mut seen = Vec::new();
+    for attempt in 0..3 {
+        if attempt > 0 {
+            off(&mut g);
+        }
+        let list = [
+            ("a", fresh(&crt, "a")),
+            ("b", fresh(&crt, "b")),
+            ("c", fresh(&crt, "c")),
+        ];
+        let list: Vec<_> = list.iter().map(|(n, c)| (*n, c.as_str())).collect();
+        let t = std::time::Instant::now();
+        start(&mut g, &list);
+        let started = t.elapsed();
+        assert!(g.custom_shaders_pending(), "결과를 받기 전이다");
+        assert!(!g.has_custom_shaders(), "받기 전에는 셰이더가 돌지 않는다");
+        assert!(s.compose(&mut g) == want, "받기 전에는 셰이더 없이 그린다");
+        let errors = g.wait_custom_shaders();
+        let total = t.elapsed();
+        assert!(errors.is_empty(), "{errors:?}");
+        eprintln!("{}번째: 거는 데 {started:?}, 받을 때까지 {total:?}", attempt + 1);
+        assert!(!g.custom_shaders_pending());
+        assert!(g.has_custom_shaders(), "받은 뒤에는 셰이더가 돈다");
+        assert!(s.compose(&mut g) != want, "받은 뒤 화면이 바뀌어야 한다(crt)");
+        seen.push((started, total));
+        if returned_early(started, total) {
+            return;
+        }
+    }
+    panic!("거는 호출이 컴파일을 기다렸다(세 번 모두): (거는 데, 받을 때까지) {seen:?}");
+}
+
+/// 판정 함수: 기다리는 구현(거는 시간이 전체와 거의 같음)은 걸리고, 곧바로 돌아오는 구현은 지난다
+#[test]
+fn returned_early_tells_a_blocking_call_from_a_quick_one() {
+    let ms = std::time::Duration::from_millis;
+    assert!(returned_early(ms(3), ms(40)));
+    assert!(!returned_early(ms(38), ms(40)), "기다린 호출");
     assert!(
-        started * 5 < total,
-        "거는 호출이 컴파일을 기다렸다: 거는 데 {started:?}, 받을 때까지 {total:?}"
+        !returned_early(ms(10), ms(40)),
+        "스레드가 밀린 한 번은 이 판정으로는 실패다(그래서 다시 잰다)"
     );
-    assert!(!g.custom_shaders_pending());
-    assert!(g.has_custom_shaders(), "받은 뒤에는 셰이더가 돈다");
-    assert!(s.compose(&mut g) != want, "받은 뒤 화면이 바뀌어야 한다(crt)");
 }
 
 /// GLSL 읽기·검증(naga, 1ms 안팎)은 거는 자리에서 하고 그 오류를 곧바로 돌려준다: `btctl reload-config`의 답과 설정 경고에
