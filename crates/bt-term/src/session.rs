@@ -2591,17 +2591,20 @@ fn update_inclusive(sel: &mut Selection, point: Point) {
 }
 
 /// openpty가 실패했을 때 다시 시도하기 전에 쉬는 시간(시도 사이마다 하나). 길이가 시도 횟수 - 1이다.
-/// macOS에서 여러 스레드가 동시에 `/dev/ptmx`를 열면 가끔 `Os { code: -6 }`으로 일시 실패한다(#607)
-const OPENPTY_BACKOFF: [Duration; 4] = [
+/// macOS에서 여러 스레드가 동시에 `/dev/ptmx`를 열면 가끔 `Os { code: -6 }`으로 일시 실패한다(#607).
+/// 기계에 부하가 있으면 `Os { code: 6 }`(ENXIO)이 18ms(앞의 넷) 안에 풀리지 않을 때가 있어 20·40ms를 더했다(#1010)
+const OPENPTY_BACKOFF: [Duration; 6] = [
     Duration::from_millis(1),
     Duration::from_millis(2),
     Duration::from_millis(5),
     Duration::from_millis(10),
+    Duration::from_millis(20),
+    Duration::from_millis(40),
 ];
 
 /// `open`(openpty)을 `backoff.len() + 1`번까지 시도한다. 먼저 성공하면 바로 돌려주고, 시도 사이에 `sleep`으로 쉰다.
 /// 다 실패하면 시도 횟수와 마지막 오류를 담는다. 진짜 한도(PTY 수·파일 수)에 닿은 경우에도 같은 길로 가지만
-/// 늘어나는 시간은 backoff 합(18ms)뿐이다. 오류에서 errno를 꺼낼 수 없어(portable-pty가 문자열로 만든다) 종류로 가르지 않는다
+/// 늘어나는 시간은 backoff 합(78ms)뿐이다. 오류에서 errno를 꺼낼 수 없어(portable-pty가 문자열로 만든다) 종류로 가르지 않는다
 fn open_pty_with_retry<T>(
     mut open: impl FnMut() -> anyhow::Result<T>,
     backoff: impl AsRef<[Duration]>,
@@ -3720,12 +3723,14 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(calls, OPENPTY_BACKOFF.len() + 1, "시도 횟수에 상한이 있다");
+        // 부하에서는 18ms(다섯 번) 안에 풀리지 않는 일시 실패가 있었다(#1010): 일곱 번, 합 78ms까지 기다린다
+        assert_eq!(calls, 7);
         assert!(
-            slept <= Duration::from_millis(20),
-            "쉬는 시간에도 상한이 있다: {slept:?}"
+            slept >= Duration::from_millis(70) && slept <= Duration::from_millis(100),
+            "쉬는 시간의 합: {slept:?}"
         );
         let msg = format!("{err:#}");
-        assert!(msg.contains("5번 시도"), "시도 횟수가 오류에 없다: {msg}");
+        assert!(msg.contains("7번 시도"), "시도 횟수가 오류에 없다: {msg}");
         assert!(msg.contains("errno -6: 음수"), "음수 errno 설명이 없다: {msg}");
         assert!(msg.contains("code: -6"), "원래 오류가 사라졌다: {msg}");
     }
