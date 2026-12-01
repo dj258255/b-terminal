@@ -6880,6 +6880,8 @@ impl App {
         let start = if animate { hidden } else { (frame.x, frame.y) };
         g.window
             .set_outer_position(winit::dpi::LogicalPosition::new(start.0, start.1));
+        // 보이기 전에 Space 동작을 단다(설정을 다시 읽었으면 새 값으로, #987)
+        crate::quick::apply_space_behavior(&g.window, q.space);
         g.window.set_visible(true);
         g.window.focus_window();
         log::debug!("퀵 터미널: 화면 {screen:?}, 자리 {frame:?}, 움직임 {animate}");
@@ -9370,12 +9372,18 @@ impl ApplicationHandler<UserEvent> for App {
                     self.last_focused = Some(id);
                 }
                 // 퀵 터미널이 키 창이 되면 Space 동작을 정한다(quick-terminal-space-behavior, #196)
-                if focused && self.w.quick {
-                    crate::quick::apply_space_behavior(self.config.quick.space);
+                if focused
+                    && self.w.quick
+                    && let Some(g) = &self.w.gfx
+                {
+                    crate::quick::apply_space_behavior(&g.window, self.config.quick.space);
                 }
-                // 패널이 키 창이 되면 모든 Space에 두고 창 순환에서 뺀다(#970)
-                if focused && self.w.panel.is_some() {
-                    crate::panel::apply_space_behavior();
+                // 패널은 자리를 잡을 때 이미 달았다(#987). 키 창이 될 때도 다시 단다(값은 같다)
+                if focused
+                    && self.w.panel.is_some()
+                    && let Some(g) = &self.w.gfx
+                {
+                    crate::panel::apply_space_behavior(&g.window);
                 }
                 if focused {
                     // 창으로 돌아오면 보고 있던 탭의 안 읽음을 지운다
