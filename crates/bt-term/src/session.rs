@@ -797,7 +797,11 @@ impl Session {
     /// 프로그램을 PTY로 띄운다. `sink`는 읽기 스레드에서 불린다
     pub fn spawn(mut options: SpawnOptions, size: GridSize, theme: Theme, sink: EventSink) -> anyhow::Result<Self> {
         let pty = native_pty_system();
-        let pair = open_pty_with_retry(|| pty.openpty(size.pty()), OPENPTY_BACKOFF, std::thread::sleep)?;
+        let pair = open_pty_with_retry(
+            || one_at_a_time(&OPENPTY_LOCK, || pty.openpty(size.pty())),
+            OPENPTY_BACKOFF,
+            std::thread::sleep,
+        )?;
 
         let mut cmd = match &options.program {
             Some(p) => {
@@ -2602,6 +2606,16 @@ const OPENPTY_BACKOFF: [Duration; 6] = [
     Duration::from_millis(40),
 ];
 
+/// `openpty`를 프로세스 안에서 한 번에 하나만 부르게 하는 잠금(#1015).
+/// macOS의 `openpty`는 여러 스레드가 동시에 부르면 가끔 실패한다: 스레드 32개로 6400번 부르면 5~12번,
+/// 한 번에 하나만 부르면 32000번 가운데 0번이었다. 다시 시도 사이의 쉼은 잠금 밖에서 한다
+static OPENPTY_LOCK: Mutex<()> = Mutex::new(());
+
+fn one_at_a_time<T>(lock: &Mutex<()>, f: impl FnOnce() -> T) -> T {
+    let _held = lock.lock();
+    f()
+}
+
 /// `open`(openpty)을 `backoff.len() + 1`번까지 시도한다. 먼저 성공하면 바로 돌려주고, 시도 사이에 `sleep`으로 쉰다.
 /// 다 실패하면 시도 횟수와 마지막 오류를 담는다. 진짜 한도(PTY 수·파일 수)에 닿은 경우에도 같은 길로 가지만
 /// 늘어나는 시간은 backoff 합(78ms)뿐이다. 오류에서 errno를 꺼낼 수 없어(portable-pty가 문자열로 만든다) 종류로 가르지 않는다
@@ -3705,6 +3719,33 @@ mod tests {
         let got = open_pty_with_retry(|| Ok(7), OPENPTY_BACKOFF, |_| slept += 1);
         assert_eq!(got.unwrap(), 7);
         assert_eq!(slept, 0);
+    }
+
+    #[test]
+    fn openpty_calls_never_overlap_inside_the_process() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        // 여러 스레드가 함께 불러도 안쪽 일은 한 번에 하나만 돈다(#1015)
+        static LOCK: Mutex<()> = Mutex::new(());
+        static INSIDE: AtomicUsize = AtomicUsize::new(0);
+        static MOST: AtomicUsize = AtomicUsize::new(0);
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                std::thread::spawn(|| {
+                    for _ in 0..20 {
+                        one_at_a_time(&LOCK, || {
+                            let now = INSIDE.fetch_add(1, Ordering::SeqCst) + 1;
+                            MOST.fetch_max(now, Ordering::SeqCst);
+                            std::thread::sleep(Duration::from_micros(200));
+                            INSIDE.fetch_sub(1, Ordering::SeqCst);
+                        });
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        assert_eq!(MOST.load(Ordering::SeqCst), 1, "동시에 안쪽에 있던 스레드 수");
     }
 
     #[test]
