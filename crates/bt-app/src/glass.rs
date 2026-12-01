@@ -58,14 +58,47 @@ pub fn supported() -> bool {
     false
 }
 
-/// 창의 유리를 `glass`대로 맞춘다: 없으면 달고, 있으면 고치고, `None`이면 뗀다.
-/// 맞췄으면 `true`. 창을 찾지 못했거나 제목 막대 단추가 없는 창(테두리 없는 창)이면 `false`이고 아무것도 바꾸지 않는다
+/// 유리 뷰를 어디서 찾고 어디에 달지. 제목 막대가 있는 창은 닫기 단추로 틀 뷰를 찾고(#985),
+/// 없는 창(퀵 터미널·패널·테두리 없는 창)은 들고 있던 뷰로 찾거나 새로 옮겨 넣는다(#1001)
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    /// 닫기 단추와 내용 뷰의 공통 조상에 단다
+    Titled,
+    /// 전에 옮겨 넣은 뷰가 살아 있다: 그 뷰를 고치거나 뗀다
+    Held,
+    /// 새 뷰를 내용 뷰에 넣고 내용 뷰 밑으로 옮긴다
+    MoveIn,
+    /// 달린 것도 달 것도 없다
+    Nothing,
+}
+
+/// `titled`: 닫기 단추가 있는가, `held`: 옮겨 넣은 뷰를 들고 있고 아직 창에 달려 있는가, `want`: 유리를 달라는 요청인가
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn route(titled: bool, held: bool, want: bool) -> Route {
+    match (titled, held, want) {
+        (true, ..) => Route::Titled,
+        (false, true, _) => Route::Held,
+        (false, false, true) => Route::MoveIn,
+        (false, false, false) => Route::Nothing,
+    }
+}
+
+/// 테두리 없는 창에 옮겨 넣은 유리 뷰. 틀 뷰에 닿을 길이 이 뷰뿐이라 창 상태가 들고 있는다
 #[cfg(target_os = "macos")]
-pub fn apply(window: &winit::window::Window, glass: Option<Glass>) -> bool {
+pub type Held = Option<objc2::rc::Retained<objc2_app_kit::NSGlassEffectView>>;
+#[cfg(not(target_os = "macos"))]
+pub type Held = Option<()>;
+
+/// 창의 유리를 `glass`대로 맞춘다: 없으면 달고, 있으면 고치고, `None`이면 뗀다.
+/// 맞췄으면 `true`. 창을 찾지 못했거나 달지 못했으면 `false`이고 아무것도 남기지 않는다
+#[cfg(target_os = "macos")]
+pub fn apply(window: &winit::window::Window, glass: Option<Glass>, held: &mut Held) -> bool {
     use objc2_app_kit::{
         NSAutoresizingMaskOptions, NSColor, NSGlassEffectView, NSGlassEffectViewStyle, NSWindowButton,
         NSWindowOrderingMode,
     };
+    use winit::platform::macos::WindowExtMacOS;
 
     let Some(mtm) = objc2::MainThreadMarker::new() else {
         return false;
@@ -76,32 +109,77 @@ pub fn apply(window: &winit::window::Window, glass: Option<Glass>) -> bool {
     let Some(content) = ns_window.contentView() else {
         return false;
     };
+    let sizing = NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable;
     // 내용 뷰와 닫기 단추의 공통 조상이 창의 틀 뷰다. 유리는 제목 막대 밑까지 덮도록 그 틀에 단다
-    let Some(frame_view) = ns_window
+    let titled = ns_window
         .standardWindowButton(NSWindowButton::CloseButton)
-        .and_then(|b| content.ancestorSharedWithView(&b))
-    else {
-        return false;
-    };
-    let existing = frame_view
-        .subviews()
-        .iter()
-        .find_map(|v| v.downcast::<NSGlassEffectView>().ok());
-    let Some(glass) = glass else {
-        if let Some(view) = existing {
-            view.removeFromSuperview();
+        .and_then(|b| content.ancestorSharedWithView(&b));
+    // 들고 있던 뷰가 다른 계층에 있으면(틀이 바뀜) 버린다
+    if held
+        .as_ref()
+        .is_some_and(|v| content.ancestorSharedWithView(v).is_none())
+    {
+        *held = None;
+    }
+    log::debug!(
+        "유리 길: 제목 막대={} 든 뷰={} 요청={}",
+        titled.is_some(),
+        held.is_some(),
+        glass.is_some()
+    );
+    let view = match route(titled.is_some(), held.is_some(), glass.is_some()) {
+        Route::Nothing => return glass.is_none(),
+        Route::Titled => {
+            let Some(frame_view) = titled else { return false };
+            let existing = frame_view
+                .subviews()
+                .iter()
+                .find_map(|v| v.downcast::<NSGlassEffectView>().ok());
+            if glass.is_none() {
+                if let Some(view) = existing {
+                    view.removeFromSuperview();
+                }
+                return true;
+            }
+            existing.unwrap_or_else(|| {
+                let view = NSGlassEffectView::new(mtm);
+                view.setFrame(frame_view.bounds());
+                view.setAutoresizingMask(sizing);
+                frame_view.addSubview_positioned_relativeTo(&view, NSWindowOrderingMode::Below, Some(&content));
+                view
+            })
         }
-        return true;
+        Route::Held => {
+            let Some(view) = held.clone() else { return false };
+            if glass.is_none() {
+                view.removeFromSuperview();
+                *held = None;
+                return true;
+            }
+            view
+        }
+        Route::MoveIn => {
+            let view = NSGlassEffectView::new(mtm);
+            view.setAutoresizingMask(sizing);
+            // 내용 뷰에 잠깐 넣고, 창 쪽 함수가 그것을 내용 뷰 밑(틀 뷰)으로 옮긴다
+            content.addSubview(&view);
+            let moved = window.move_content_subview_behind("NSGlassEffectView");
+            let inside = view.isDescendantOf(&content);
+            let shared = content.ancestorSharedWithView(&view);
+            log::debug!(
+                "유리 옮겨 넣기: 옮김={moved} 아직 안쪽={inside} 공통 조상={}",
+                shared.is_some()
+            );
+            let Some(frame_view) = shared.filter(|_| moved && !inside) else {
+                view.removeFromSuperview();
+                return false;
+            };
+            view.setFrame(frame_view.bounds());
+            *held = Some(view.clone());
+            view
+        }
     };
-    let view = existing.unwrap_or_else(|| {
-        let view = NSGlassEffectView::new(mtm);
-        view.setFrame(frame_view.bounds());
-        view.setAutoresizingMask(
-            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
-        );
-        frame_view.addSubview_positioned_relativeTo(&view, NSWindowOrderingMode::Below, Some(&content));
-        view
-    });
+    let Some(glass) = glass else { return true };
     view.setStyle(match glass.style {
         GlassStyle::Regular => NSGlassEffectViewStyle::Regular,
         GlassStyle::Clear => NSGlassEffectViewStyle::Clear,
@@ -117,7 +195,7 @@ pub fn apply(window: &winit::window::Window, glass: Option<Glass>) -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn apply(_window: &winit::window::Window, _glass: Option<Glass>) -> bool {
+pub fn apply(_window: &winit::window::Window, _glass: Option<Glass>, _held: &mut Held) -> bool {
     false
 }
 
@@ -128,6 +206,8 @@ pub struct Slot {
     applied: Option<Glass>,
     /// 달지 못한 요청. 같은 요청은 프레임마다 다시 해 보지 않는다
     refused: Option<Glass>,
+    /// 테두리 없는 창에 옮겨 넣은 유리 뷰(#1001)
+    held: Held,
 }
 
 impl Slot {
@@ -138,7 +218,9 @@ impl Slot {
 
     /// 창의 유리를 `want`에 맞춘다. 달린 것과 같거나 이미 달지 못한 요청이면 아무것도 하지 않는다
     pub fn sync(&mut self, window: &winit::window::Window, want: Option<Glass>) {
-        self.settle(want, |g| apply(window, g));
+        let mut held = self.held.take();
+        self.settle(want, |g| apply(window, g, &mut held));
+        self.held = held;
     }
 
     fn settle(&mut self, want: Option<Glass>, apply: impl FnOnce(Option<Glass>) -> bool) {
@@ -232,6 +314,21 @@ mod tests {
             true
         });
         assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn borderless_windows_get_glass_by_moving_a_view_in() {
+        // 제목 막대가 있으면 늘 닫기 단추 길(#985 그대로)
+        for held in [false, true] {
+            for want in [false, true] {
+                assert_eq!(route(true, held, want), Route::Titled);
+            }
+        }
+        // 퀵 터미널·패널·테두리 없는 창: 처음에는 옮겨 넣고, 그 뒤에는 든 뷰를 고치거나 뗀다
+        assert_eq!(route(false, false, true), Route::MoveIn);
+        assert_eq!(route(false, true, true), Route::Held);
+        assert_eq!(route(false, true, false), Route::Held);
+        assert_eq!(route(false, false, false), Route::Nothing);
     }
 
     #[test]

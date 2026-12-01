@@ -114,6 +114,11 @@ pub trait WindowExtMacOS {
     /// Sets the blur radius behind a transparent window (0 turns it off). // b-terminal(#238)
     fn set_blur_radius(&self, radius: i64);
 
+    /// Moves the content view's direct subview of the given Objective-C class (or a subclass of it) out of the content view
+    /// and places it in the window's frame view, behind the content view. Returns `false` (and moves
+    /// nothing) when there is no such subview or the content view has no superview. b-terminal(#1001)
+    fn move_content_subview_behind(&self, class_name: &str) -> bool;
+
     /// Group windows together by using the same tabbing identifier.
     ///
     /// <https://developer.apple.com/documentation/appkit/nswindow/1644704-tabbingidentifier>
@@ -200,6 +205,12 @@ impl WindowExtMacOS for Window {
     fn set_blur_radius(&self, radius: i64) {
         // b-terminal(#238)
         self.window.maybe_queue_on_main(move |w| w.set_blur_radius(radius))
+    }
+
+    #[inline]
+    fn move_content_subview_behind(&self, class_name: &str) -> bool {
+        // b-terminal(#1001)
+        self.window.maybe_wait_on_main(|w| w.move_content_subview_behind(class_name))
     }
 
     #[inline]
