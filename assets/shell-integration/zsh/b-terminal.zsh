@@ -71,21 +71,42 @@ _bt_precmd_prompt() {
     [[ $PS1 == *[^%]% || $PS1 == % ]] && PS1=$PS1%
     PS1=${mark1}${PS1}${markB}
     # 여러 줄 프롬프트: 줄바꿈 뒤 줄은 이어진 프롬프트(k=s). 테마가 PS1을 바꿨으면 건드리지 않는다
-    # `promptsubst`가 켜져 있으면 `$(...)`·백틱·`${...}` 안의 줄바꿈 뒤에는 넣지 않는다(#991, kitty cd2b83ab): 넣은 표지가 그 명령의 일부가 된다.
-    # 판정은 줄바꿈 뒤의 글에 짝 없는 닫는 괄호·중괄호나 홀수 개의 백틱이 있는가이고, 애매하면 넣지 않는다
+    # `promptsubst`가 켜져 있으면 `$(...)`·백틱·`${...}` 안의 줄바꿈 뒤에는 넣지 않는다(#991): 넣은 표지가 그 명령의 일부가 된다
     if (( ! ps1_changed )) && [[ $PS1 == *$'\n'* ]]; then
       if [[ -o promptsubst ]]; then
-        builtin local rest=$PS1 out= s b
-        while [[ $rest == *$'\n'* ]]; do
-          out+=${rest%%$'\n'*}$'\n'
-          rest=${rest#*$'\n'}
-          s=${rest//\\?/}
-          b=${s//[^\`]/}
-          s=${s//[^\(\)\{\}]/}
-          while [[ $s == *'()'* || $s == *'{}'* ]]; do s=${s//'()'/}; s=${s//'{}'/}; done
-          (( ${#b} % 2 == 0 )) && [[ $s != *[\)\}]* ]] && out+=$mark2
+        # 왼쪽부터 읽어 치환 밖의 줄바꿈 뒤에만 넣는다(#1007). 치환 안에서는 따옴표를 따라가고(따옴표 안의 괄호는 짝이 아니다),
+        # 치환 안에 `case`나 짝 없는 `)`가 있으면 거기서 그만두고 나머지는 그대로 둔다
+        builtin local s=$PS1 out= ctx= c d top
+        builtin integer i=1 n=${#PS1}
+        while (( i <= n )); do
+          c=$s[i]; d=$s[i+1]; top=${ctx[-1]}
+          if [[ $top == "'" ]]; then
+            [[ $c == "'" ]] && ctx=${ctx[1,-2]}
+            out+=$c; (( i++ )); continue
+          fi
+          if [[ $c == '\' ]]; then
+            out+=$c$d; (( i += 2 )); continue
+          fi
+          if [[ $c$d == '$(' || $c$d == '${' ]]; then
+            ctx+=$d; out+=$c$d; (( i += 2 )); continue
+          fi
+          case $c in
+            $'\n') out+=$c; [[ -z $ctx ]] && out+=$mark2; (( i++ )); continue ;;
+            '`') if [[ $top == '`' ]]; then ctx=${ctx[1,-2]}; else ctx+='`'; fi ;;
+            *) if [[ -n $ctx ]]; then
+                case $c in
+                  '"') if [[ $top == '"' ]]; then ctx=${ctx[1,-2]}; else ctx+='"'; fi ;;
+                  "'") [[ $top == '"' ]] || ctx+="'" ;;
+                  '(') [[ $top == '"' ]] || ctx+='(' ;;
+                  ')') if [[ $top == '(' ]]; then ctx=${ctx[1,-2]}; elif [[ $top != '"' ]]; then break; fi ;;
+                  '}') [[ $top == '{' ]] && ctx=${ctx[1,-2]} ;;
+                  c) [[ $top != '"' && $s[i,i+4] == 'case ' ]] && break ;;
+                esac
+              fi ;;
+          esac
+          out+=$c; (( i++ ))
         done
-        PS1=$out$rest
+        PS1=$out$s[i,-1]
       else
         PS1=${PS1//$'\n'/$'\n'${mark2}}
       fi
