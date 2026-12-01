@@ -184,6 +184,7 @@
 | [ADR-047](#adr-047-window-colorspace--srgb는-gpu-길에서-display-p3-표시와-마지막-변환-패스로-맞춘다) | `window-colorspace = srgb`는 GPU 길에서 Display P3 표시와 마지막 변환 패스로 맞춘다 | 유효. macOS에서 레이어를 달 수 있으면 ADR-061이 대체 |
 | [ADR-061](#adr-061-window-colorspace--srgb는-macos-gpu-길에서-창-레이어에-srgb-색-공간을-직접-달고-못-달면-adr-047의-길로-간다) | `window-colorspace = srgb`는 macOS GPU 길에서 창 레이어에 sRGB 색 공간을 직접 달고, 못 달면 ADR-047의 길로 간다 | 유효 |
 | [ADR-083](#adr-083-숨긴-글자sgr-8는-고르기찾기최소-명암비커서에서도-그리지-않는다) | 숨긴 글자(SGR 8)는 고르기·찾기·최소 명암비·커서에서도 그리지 않는다. 흐림(SGR 2)은 마지막 글자색에 알파로 걸고, 최소 명암비는 그래픽 글자를 뺀다 | 유효 |
+| [ADR-109](#adr-109-macos-유리-효과는-유리-뷰를-내용-뷰-아래에-깔고-기본-바탕을-알파-0으로-그리며-달지-못한-창은-보통-투명-창으로-둔다) | macOS 유리 효과(`background-blur = macos-glass-*`)는 유리 뷰를 내용 뷰 아래에 깔고 기본 바탕을 알파 0으로 그리며, 달지 못한 창(테두리 없는 창·퀵 터미널·패널)은 보통 투명 창으로 둔다(#985) | 채택 |
 
 ## ADR-001 VT 엔진은 alacritty_terminal로 시작하고, bt-term 밖으로 엔진 타입을 내보내지 않는다
 
@@ -3491,3 +3492,36 @@ Ghostty와 다른 점이다.
 ### 보안
 - 막는 길: 프로그램 출력·제어 소켓·AppleScript가 화면 가장자리에 창을 띄워 입력이나 표시를 가로채는 것, 패널 명령이 셸 문자열로 이어지는 것, 읽다 만 패널 옵션으로 열린 창, 실수로 수십 개의 패널이 화면을 덮는 것(세션 파일 4개).
 - 막지 않는 것: 사용자가 쓴 설정·세션 파일·키 묶음이 정한 명령 자체(설정의 `command`와 같은 신뢰), `send key`로 사용자가 `toggle_panel`에 묶어 둔 키를 누르는 것(ADR-104의 남는 길과 같다).
+
+## ADR-109 macOS 유리 효과는 유리 뷰를 내용 뷰 아래에 깔고 기본 바탕을 알파 0으로 그리며, 달지 못한 창은 보통 투명 창으로 둔다
+
+상태: 채택(2026-12-01, #985)
+관련: [#985](https://github.com/dj258255/b-terminal/issues/985), ADR-108(새 네이티브 코드를 더하지 않는다), ADR-004(winit을 고쳐 씀), #238(보통 흐림), #921(네이티브 전체 화면의 투명도)
+
+### 맥락
+- Ghostty 1.3은 `background-blur = macos-glass-regular`·`macos-glass-clear`로 macOS 26의 유리(Liquid Glass)를 창 바탕에 쓴다. 우리는 이 값을 보통 흐림(20)으로만 읽었다.
+- Ghostty의 규칙(원본 `TerminalViewContainer.swift`, `TerminalWindow.swift`의 `syncAppearance`, `renderer/generic.zig`): 유리 뷰를 터미널 뷰 아래에 두고 바탕색×`background-opacity`로 물들인다. 렌더러는 기본 바탕의 알파를 0으로 한다. 유리면 `background-opacity`가 1이어도 창이 투명 창이고, 보통 흐림은 부르지 않는다. macOS 26 미만에서는 꺼짐이다.
+- 우리 창은 winit이 만들고 내용 뷰가 Metal 층(또는 softbuffer 층)을 가진다. winit은 `NSWindow`를 safe하게 내주지 않고, 작업 공간은 `unsafe`를 막는다.
+
+### 결정
+1. **유리 뷰(`NSGlassEffectView`)를 창의 틀 뷰에 내용 뷰 아래로 넣는다.** 창 전체(제목 막대 밑까지)를 덮게 크기를 따라가게 하고, 종류와 물들일 색(창의 기본 바탕색, 알파는 `background-opacity`)을 정한다. objc2-app-kit의 safe 함수만 쓴다.
+2. **유리가 달린 창만 기본 바탕을 알파 0으로 그린다.** 판단은 설정이 아니라 "달렸는가"다(`glass::Slot::on`). 달지 못한 창을 알파 0으로 그리면 창이 통째로 비친다.
+3. **창과 틀 뷰는 공개 API로 찾는다.** 창은 `NSApplication.windows`에서 winit 창 id(창 객체의 주소)와 같은 것을, 틀 뷰는 내용 뷰와 닫기 단추의 공통 조상(`ancestorSharedWithView`)으로 얻는다. 닫기 단추가 없는 창(`window-decoration = none`, 퀵 터미널, 패널)은 달지 않는다.
+4. **유리면 창을 투명으로 만들고 보통 흐림은 걸지 않는다.** `background-opacity`가 1이어도 투명 창이다. 유리 값을 쓴 설정은 macOS 26 미만에서도 보통 흐림을 걸지 않는다(Ghostty와 같음).
+5. **불투명하게 그릴 때는 유리를 그대로 두고 덮는다.** 네이티브 전체 화면(#921)과 `toggle_background_opacity`의 불투명에서는 기본 바탕을 알파 1로 그린다. `toggle_background_opacity`는 Ghostty처럼 `background-opacity`가 1보다 작을 때만 듣는다.
+6. **유리의 상태는 그릴 때 맞춘다.** 창마다 달린 모양(종류·색·알파)을 기억하고, 그리는 길(CPU·GPU 모두)에서 바라는 모양과 다를 때만 AppKit을 부른다. 설정 다시 읽기·테마 바꾸기·프로그램이 바꾼 바탕색(OSC 11)·화면 반전이 한 자리에서 따라온다. 달지 못한 요청은 기억해 프레임마다 다시 해 보지 않는다.
+
+### 검토한 선택지
+- SwiftUI `glassEffect`(Ghostty main): Rust에서 부를 수 없다.
+- 내용 뷰를 유리 뷰 안에 넣기(`NSGlassEffectView.contentView`): winit이 쥔 내용 뷰를 다른 뷰 아래로 옮겨야 하고 제목 막대 밑은 덮지 못한다. 하지 않았다.
+- vendor/winit에 `superview`를 내주는 함수 더하기: `unsafe` 코드가 늘어난다. 공통 조상으로 같은 뷰를 얻을 수 있어 하지 않았다.
+- 창 모서리 반지름을 비공개 키(`_cornerRadius`)로 읽어 유리에 주기(Ghostty): 비공개 키라 하지 않았다. 유리 뷰는 창 모양에 잘린다.
+- macOS 26 미만에서 보통 흐림으로 물러나기: Ghostty와 달라지고 확인할 기계가 없어 하지 않았다.
+
+### 감수한 트레이드오프
+- 퀵 터미널·패널·테두리 없는 창에는 유리가 없다(Ghostty는 `QuickTerminalController`에서도 유리 값을 본다).
+- 유리 뷰의 모서리 반지름을 주지 않아, 모서리의 유리 테두리 빛이 Ghostty와 다를 수 있다(나란히 견주지 않았다).
+- 창 모양·투명 여부는 창을 만들 때 정해진다. 불투명으로 연 창은 설정을 다시 읽어 유리를 켜도 GPU 길에서는 유리가 달리지 않는다(새 창부터).
+- 틀 뷰에 뷰를 넣는 것은 AppKit이 문서로 보장하는 자리가 아니다(Ghostty는 내용 뷰를 감싼 제 컨테이너 뷰에 유리를 두고, 원본 주석에 틀 뷰를 고치는 일은 "예측하기 어려울 수 있다"고 적었다. 우리는 winit의 내용 뷰를 감쌀 수 없어 틀 뷰에 넣는다). macOS 판이 바뀌어 틀이 달라지면 유리가 달리지 않을 수 있고, 그때는 결정 2에 따라 보통 투명 창으로 그려진다.
+- macOS 26 미만과 유리가 없는 OS에서의 동작은 코드와 단위 시험으로만 확인했다.
+
