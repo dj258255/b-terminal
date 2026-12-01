@@ -4,6 +4,7 @@
 
 ## [아직 릴리스하지 않음]
 
+- **`macos-icon`의 내장 이름 여덟 개가 Dock 아이콘을 바꿉니다(바뀐 동작, macOS).** `blueprint` `chalkboard` `microchip` `glass` `holographic` `paper` `retro` `xray`가 지금까지는 받기만 하고 아무것도 바꾸지 않았습니다. 이제 b-terminal 아이콘의 색 변형으로 Dock 아이콘이 바뀝니다. 이름은 Ghostty와 같지만 그림은 우리 아이콘을 다른 색으로 그린 것이라 Ghostty의 아이콘과 모양이 다릅니다. Cmd-Tab과 Finder의 아이콘은 그대로이고, `official`로 되돌리면 앱 꾸러미의 아이콘으로 돌아갑니다(#1002)
 - **퀵 터미널·패널·테두리 없는 창에도 유리 효과가 걸립니다(바뀐 동작, macOS 26).** `background-blur = macos-glass-regular`·`macos-glass-clear`가 지금까지는 제목 막대 단추가 있는 창에만 걸리고, 퀵 터미널·패널·`window-decoration = none` 창은 보통 투명 창이었습니다. 이제 이 창들도 유리 뷰가 깔립니다(Ghostty의 퀵 터미널과 같음). 실제 창에서 `background-opacity = 0.5`로 창만 찍은 바탕 픽셀이 테두리 없는 창·퀵 터미널 (27,29,33,255), 패널 (28,30,34,255)이고 유리를 끄면 셋 다 (40,44,52,128)입니다(한 번씩 잼)(#1001)
 
 ## [0.118.0] - 2026-12-01
