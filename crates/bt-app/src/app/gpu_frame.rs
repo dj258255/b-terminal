@@ -153,7 +153,12 @@ impl App {
 
         // 투명 창·배경 그림(#359): CPU 길(`redraw`)과 같은 값. 투명으로 열지 않은 창은 설정이 나중에 바뀌어도 불투명으로 그린다
         // (surface의 알파 모드는 열 때 정해진다)
-        let opacity = if gpu.window_transparent() {
+        let see_through = gpu.window_transparent();
+        // 불투명으로 연 창에는 유리를 달지 않는다(불투명한 그림에 가려 보이지 않는다)
+        let glass_style =
+            crate::glass::active(self.config.background_glass, crate::glass::supported()).filter(|_| see_through);
+        // 색 바탕 칸(`background-opacity-cells`)이 쓰는 불투명도. 유리여도 설정값을 따른다
+        let cells_opacity = if see_through {
             crate::toggles::drawn_opacity(self.config.background_opacity, self.w.opaque, self.w.native_fullscreen)
         } else {
             1.0
@@ -162,6 +167,20 @@ impl App {
             .iter()
             .find(|v| v.focused && v.screen.modes.reverse_colors)
             .map_or(theme.background, |v| v.screen.background);
+        self.w.glass.sync(
+            &gfx.window,
+            crate::glass::wanted(glass_style, win_bg, self.config.background_opacity),
+        );
+        // 유리(#985)가 달린 창은 기본 바탕은 알파 0으로 그린다(유리가 바탕색과 투명도를 맡는다)
+        let opacity = if see_through {
+            crate::glass::default_bg_opacity(
+                self.config.background_opacity,
+                self.w.opaque || self.w.native_fullscreen,
+                self.w.glass.on(),
+            )
+        } else {
+            1.0
+        };
 
         // 층 입력이 앞 프레임과 같으면(진행 막대 값이 그대로 등) 덧그림이 켜져 있어도 층은 그대로다(ADR-038).
         // 키를 헤아릴 수 없는 덧그림(알림 띠·검색 막대 등)이 있으면 키가 없고 늘 통째로 그린다
@@ -553,7 +572,10 @@ impl App {
             } else {
                 gpu.clear_see_through();
             }
-            gpu.set_cells_alpha(bt_render::cells_alpha(opacity, self.config.background_opacity_cells));
+            gpu.set_cells_alpha(bt_render::cells_alpha(
+                cells_opacity,
+                self.config.background_opacity_cells,
+            ));
             gpu.set_backdrop(self.w.backdrop.as_ref().map(|_| win_bg));
             // 칸마다 그 칸의 글자 크기의 글꼴 묶음으로 그린다(0번이 창의 기준 크기, #422)
             let panes: Vec<bt_gpu::PaneDraw> = views

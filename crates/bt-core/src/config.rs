@@ -824,6 +824,9 @@ pub struct Config {
     pub background_opacity: f32,
     /// 창 뒤를 흐리는 세기 0~255(Ghostty `background-blur`, #238). 0이면 끔. macOS는 이 값을 그대로 반지름으로 쓴다
     pub background_blur: u8,
+    /// macOS 26 유리 효과(Ghostty `background-blur = macos-glass-regular`·`macos-glass-clear`, #985). 없으면 유리를 쓰지 않는다.
+    /// 유리 값을 쓰면 `background_blur`는 20이 된다(Ghostty처럼 macOS 밖에서는 흐림 켬으로 본다)
+    pub background_glass: Option<GlassStyle>,
     /// 끌 때 창·탭·분할·폴더를 적어 두고 켤 때 되살린다(Ghostty `window-save-state`, #94). never면 끔
     pub window_save_state: bool,
     /// `window-save-state`로 되살릴 때 칸마다 화면·스크롤백의 글과 색도 적어 두고 되살린다(b-terminal 키, kitty `restore_session_after_logout`·Windows Terminal 버퍼 복원처럼, #861). 기본 끔
@@ -2053,6 +2056,7 @@ impl Default for Config {
             text_composition: crate::TextComposition::NONE,
             background_opacity: 1.0,
             background_blur: 0,
+            background_glass: None,
             window_save_state: true,
             window_save_state_scrollback: false,
             window_save_state_scrollback_lines: WINDOW_SAVE_SCROLLBACK_LINES_DEFAULT,
@@ -2794,9 +2798,28 @@ impl ScrollToBottom {
     }
 }
 
+/// macOS 26 유리 효과의 종류(Ghostty `BackgroundBlur`의 `macos-glass-regular`·`macos-glass-clear`, #985)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlassStyle {
+    /// 보통 유리: 뒤가 흐리게 비친다
+    Regular,
+    /// 맑은 유리: 뒤가 더 또렷하게 비친다
+    Clear,
+}
+
+/// `background-blur`의 유리 값이면 그 종류(#985). 다른 값은 없다
+pub fn parse_background_glass(v: &str) -> Option<GlassStyle> {
+    match v.trim() {
+        "macos-glass-regular" => Some(GlassStyle::Regular),
+        "macos-glass-clear" => Some(GlassStyle::Clear),
+        _ => None,
+    }
+}
+
 /// `background-blur` 값 → 세기(#238). Ghostty `BackgroundBlur.parseCLI`와 같다: `true`=20, `false`=0,
 /// 0~255 정수(u8). 불리언은 Ghostty `parseBool`처럼 `1 t T true`·`0 f F false`. macOS 26 유리 값
-/// (`macos-glass-regular`·`macos-glass-clear`)은 b-terminal에 유리 효과가 없어 흐림 켬(20)으로 본다
+/// (`macos-glass-regular`·`macos-glass-clear`)은 세기로는 흐림 켬(20)이고(Ghostty: macOS 밖에서는 흐림), 유리 종류는
+/// `parse_background_glass`가 따로 읽는다
 pub fn parse_background_blur(v: &str) -> Option<u8> {
     match v.trim() {
         "true" | "1" | "t" | "T" | "macos-glass-regular" | "macos-glass-clear" => Some(20),
@@ -4357,7 +4380,10 @@ impl Config {
             }
             // `background-blur-radius`는 Ghostty 1.1이 `background-blur`로 이름을 바꾼 옛 이름(#238)
             "background-blur" | "background-blur-radius" => match parse_background_blur(v) {
-                Some(r) => self.background_blur = r,
+                Some(r) => {
+                    self.background_blur = r;
+                    self.background_glass = parse_background_glass(v);
+                }
                 None => bad(warnings),
             },
             "background-opacity" => match v.parse::<f32>() {
@@ -7834,6 +7860,25 @@ mod tests {
             assert_eq!(c.background_blur, 20, "{g}");
             assert!(c.warnings.is_empty(), "{g}: {:?}", c.warnings);
         }
+        // 유리 값은 종류도 기억한다(#985). 뒤에 유리가 아닌 값을 쓰면 유리가 꺼진다
+        assert_eq!(Config::default().background_glass, None);
+        assert_eq!(
+            blur("background-blur = macos-glass-regular\n").background_glass,
+            Some(GlassStyle::Regular)
+        );
+        assert_eq!(
+            blur("background-blur = macos-glass-clear\n").background_glass,
+            Some(GlassStyle::Clear)
+        );
+        for off in ["true", "false", "12"] {
+            let c = blur(&format!(
+                "background-blur = macos-glass-clear\nbackground-blur = {off}\n"
+            ));
+            assert_eq!(c.background_glass, None, "{off}");
+        }
+        // 잘못된 값은 유리도 그대로 둔다
+        let c = blur("background-blur = macos-glass-clear\nbackground-blur = macos-glass\n");
+        assert_eq!((c.background_glass, c.warnings.len()), (Some(GlassStyle::Clear), 1));
         // 옛 이름
         assert_eq!(blur("background-blur-radius = 12\n").background_blur, 12);
         // 잘못된 값은 경고하고 이전 값을 지킨다

@@ -1148,6 +1148,8 @@ struct Win {
     trail_wake: Option<Instant>,
     /// 이 창의 바탕이 `toggle_background_opacity`로 불투명해졌다(#209)
     opaque: bool,
+    /// 이 창에 달아 둔 유리(#985). 바탕색·투명도·설정이 바뀌면 그릴 때 다시 맞춘다(`sync_glass`)
+    glass: crate::glass::Slot,
     /// 이 창이 macOS 네이티브 전체 화면이다(#921). 이 동안은 투명도를 끄고 그린다(`toggles::drawn_opacity`)
     native_fullscreen: bool,
     /// 제목 막대 폴더 아이콘에 마지막으로 올린 폴더(#279). 같으면 다시 올리지 않는다
@@ -1247,6 +1249,7 @@ impl Win {
             trails: Default::default(),
             trail_wake: None,
             opaque: false,
+            glass: crate::glass::Slot::default(),
             native_fullscreen: false,
             proxy_icon: None,
             occluded: false,
@@ -5278,6 +5281,21 @@ impl App {
         }
     }
 
+    /// 이 실행에서 쓰는 유리 종류(#985). 설정이 유리이고 OS에 유리 뷰가 있을 때만
+    fn glass_style(&self) -> Option<bt_core::config::GlassStyle> {
+        crate::glass::active(self.config.background_glass, crate::glass::supported())
+    }
+
+    /// 창에 걸 흐림 세기. 유리 값을 쓴 설정은 macOS에서 보통 흐림을 걸지 않는다(Ghostty: 유리면 흐림을 부르지 않고,
+    /// macOS 26 미만에서는 유리 값이 꺼짐이다)
+    fn blur_radius(&self) -> u8 {
+        if cfg!(target_os = "macos") && self.config.background_glass.is_some() {
+            0
+        } else {
+            self.config.background_blur
+        }
+    }
+
     fn toggle_background_opacity(&mut self) {
         if !crate::toggles::can_toggle_opacity(self.config.background_opacity) {
             return;
@@ -6203,7 +6221,9 @@ impl App {
         // 화면 색 공간으로 넘길지(ADR-009). 새 그림판부터 따른다
         softbuffer::set_native_color_space(!self.config.colorspace_srgb);
         // 투명 창(#78): 창을 투명으로 만들고 그림판이 알파를 넘기게 한다
-        let transparent = self.config.background_opacity < 1.0;
+        // 유리(#985)면 `background-opacity`가 1이어도 투명 창이다(Ghostty `syncAppearance`)
+        let glass = self.glass_style().is_some();
+        let transparent = crate::glass::window_transparent(self.config.background_opacity, glass);
         softbuffer::set_transparent(transparent);
         // 실험 E4: BT_E4_NO_REUSE가 있으면 버퍼 다시 쓰기를 끈다(견주어 재려고)
         softbuffer::set_reuse_buffers(std::env::var_os("BT_E4_NO_REUSE").is_none());
@@ -6270,12 +6290,12 @@ impl App {
         }
         window.set_ime_allowed(true);
         // 창 뒤 흐림(#238). 퀵 터미널 창도 이 길로 만들어진다
-        crate::blur::apply(&window, self.config.background_blur, self.config.background_opacity);
+        crate::blur::apply(&window, self.blur_radius(), self.config.background_opacity);
         self.scale = window.scale_factor();
         // 그리기 길 고르기(ADR-036, ADR-039): macOS는 GPU 길이 기본(`BT_GPU=0`이면 CPU, `1`이면 어느 OS든 GPU).
         // 장치를 열면 wgpu surface를, 못 열면 softbuffer를 붙인다. `window-colorspace = srgb`도 GPU 길이다(#466)
         let colorspace_srgb = self.config.colorspace_srgb;
-        let transparent_gpu = self.config.background_opacity < 1.0;
+        let transparent_gpu = transparent;
         let size = window.inner_size();
         let t_open = Instant::now();
         let (gpu, fallback) = crate::render_path::choose(
@@ -6390,7 +6410,7 @@ impl App {
                 g.window.set_has_shadow(self.config.macos_window_shadow);
             }
             // 설정을 다시 읽을 때의 흐림 켜기·바꾸기·끄기(#238)
-            crate::blur::apply(&g.window, self.config.background_blur, self.config.background_opacity);
+            crate::blur::apply(&g.window, self.blur_radius(), self.config.background_opacity);
         }
     }
 
@@ -8214,14 +8234,26 @@ impl App {
         }
         let mut repainted_rows = 0;
         // 이 창이 지금 쓰는 바탕 불투명도(toggle_background_opacity로 불투명해졌으면 1, #209)
-        let opacity =
+        // 색 바탕 칸(`background-opacity-cells`)이 쓰는 불투명도. 유리여도 설정값을 따른다
+        let cells_opacity =
             crate::toggles::drawn_opacity(self.config.background_opacity, self.w.opaque, self.w.native_fullscreen);
+        // 유리(#985)가 달린 창은 기본 바탕을 알파 0으로 그린다(아래 `opacity`). CPU 길은 창을 만들 때의 투명 여부를 따로 들지 않아 지금 설정으로 본다
         // 배경 그림 층(#134): 창 크기·바탕색이 바뀌면 다시 합성한다
         // 화면 반전(DECSCNM, #302)이면 기본 바탕색이 맞바뀐다. 창 바탕·투명 처리도 그 색을 따른다(Ghostty는 맞바뀐 바탕색을 쓴다)
         let win_bg = views
             .iter()
             .find(|v| v.focused && v.screen.modes.reverse_colors)
             .map_or(theme.background, |v| v.screen.background);
+        let glass_style = crate::glass::active(self.config.background_glass, crate::glass::supported());
+        self.w.glass.sync(
+            &gfx.window,
+            crate::glass::wanted(glass_style, win_bg, self.config.background_opacity),
+        );
+        let opacity = crate::glass::default_bg_opacity(
+            self.config.background_opacity,
+            self.w.opaque || self.w.native_fullscreen,
+            self.w.glass.on(),
+        );
         backdrop::refresh(
             &mut self.w.backdrop,
             self.bg_image.as_deref(),
@@ -8240,7 +8272,10 @@ impl App {
                 canvas.set_see_through(win_bg, (opacity * 255.0).round() as u8);
             }
             // background-opacity-cells(#177): 색 바탕 칸도 같은 알파로
-            canvas.set_cells_alpha(bt_render::cells_alpha(opacity, self.config.background_opacity_cells));
+            canvas.set_cells_alpha(bt_render::cells_alpha(
+                cells_opacity,
+                self.config.background_opacity_cells,
+            ));
             // 글자 덮음 곡선(#911): CPU 길의 글자에도 같은 곡선을 건다
             canvas.set_text_composition(self.config.text_composition);
             if full {

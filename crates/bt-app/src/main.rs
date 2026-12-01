@@ -23,6 +23,7 @@ mod dock_open;
 mod dump;
 mod events;
 mod file_drop;
+mod glass;
 mod hints;
 mod icon;
 mod keymap;
