@@ -84,6 +84,17 @@ pub fn route(titled: bool, held: bool, want: bool) -> Route {
     }
 }
 
+/// 유리 뷰의 모서리 반지름. `None`이면 건드리지 않는다(AppKit 기본값).
+/// 제목 막대가 없는 창은 네모라, 유리의 기본 둥근 모서리를 두면 귀퉁이에 창 바탕이 드러난다(#1013).
+/// Ghostty도 창의 모서리 반지름에 맞추고 없으면 0으로 둔다
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn corner_radius(route: Route) -> Option<f64> {
+    match route {
+        Route::Titled | Route::Nothing => None,
+        Route::Held | Route::MoveIn => Some(0.0),
+    }
+}
+
 /// 테두리 없는 창에 옮겨 넣은 유리 뷰. 틀 뷰에 닿을 길이 이 뷰뿐이라 창 상태가 들고 있는다
 #[cfg(target_os = "macos")]
 pub type Held = Option<objc2::rc::Retained<objc2_app_kit::NSGlassEffectView>>;
@@ -127,7 +138,8 @@ pub fn apply(window: &winit::window::Window, glass: Option<Glass>, held: &mut He
         held.is_some(),
         glass.is_some()
     );
-    let view = match route(titled.is_some(), held.is_some(), glass.is_some()) {
+    let route = route(titled.is_some(), held.is_some(), glass.is_some());
+    let view = match route {
         Route::Nothing => return glass.is_none(),
         Route::Titled => {
             let Some(frame_view) = titled else { return false };
@@ -180,6 +192,9 @@ pub fn apply(window: &winit::window::Window, glass: Option<Glass>, held: &mut He
         }
     };
     let Some(glass) = glass else { return true };
+    if let Some(radius) = corner_radius(route) {
+        view.setCornerRadius(radius);
+    }
     view.setStyle(match glass.style {
         GlassStyle::Regular => NSGlassEffectViewStyle::Regular,
         GlassStyle::Clear => NSGlassEffectViewStyle::Clear,
@@ -314,6 +329,16 @@ mod tests {
             true
         });
         assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn glass_on_a_square_window_has_square_corners() {
+        // 제목 막대가 없는 창은 네모다: 유리도 네모여야 귀퉁이에 창 바탕이 드러나지 않는다(#1013)
+        assert_eq!(corner_radius(Route::MoveIn), Some(0.0));
+        assert_eq!(corner_radius(Route::Held), Some(0.0));
+        // 제목 막대가 있는 창은 건드리지 않는다(0.118.0에서 본 모양 그대로)
+        assert_eq!(corner_radius(Route::Titled), None);
+        assert_eq!(corner_radius(Route::Nothing), None);
     }
 
     #[test]
