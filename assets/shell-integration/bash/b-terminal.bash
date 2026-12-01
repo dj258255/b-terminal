@@ -13,15 +13,56 @@ _bt_f_path=
 [[ ",${BT_SHELL_FEATURES}," == *",title,"* ]] && _bt_f_title=1
 [[ ",${BT_SHELL_FEATURES}," == *",path,"* ]] && _bt_f_path=1
 
-# `$1`(줄바꿈 뒤의 프롬프트 글)에 짝 없는 닫는 괄호·중괄호나 홀수 개의 백틱이 없으면 성공: 그 줄바꿈은 `$(...)`·백틱·`${...}` 밖이다.
-# kitty `_ksi_last_newline_is_top_level`과 같은 판정이고, 애매하면(`case` 문의 `)` 등) 실패 쪽이다(표지를 넣지 않는다)
-_bt_top_level() {
-  local s="${1//\\?/}" b
-  b="${s//[^\`]/}"
-  (( ${#b} % 2 == 0 )) || return 1
-  s="${s//[^(){\}]/}"
-  while [[ "$s" == *"()"* || "$s" == *"{}"* ]]; do s="${s//"()"/}"; s="${s//"{}"/}"; done
-  [[ "$s" != *[\)\}]* ]]
+# 프롬프트 글 `$1`을 왼쪽부터 읽어, `$(...)`·백틱·`${...}` 밖에 있는 줄바꿈 뒤에만 표지 `$2`를 넣는다. 결과는 `_bt_marked`.
+# bash는 프롬프트 이스케이프(`\n`, `\\`, `\033` …)를 먼저 풀고 그 결과에 치환을 하므로 두 단계를 함께 따라간다(#991, #1007):
+# - `\\`는 글자 역슬래시가 되어 치환 단계에서 다음 글자를 막는다(`\\n`은 줄바꿈이 아니고 `\\$(`는 치환이 아니다)
+# - 치환 안에서는 따옴표를 따라간다(따옴표 안의 괄호는 짝이 아니다). 치환 밖의 따옴표·괄호는 글자일 뿐이다
+# - 8진 이스케이프가 구분자·따옴표·줄바꿈을 만들거나, 치환 안에 `case`나 짝 없는 `)`가 있으면 거기서 그만두고 나머지는 그대로 둔다
+#   (모르면 넣지 않는다: 치환 안에 들어간 표지는 그 명령의 일부가 되어 프롬프트를 깬다)
+_bt_mark_newlines() {
+  local s="$1" m="$2" out= ctx= c d top o i=0 n=${#1} lit=0
+  while (( i < n )); do
+    c="${s:i:1}"; d="${s:i+1:1}"; top="${ctx:${#ctx}-1}"
+    if [[ "$top" == "'" ]]; then
+      [[ "$c" == "'" ]] && ctx="${ctx%?}"
+      out+="$c"; i=$((i+1)); continue
+    fi
+    if [[ "$c" == '\' ]]; then
+      case "$d" in
+        '\') lit=$((1-lit)); out+="$c$d"; i=$((i+2)); continue ;;
+        n) out+="$c$d"; i=$((i+2))
+          [[ -z "$ctx" && $lit == 0 ]] && out+="$m"
+          lit=0; continue ;;
+        [0-7]) o="${s:i+1:3}"; o="${o%%[!0-7]*}"
+          case $((8#$o)) in 10|34|36|39|40|41|92|96|123|125) break ;; esac
+          out+="$c$o"; i=$((i+1+${#o})); lit=0; continue ;;
+        D) o="${s:i}"
+          [[ "$o" == '\D{'*'}'* ]] || break
+          o="${o%%\}*}}"; out+="$o"; i=$((i+${#o})); lit=0; continue ;;
+        *) out+="$c$d"; i=$((i+2)); lit=0; continue ;;
+      esac
+    fi
+    if (( lit )); then out+="$c"; i=$((i+1)); lit=0; continue; fi
+    case "$c$d" in
+      '$('|'${') ctx+="$d"; out+="$c$d"; i=$((i+2)); continue ;;
+    esac
+    case "$c" in
+      $'\n') out+="$c"; [[ -z "$ctx" ]] && out+="$m"; i=$((i+1)); continue ;;
+      '`') if [[ "$top" == '`' ]]; then ctx="${ctx%?}"; else ctx+='`'; fi ;;
+      *) if [[ -n "$ctx" ]]; then
+          case "$c" in
+            '"') if [[ "$top" == '"' ]]; then ctx="${ctx%?}"; else ctx+='"'; fi ;;
+            "'") [[ "$top" == '"' ]] || ctx+="'" ;;
+            '(') [[ "$top" == '"' ]] || ctx+='(' ;;
+            ')') if [[ "$top" == '(' ]]; then ctx="${ctx%?}"; elif [[ "$top" != '"' ]]; then break; fi ;;
+            '}') [[ "$top" == '{' ]] && ctx="${ctx%?}" ;;
+            c) [[ "$top" != '"' && "${s:i:5}" == 'case ' ]] && break ;;
+          esac
+        fi ;;
+    esac
+    out+="$c"; i=$((i+1))
+  done
+  _bt_marked="$out${s:i}"
 }
 _bt_status() { _bt_ret=$?; }
 _bt_precmd() {
@@ -38,16 +79,15 @@ _bt_precmd() {
     PS1='\[\e]133;P;k=i\a\]'$PS1'\[\e]133;B\a\]'
     PS2='\[\e]133;P;k=s\a\]'$PS2'\[\e]133;B\a\]'
     # bash는 여러 줄 프롬프트의 앞 줄을 다시 그리지 않으므로 `\n` 뒤를 이어진 프롬프트(k=s)로 표시한다.
-    # 글자 그대로의 `\n`(프롬프트 이스케이프)만 보고, `$(...)`·백틱·`${...}` 안의 것은 건드리지 않는다(#991, kitty cd2b83ab):
-    # bash는 `\n`을 먼저 줄바꿈으로 풀고 치환을 하므로, 안에 넣은 표지는 그 명령의 일부가 된다
-    if [[ "$PS1" == *"\n"* ]]; then
-      local rest="$PS1" out=
-      while [[ "$rest" == *"\n"* ]]; do
-        out+="${rest%%\\n*}"'\n'
-        rest="${rest#*\\n}"
-        _bt_top_level "$rest" && out+='\[\e]133;P;k=s\a\]'
-      done
-      PS1="$out$rest"
+    # `$(...)`·백틱·`${...}` 안의 줄바꿈은 건드리지 않는다(#991, #1007): bash는 `\n`을 먼저 줄바꿈으로 풀고 치환을 하므로,
+    # 안에 넣은 표지는 그 명령의 일부가 된다
+    if [[ "$PS1" == *"\n"* || "$PS1" == *$'\n'* ]]; then
+      # 같은 PS1이면 다시 읽지 않는다(283자 프롬프트에서 한 번에 6ms쯤, bash 3.2에서 한 번 잼)
+      if [[ "$PS1" != "$_bt_mark_src" ]]; then
+        _bt_mark_src="$PS1"
+        _bt_mark_newlines "$PS1" '\[\e]133;P;k=s\a\]'
+      fi
+      PS1="$_bt_marked"
     fi
   fi
   if [ -n "${BLE_VERSION-}" ]; then

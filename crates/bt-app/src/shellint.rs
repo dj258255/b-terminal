@@ -435,7 +435,9 @@ mod tests {
             // 찍는 명령이 사람이 친 명령으로 읽혀 PS1이 되돌려지지 않게 덫이 부르는 함수를 먼저 비운다(함수 정의는 덫에 걸리지 않는다)
             _ => "_bt_preexec() { :; }\nprintf 'PS1=%s\\n' \"$PS1\"",
         };
-        let out = run_script(sh, Some(""), None, &format!("PS1='{ps1}'; {body}; {show}"));
+        // 작은따옴표로 넘긴다: 글 안의 작은따옴표는 `'\\''`로 끊어 잇는다
+        let quoted = ps1.replace('\'', "'\\''");
+        let out = run_script(sh, Some(""), None, &format!("PS1='{quoted}'; {body}; {show}"));
         // PS1 안에 줄바꿈이 있을 수 있으니 마지막 `PS1=` 뒤를 통째로 읽는다
         out.rsplit_once("PS1=")
             .map(|(_, v)| v.strip_suffix('\n').unwrap_or(v).to_string())
@@ -497,7 +499,7 @@ mod tests {
     #[test]
     fn continuation_marks_stay_out_of_command_substitutions() {
         // (PS1, 표지 개수). `N`은 줄바꿈 자리: bash는 `\n` 두 글자, zsh는 진짜 줄바꿈
-        const CASES: [(&str, usize); 10] = [
+        const CASES: [(&str, usize); 16] = [
             ("aNb> ", 1),
             ("uN(venv) $(echo br)${x:+[$x]}> ", 1),
             ("wN`echo d`> ", 1),
@@ -508,6 +510,14 @@ mod tests {
             ("$(case $x in 1) echo \"zN\";; esac)> ", 0),
             ("topN$(echo aNecho b)N> ", 2),
             ("no newline> ", 0),
+            // #1007: 따옴표 안의 괄호는 바깥 괄호의 짝이 아니다
+            ("$(echo aNecho \"(\" )> ", 0),
+            ("$(echo aNecho ')' )N> ", 1),
+            ("$(echo \"`\"Necho b)> ", 0),
+            // 치환 밖의 따옴표·괄호는 글자일 뿐이다
+            ("(Bob's venv)N> ", 1),
+            ("\"$(echo \"aN\")\"N> ", 1),
+            ("$(( 1 + 2 ))N> ", 1),
         ];
         each_shell(|sh| {
             let (nl, mark, pre) = match sh {
@@ -522,6 +532,30 @@ mod tests {
                 assert!(got.replace(mark, "").contains(&ps1), "{sh:?} {ps1:?}: {got:?}");
             }
         });
+    }
+
+    /// bash의 프롬프트 이스케이프(#1007): `\\n`은 글자 `\n`이라 줄바꿈이 아니고, 8진 이스케이프가 구분자를 만들면 거기서 그만둔다.
+    /// 색에 쓰는 `\033`·`\001`과 `\D{…}`는 지나간다
+    #[test]
+    fn bash_prompt_escapes_do_not_fool_the_continuation_mark() {
+        if !have("bash") {
+            return;
+        }
+        let mark = "\\[\\e]133;P;k=s\\a\\]";
+        let cases: [(&str, usize); 7] = [
+            (r"x\\n> ", 0),
+            (r"x\\\\\n> ", 1),
+            (r"\[\033[32m\]a\n\[\033[0m\]> ", 1),
+            (r"\D{%H:%M}\n> ", 1),
+            (r"$(echo a\necho \051)> ", 0),
+            (r"$(echo a\necho \050 \051)\n> ", 0),
+            (r"\$(not a call\n> ", 1),
+        ];
+        for (ps1, want) in cases {
+            let got = ps1_after(Shell::Bash, ps1, precmd_only(Shell::Bash));
+            assert_eq!(got.matches(mark).count(), want, "{ps1:?}: {got:?}");
+            assert!(got.replace(mark, "").contains(ps1), "{ps1:?}: {got:?}");
+        }
     }
 
     /// zsh는 `promptsubst`가 꺼져 있으면 `$(`가 글자일 뿐이라 줄바꿈마다 표지를 넣는다(지금까지와 같다)
