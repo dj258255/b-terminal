@@ -151,20 +151,17 @@ pub fn collection_behavior(space: bt_core::config::QuickSpace) -> objc2_app_kit:
     }
 }
 
-/// 지금 키 창(퀵 터미널이 포커스를 받은 직후의 퀵 창)에 Space 동작을 정한다.
-/// winit이 `NSWindow`를 safe하게 내주지 않아 `NSApplication.keyWindow`를 쓴다. macOS 밖에서는 하는 일이 없다
+/// 퀵 창에 Space 동작을 정한다. 그 창의 `NSWindow`를 주소로 찾아 단다(`nswin::find`, #987): 키 창이 되기 전에도 달린다.
+/// macOS 밖에서는 하는 일이 없다
 #[cfg(target_os = "macos")]
-pub fn apply_space_behavior(space: bt_core::config::QuickSpace) {
-    let Some(mtm) = objc2::MainThreadMarker::new() else {
-        return;
-    };
-    if let Some(w) = objc2_app_kit::NSApplication::sharedApplication(mtm).keyWindow() {
+pub fn apply_space_behavior(window: &winit::window::Window, space: bt_core::config::QuickSpace) {
+    if let Some(w) = crate::nswin::find(window) {
         w.setCollectionBehavior(collection_behavior(space));
     }
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn apply_space_behavior(_space: bt_core::config::QuickSpace) {}
+pub fn apply_space_behavior(_window: &winit::window::Window, _space: bt_core::config::QuickSpace) {}
 
 /// 퀵 터미널이 초점을 잃었을 때 할 일(#727)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

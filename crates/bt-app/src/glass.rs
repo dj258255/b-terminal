@@ -63,20 +63,14 @@ pub fn supported() -> bool {
 #[cfg(target_os = "macos")]
 pub fn apply(window: &winit::window::Window, glass: Option<Glass>) -> bool {
     use objc2_app_kit::{
-        NSApplication, NSAutoresizingMaskOptions, NSColor, NSGlassEffectView, NSGlassEffectViewStyle, NSWindowButton,
+        NSAutoresizingMaskOptions, NSColor, NSGlassEffectView, NSGlassEffectViewStyle, NSWindowButton,
         NSWindowOrderingMode,
     };
 
     let Some(mtm) = objc2::MainThreadMarker::new() else {
         return false;
     };
-    // winit의 창 id는 `NSWindow`의 주소다. winit이 `NSWindow`를 safe하게 내주지 않아 앱의 창 목록에서 같은 주소를 찾는다
-    let id = u64::from(window.id());
-    let windows = NSApplication::sharedApplication(mtm).windows();
-    let Some(ns_window) = windows
-        .iter()
-        .find(|w| objc2::rc::Retained::as_ptr(w) as usize as u64 == id)
-    else {
+    let Some(ns_window) = crate::nswin::find(window) else {
         return false;
     };
     let Some(content) = ns_window.contentView() else {

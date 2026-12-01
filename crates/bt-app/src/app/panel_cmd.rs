@@ -90,6 +90,8 @@ impl App {
         // 보통 창의 최소 크기(320x200)가 한두 줄짜리 패널을 막지 않게 한다
         g.window.set_min_inner_size(None::<LogicalSize<f64>>);
         g.window.set_window_level(crate::panel::window_level(state.spec.layer));
+        // 포커스를 받지 않고 열리는 패널(세션 파일)도 모든 Space에 있고 창 순환에서 빠지게, 보이기 전에 단다(#987)
+        crate::panel::apply_space_behavior(&g.window);
         let _ = g.window.request_inner_size(LogicalSize::new(frame.w, frame.h));
         g.window.set_outer_position(LogicalPosition::new(frame.x, frame.y));
         g.window.set_visible(true);
@@ -97,6 +99,11 @@ impl App {
             g.window.focus_window();
         }
         log::debug!("패널: 영역 {area:?}, 자리 {frame:?}, 원하는 크기 {want:?}");
+        #[cfg(target_os = "macos")]
+        log::debug!(
+            "패널: Space 동작 {:?}",
+            crate::nswin::collection_behavior_bits(&g.window)
+        );
     }
 
     /// 세션 파일의 `launch --type=os-panel`로 정한 패널들을 연다. 포커스는 가져오지 않고, 열기 전의 창이 지금 창으로 남는다

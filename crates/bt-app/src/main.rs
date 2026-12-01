@@ -32,6 +32,8 @@ mod lifecycle;
 mod lookup;
 mod menu;
 mod mouse;
+#[cfg(target_os = "macos")]
+mod nswin;
 mod padding;
 mod palette;
 mod pane_border;

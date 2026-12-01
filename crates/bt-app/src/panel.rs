@@ -127,21 +127,18 @@ pub fn window_level(layer: PanelLayer) -> winit::window::WindowLevel {
     }
 }
 
-/// 패널이 키 창이 된 직후 그 창을 모든 Space에 두고 Cmd-` 창 순환에서 뺀다(kitty macOS: `CanJoinAllSpaces | Stationary | IgnoresCycle`).
-/// winit이 `NSWindow`를 safe하게 내주지 않아 퀵 터미널처럼 `NSApplication.keyWindow`에 단다. 포커스를 받지 못한 패널에는 달리지 않는다.
+/// 패널 창을 모든 Space에 두고 Cmd-` 창 순환에서 뺀다(kitty macOS: `CanJoinAllSpaces | Stationary | IgnoresCycle`).
+/// 그 창의 `NSWindow`를 주소로 찾아 단다(`nswin::find`). 포커스를 받지 않고 열린 패널(세션 파일)에도 달린다(#987).
 /// macOS 밖에서는 하는 일이 없다
 #[cfg(target_os = "macos")]
-pub fn apply_space_behavior() {
-    let Some(mtm) = objc2::MainThreadMarker::new() else {
-        return;
-    };
-    if let Some(w) = objc2_app_kit::NSApplication::sharedApplication(mtm).keyWindow() {
+pub fn apply_space_behavior(window: &winit::window::Window) {
+    if let Some(w) = crate::nswin::find(window) {
         w.setCollectionBehavior(collection_behavior());
     }
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn apply_space_behavior() {}
+pub fn apply_space_behavior(_window: &winit::window::Window) {}
 
 #[cfg(target_os = "macos")]
 fn collection_behavior() -> objc2_app_kit::NSWindowCollectionBehavior {
@@ -403,10 +400,28 @@ mod wiring {
         assert_eq!(count(PANEL_CMD, "set_visible(false)"), 1);
     }
 
+    /// 포커스를 받지 않고 열린 패널(세션 파일)에도 달리게, 자리를 잡을 때 그 창에 직접 단다(#987)
+    #[test]
+    fn panel_gets_all_spaces_behavior_when_placed() {
+        let place = PANEL_CMD.split("fn place_panel").nth(1).expect("place_panel");
+        let level = place.find("set_window_level").expect("층");
+        let behavior = place
+            .find("crate::panel::apply_space_behavior(&g.window)")
+            .expect("자리를 잡을 때 Space 동작을 단다");
+        let shown = place.find("set_visible(true)").expect("보이기");
+        assert!(level < behavior && behavior < shown, "보이기 전에 단다");
+        // 키 창에 기대지 않는다
+        let src = include_str!("panel.rs");
+        let body = src.split("pub fn apply_space_behavior").nth(1).expect("함수");
+        let body = &body[..body.find("\n}\n").expect("끝")];
+        assert!(!body.contains("keyWindow"), "키 창이 아니라 그 창에 단다");
+    }
+
     #[test]
     fn panel_gets_all_spaces_behavior_when_focused() {
-        assert!(APP.contains(
-            "if focused && self.w.panel.is_some() {\n                    crate::panel::apply_space_behavior();"
+        assert!(has(
+            APP,
+            "if focused && self.w.panel.is_some() && let Some(g) = &self.w.gfx { crate::panel::apply_space_behavior(&g.window);"
         ));
     }
 }
