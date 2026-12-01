@@ -2060,12 +2060,39 @@ Ghostty 1.4.0·kitty 견주기 셋째 판. kitty에 있는 화면·입력 소품
 | 0.116 | [#976](https://github.com/dj258255/b-terminal/issues/976) | 한글 입력 소스에서도 유니코드 글자 넣기 막대에 코드와 이름을 칠 수 있게 | [#978](https://github.com/dj258255/b-terminal/pull/978) | 11-30 06:29 |
 
 
+## 0.117.0 (2026-12-01)
+
+0.116.0 뒤 하루 동안의 판입니다. 화면 모양 판에서 남긴 유리 효과를 넣었고, 그때 만든 창 찾기로 패널의 한계 하나를 없앴습니다.
+
+- 판의 내용
+  - macOS 26 유리 효과(#985, ADR-109): `background-blur = macos-glass-regular`·`macos-glass-clear`가 유리 뷰를 창 전체에 깔고 기본 바탕색×`background-opacity`로 물들입니다. 규칙은 Ghostty 원본을 따릅니다(유리면 기본 바탕 알파 0, 투명도 1이어도 투명 창, 보통 흐림은 걸지 않음, macOS 26 미만은 꺼짐). `unsafe`와 vendor/winit 변경 없이 넣었습니다.
+  - 패널·퀵 터미널의 Space 동작을 그 창에 직접 닮(#987): 세션 파일의 `launch --type=os-panel`로 포커스 없이 열린 패널도 열릴 때부터 모든 Space에 있고 창 순환에서 빠집니다.
+  - 실험 E29(#981): 실제 PTY 길의 출력 처리량을 층별로 쟀고 고칠 것이 없었습니다([기록](docs/experiments/2026-12-01-e29-pty-throughput.md)).
+- 사용자가 쓰던 동작이 바뀝니다.
+  - 유리 값을 쓰던 설정은 보통 흐림(20) 대신 유리가 되고, `background-opacity`가 1이어도 투명 창이 됩니다. macOS 26 미만에서는 그 설정의 흐림이 사라집니다(Ghostty와 같음).
+- 전체 시험: `cargo test --workspace` 통과 3555, 실패 0(#987 뒤). 그 앞 한 번은 손대지 않은 `bt-gpu`의 `set_custom_shaders_returns_before_the_compile_finishes`(거는 시간과 받는 시간의 비를 봄)가 실패했습니다. 그때 기계 부하가 65였고, 따로 세 번과 전체 한 번은 통과했습니다. 부하 탓으로 보지만 원인을 가려내지는 않았습니다.
+- 실제 창 확인(macOS 26.3.1, 격리한 시험 앱, 한 번씩)
+  - 유리: 창만 찍은 그림의 바탕 픽셀로 봤습니다. 유리는 (27,29,33,255)·clear는 (29,31,35,255), 유리 없는 투명 창은 (40,44,52,128), 불투명은 (40,44,52,255)로 갈립니다. GPU·CPU 두 길, `toggle_background_opacity`로 끄고 켜기, 설정 다시 읽기로 유리 떼기·달기, 네이티브 전체 화면(불투명)과 나온 뒤(유리)를 봤고, 색 바탕 칸은 늘 불투명이었습니다. 화면 영역 그림으로 굴절·흐림과 제목 막대 밑까지 덮는 것을 한 번 봤습니다.
+  - 패널: 세션 파일로 연 패널 둘의 Space 동작 값이 고치기 전 0, 고친 뒤 81(`CanJoinAllSpaces | Stationary | IgnoresCycle`)이었습니다.
+- 확인하지 못한 것
+  - 유리: macOS 26 미만과 Linux(단위 시험과 CI 빌드로만), Ghostty 앱과 나란히 견주기, 밝은 테마·탭 여럿·분할·배경 그림과 함께, 프레임 시간, OSC 11로 바탕색을 바꿀 때 유리 색이 따라오는지(코드 길로만).
+  - 패널: Space를 실제로 옮겨 따라오는지와 Cmd-`에서 빠지는지(값을 되읽어 판단), 퀵 터미널의 값 되읽기.
+- 남긴 한계: 퀵 터미널·패널·`window-decoration = none` 창에는 유리가 달리지 않고 보통 투명 창으로 그립니다(닫기 단추가 없어 틀 뷰를 찾지 못함, troubleshooting 132). 창 모서리 반지름을 유리에 주지 않습니다.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.117 | [#981](https://github.com/dj258255/b-terminal/issues/981) | 실험 E29: 실제 PTY 길에서 출력 처리량을 층별로 재는 벤치 예제와 기록 | [#982](https://github.com/dj258255/b-terminal/pull/982) | 12-01 01:18 |
+| 0.117 | [#983](https://github.com/dj258255/b-terminal/issues/983) | 0.116.0 릴리스 뒤 실제 창 확인 결과를 ROADMAP에 적음 | [#984](https://github.com/dj258255/b-terminal/pull/984) | 12-01 01:30 |
+| 0.117 | [#985](https://github.com/dj258255/b-terminal/issues/985) | macOS 26 유리 효과: background-blur = macos-glass-regular·macos-glass-clear | [#986](https://github.com/dj258255/b-terminal/pull/986) | 12-01 03:16 |
+| 0.117 | [#987](https://github.com/dj258255/b-terminal/issues/987) | 패널·퀵 터미널의 Space 동작을 그 창에 직접 닮 | [#988](https://github.com/dj258255/b-terminal/pull/988) | 12-01 03:32 |
+
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다. 무엇을 확인했고 무엇을 못 했는지는 위 0.91.0~0.95.0 절에 있습니다. 남은 것: 데스크톱 알림 띠가 하나만 뜨는지와 VoiceOver 소리, Space, 저전력 모드를 끈 0.42, 외부 모니터, 타자 느낌. 이 가운데 VoiceOver와 저전력 모드는 시스템 설정을 바꿔야 하고, Space 옮기기는 하드웨어 키 입력이 있어야 하며, 외부 모니터는 이 기기에 없어 주 세션이 확인하지 않았습니다. 알림 띠는 시험 앱 묶음에 알림 허락이 없어(알림 설정에 항목이 없음) 뜨지 않고, 허락하려면 시스템 설정을 바꿔야 해서 확인하지 않았습니다. 타자 느낌은 사람이 쳐 봐야 압니다.
 - 0.94 뒤 tmux 3.8을 확인했습니다(격리한 실제 창, 한 번 잼). 받은 병이 의존 라이브러리 경로 때문에 실행되지 않던 것을 의존 병과 함께 이어 실행했습니다. tmux가 알아본 바깥 터미널 기능 목록, 가로 나누기 뒤 왼쪽 칸에 찍은 한글(`가나다라마 끝`)·이모지(`😀🙂 이모지`) 줄과 칸 경계선(경계선 앞 폭이 모든 줄에서 40칸으로 같음), 마우스로 칸 고르기, Shift+Enter가 안쪽 프로그램에 `ESC[27;2;13~`으로 가는 것을 봤습니다.
 - Ctrl+Enter가 아무 바이트도 내지 않는 것처럼 보였으나(#751) 결함이 아니었습니다. 앱이 뒤에 있을 때 보낸 합성 키를 AppKit이 창까지 넘기지 않은 탓이었고, 앱을 앞에 두고 보내면 `ESC[27;5;13~`이 갑니다(한 번 잼).
-- 다음 판: Ghostty·kitty의 새 병합분(Ghostty는 2026-11-30 20:00 UTC의 a3d8530d까지, kitty는 v0.51.1과 2026-11-30 13:39 UTC의 ff8e3f317까지 봄. 12-01에 본 구간에는 옮길 것이 없었습니다: Ghostty는 GTK 접근성과 문서, kitty는 떠 있는 창·세션 복원·`number_with_unit`의 뒤 쓰레기 값 거부(우리 단위 읽기는 이미 거부)·글이 아닌 클립보드의 ⌘V(우리는 글만 다룸)). 0.116.0에서 못 본 것은 위 0.116.0 절의 "릴리스 뒤 확인"에 남은 것뿐입니다. PTY 처리량은 12-01에 쟀습니다([실험 E29](docs/experiments/2026-12-01-e29-pty-throughput.md), #981: 실제 앱 3.2~3.5초, 그중 3.1초는 PTY를 읽기만 해도 드는 시간이라 고치지 않음). 남은 화면 모양 후보는 `macos-glass-*` 유리 효과와 앱 아이콘 변형입니다.
+- 다음 판: Ghostty·kitty의 새 병합분(Ghostty는 2026-11-30 20:00 UTC의 a3d8530d까지, kitty는 v0.51.1과 2026-11-30 13:39 UTC의 ff8e3f317까지 봄. 12-01에 본 구간에는 옮길 것이 없었습니다: Ghostty는 GTK 접근성과 문서, kitty는 떠 있는 창·세션 복원·`number_with_unit`의 뒤 쓰레기 값 거부(우리 단위 읽기는 이미 거부)·글이 아닌 클립보드의 ⌘V(우리는 글만 다룸)). 0.116.0에서 못 본 것은 위 0.116.0 절의 "릴리스 뒤 확인"에 남은 것뿐입니다. PTY 처리량은 12-01에 쟀습니다([실험 E29](docs/experiments/2026-12-01-e29-pty-throughput.md), #981: 실제 앱 3.2~3.5초, 그중 3.1초는 PTY를 읽기만 해도 드는 시간이라 고치지 않음). 유리 효과는 0.117.0에 넣었습니다. 남은 화면 모양 후보는 앱 아이콘 변형입니다(Ghostty의 그림은 가져올 수 없어 우리 그림이 있어야 합니다).
 - 범수 님이 직접 해야 할 것: 키보드·마우스 확인(한글 2벌식 "안녕 하세요⏎", Claude Code의 Shift+Enter, Cmd-D·Cmd-F·Cmd-클릭·Cmd-N·Cmd-Shift-P, 메뉴, 창 닫기 단추, vim·htop, kitty icat·yazi, 투명 창), Developer ID 계정으로 `scripts/bundle-macos.sh --sign … --notarize … --dmg`
 - 정함(0.49·0.50, 주 세션 추천안): `window-colorspace` 기본은 `display-p3` 그대로. 0.50부터 `srgb`도 GPU 길로 그립니다(창마다 약 13.6MB 더, ADR-047). 기본을 Ghostty처럼 `srgb`로 바꾸시려면 알려 주세요
 - 범수 님이 확인할 것(0.6): 퀵 터미널을 실제 전역 단축키로(`keybind = global:ctrl+backquote=toggle_quick_terminal`), 외부 모니터로 창을 옮겼을 때 present 시간(`RUST_LOG=b_terminal=debug`)

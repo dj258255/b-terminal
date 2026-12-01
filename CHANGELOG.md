@@ -4,6 +4,10 @@
 
 ## [아직 릴리스하지 않음]
 
+## [0.117.0] - 2026-12-01
+
+macOS 26의 유리 효과를 넣고, 세션 파일로 연 패널이 열릴 때부터 모든 Space에 있게 고쳤습니다. 유리 값(`background-blur = macos-glass-regular`·`macos-glass-clear`)을 쓰던 설정은 동작이 바뀝니다(아래).
+
 - **세션 파일로 연 패널도 열릴 때부터 모든 Space에 있고 창 순환(Cmd-`)에서 빠집니다(고침, macOS).** 지금까지는 패널이 포커스를 받아야 이 동작이 달려, `launch --type=os-panel`로 포커스 없이 열린 패널은 사람이 누르기 전까지 한 Space에만 있었습니다. 패널은 자리를 잡을 때, 퀵 터미널은 보이기 전에 그 창에 직접 답니다(#987)
 - **macOS 26의 유리 효과를 씁니다(바뀐 동작, macOS).** `background-blur = macos-glass-regular`·`macos-glass-clear`(Ghostty 1.3)가 지금까지는 보통 흐림(20)으로 읽혔습니다. 이제 macOS 26 이상에서 유리 뷰를 창 전체에 깔고 기본 바탕색×`background-opacity`로 물들이며, 기본 바탕색 칸은 유리가 보이게 투명하게 그립니다. `background-opacity`가 1이어도 창이 투명 창이 됩니다. 이 값을 쓰던 설정은 보통 흐림 대신 유리가 됩니다(macOS 26 미만에서는 Ghostty처럼 효과가 없어집니다). 네이티브 전체 화면과 `toggle_background_opacity`의 불투명에서는 불투명하게 그리고, 제목 막대 단추가 없는 창(`window-decoration = none`, 퀵 터미널, 패널)은 유리 없이 보통 투명 창입니다(#985)
 
