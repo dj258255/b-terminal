@@ -443,6 +443,8 @@ impl GpuRenderer {
         ls.glyphs.clear();
         ls.segments.clear();
         for p in panes {
+            // 칸의 기본 바탕색(`clear`)이 그 칸에서 투명해지는 색이다(#993)
+            self.scene.see_through_pane(p.clear);
             self.scene
                 .build(&mut self.cache, &mut *fonts[pick(p.font)], p.view, p.clear);
             if p.pixel_shift > 0 {

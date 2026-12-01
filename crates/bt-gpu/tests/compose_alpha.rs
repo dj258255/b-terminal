@@ -315,3 +315,79 @@ fn translucent_backdrop_image_with_cells_alpha_composes_like_cpu() {
         true,
     );
 }
+
+/// 칸마다 자기 기본 바탕색이 투명해진다(#993): 프로그램이 OSC 11로 바탕색을 바꾼 칸(`clear`가 다른 칸)도
+/// 창의 알파로 그려야 한다. 한 색(테마 바탕색)만 투명으로 보면 그 칸은 통째로 불투명해진다
+#[test]
+fn each_pane_sees_through_its_own_default_background() {
+    const RED: Rgb = Rgb { r: 160, g: 32, b: 32 };
+    let Some(mut g) = gpu() else { return };
+    let mut f = Fonts::new(&FontConfig::default()).expect("넣어 둔 글꼴은 늘 있다");
+    let m = f.metrics();
+    let cells_of = |bg: Rgb| vec![DrawCell { bg, ..cell(' ') }; COLS * ROWS];
+    let (theme_cells, osc_cells) = (cells_of(BG), cells_of(RED));
+    let mut mixed_cells = cells_of(RED);
+    mixed_cells[0].bg = BG;
+    let blank = |cells| GridView {
+        cols: COLS,
+        rows: ROWS,
+        cells,
+        cursor: None,
+        selection_bg: FG,
+        selection_fg: None,
+        selection_bg_cell: Default::default(),
+        selection_fg_cell: Default::default(),
+        preedit: None,
+        min_contrast: 1.0,
+        trail: None,
+    };
+    let (theme_view, osc_view, mixed) = (blank(&theme_cells[..]), blank(&osc_cells[..]), blank(&mixed_cells[..]));
+    let pane_w = m.width * COLS as u32;
+    let (w, h) = (pane_w * 2, m.height * ROWS as u32);
+    let lower = vec![0u32; (w * h) as usize];
+    g.set_see_through(BG, 128);
+    g.set_cells_alpha(None);
+    g.set_backdrop(None);
+    let pane = |x: i32, view, clear| PaneDraw {
+        pixel_shift: 0,
+        font: 0,
+        x,
+        y: 0,
+        view,
+        clear,
+    };
+    let panes = [pane(0, &theme_view, BG), pane(pane_w as i32, &osc_view, RED)];
+    let got = g.compose(
+        &mut f,
+        (w, h),
+        LayerUpdate {
+            lower: Some(&lower),
+            upper: None,
+        },
+        &panes,
+    );
+    let alpha_at = |x: u32| got[(h / 2 * w + x) as usize] >> 24;
+    assert_eq!(alpha_at(pane_w / 2), 128, "테마 바탕색 칸");
+    assert_eq!(alpha_at(pane_w + pane_w / 2), 128, "바탕색을 바꾼 칸");
+    // 바탕색을 바꾼 칸 안의 테마 색 칸은 색 바탕 칸이다(불투명)
+    let panes = [pane(0, &mixed, RED)];
+    let got = g.compose(
+        &mut f,
+        (w, h),
+        LayerUpdate {
+            lower: Some(&lower),
+            upper: None,
+        },
+        &panes,
+    );
+    assert_eq!(
+        got[(m.height / 2 * w + m.width / 2) as usize] >> 24,
+        255,
+        "그 칸 안의 테마 색 바탕"
+    );
+    assert_eq!(
+        got[(m.height / 2 * w + m.width * 3) as usize] >> 24,
+        128,
+        "그 칸의 기본 바탕"
+    );
+}

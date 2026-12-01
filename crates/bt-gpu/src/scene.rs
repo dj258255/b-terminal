@@ -96,6 +96,14 @@ impl Scene {
         self.backdrop = bg;
     }
 
+    /// 투명 창이면 앞으로 그릴 칸의 기본 바탕색을 `bg`로 본다(#993). 칸마다 기본 바탕색이 다를 수 있다
+    /// (프로그램이 OSC 11로 바꾼 칸): 그 칸에서는 그 색이 창의 알파로 그려진다. 투명 창이 아니면 하는 일이 없다
+    pub fn see_through_pane(&mut self, bg: Rgb) {
+        if let Some((c, _)) = &mut self.see_through {
+            *c = bg;
+        }
+    }
+
     /// 투명 창을 끈다
     pub fn clear_see_through(&mut self) {
         self.see_through = None;

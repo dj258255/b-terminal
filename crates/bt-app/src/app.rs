@@ -8241,11 +8241,12 @@ impl App {
             crate::toggles::drawn_opacity(self.config.background_opacity, self.w.opaque, self.w.native_fullscreen);
         // 유리(#985)가 달린 창은 기본 바탕을 알파 0으로 그린다(아래 `opacity`). CPU 길은 창을 만들 때의 투명 여부를 따로 들지 않아 지금 설정으로 본다
         // 배경 그림 층(#134): 창 크기·바탕색이 바뀌면 다시 합성한다
-        // 화면 반전(DECSCNM, #302)이면 기본 바탕색이 맞바뀐다. 창 바탕·투명 처리도 그 색을 따른다(Ghostty는 맞바뀐 바탕색을 쓴다)
-        let win_bg = views
-            .iter()
-            .find(|v| v.focused && v.screen.modes.reverse_colors)
-            .map_or(theme.background, |v| v.screen.background);
+        // 창 바탕·투명 처리·유리 색은 보고 있는 칸의 지금 기본 바탕색을 따른다: 화면 반전(DECSCNM, #302)으로 맞바뀐 색,
+        // 프로그램이 OSC 11로 바꾼 색(#993). Ghostty도 터미널의 지금 바탕색에 투명도를 곱한다
+        let win_bg = crate::toggles::window_bg(
+            views.iter().find(|v| v.focused).map(|v| v.screen.background),
+            theme.background,
+        );
         let glass_style = crate::glass::active(self.config.background_glass, crate::glass::supported());
         self.w.glass.sync(
             &gfx.window,
@@ -8336,6 +8337,10 @@ impl App {
                     min_contrast: self.config.minimum_contrast,
                     trail: if shift > 0 { None } else { trail.paints[i] },
                 };
+                // 칸마다 자기 기본 바탕색이 투명해진다(#993)
+                if opacity < 1.0 {
+                    canvas.set_see_through(screen.background, (opacity * 255.0).round() as u8);
+                }
                 if full {
                     canvas.fill_rect(v.outer.x, v.outer.y, v.outer.w, v.outer.h, screen.background);
                     // kitty 그림: 칸 바탕 아래·글자 아래는 격자를 그리면서 끼우고, 글자 위는 뒤에 그린다. 격자 밖은 자른다(#547)
@@ -8508,6 +8513,10 @@ impl App {
                 if let (true, Some(p)) = (single_tab, v.progress) {
                     tabbar::draw_progress(&mut canvas, &theme, v.outer.x, v.outer.y, v.outer.w, p, vm.stroke * 3);
                 }
+            }
+            // 칸을 다 그린 뒤의 창 그리기(경계선 등)는 다시 창 바탕색을 기본 바탕으로 본다
+            if opacity < 1.0 {
+                canvas.set_see_through(win_bg, (opacity * 255.0).round() as u8);
             }
             if full {
                 border_plan.draw(&mut canvas);
