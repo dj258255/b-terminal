@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn continuation_marks_stay_out_of_command_substitutions() {
         // (PS1, 표지 개수). `N`은 줄바꿈 자리: bash는 `\n` 두 글자, zsh는 진짜 줄바꿈
-        const CASES: [(&str, usize); 16] = [
+        const CASES: [(&str, usize); 17] = [
             ("aNb> ", 1),
             ("uN(venv) $(echo br)${x:+[$x]}> ", 1),
             ("wN`echo d`> ", 1),
@@ -518,6 +518,7 @@ mod tests {
             ("(Bob's venv)N> ", 1),
             ("\"$(echo \"aN\")\"N> ", 1),
             ("$(( 1 + 2 ))N> ", 1),
+            ("aN:) > ", 1),
         ];
         each_shell(|sh| {
             let (nl, mark, pre) = match sh {
