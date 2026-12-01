@@ -19,6 +19,12 @@ pub fn drawn_opacity(config: f32, opaque: bool, native_fullscreen: bool) -> f32 
     effective_opacity(config, opaque || native_fullscreen)
 }
 
+/// 창 바탕색: 보고 있는 칸의 지금 기본 바탕색(화면 반전·OSC 11이 든 색, #993), 그런 칸이 없으면 테마 바탕색.
+/// 투명 처리·배경 그림·유리 물들임이 이 색을 쓴다(Ghostty `generic.zig`: `terminal_state.colors.background`)
+pub fn window_bg(focused: Option<bt_core::Rgb>, theme: bt_core::Rgb) -> bt_core::Rgb {
+    focused.unwrap_or(theme)
+}
+
 /// `toggle_background_opacity`를 할 수 있는가. `background-opacity`가 1 이상이면 창이 처음부터
 /// 불투명하게 만들어지므로 하지 않는다(Ghostty 주석)
 pub fn can_toggle_opacity(config: f32) -> bool {
@@ -54,6 +60,40 @@ pub fn config_open_argv(path: &Path, macos: bool) -> Vec<OsString> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 창 바탕색은 보고 있는 칸의 지금 기본 바탕색을 따른다(#993): OSC 11로 바꾼 색에도 투명도가 걸리고 유리가 그 색으로 물든다
+    #[test]
+    fn window_bg_follows_the_focused_panes_current_background() {
+        let (theme, osc) = (
+            bt_core::Rgb { r: 40, g: 44, b: 52 },
+            bt_core::Rgb { r: 160, g: 32, b: 32 },
+        );
+        assert_eq!(window_bg(Some(osc), theme), osc);
+        assert_eq!(window_bg(Some(theme), theme), theme);
+        assert_eq!(window_bg(None, theme), theme);
+    }
+
+    /// 두 그리기 길 모두 창 바탕색을 같은 함수로 정하고, 칸마다 자기 바탕색을 투명 색으로 건다(#993)
+    #[test]
+    fn both_draw_paths_use_the_panes_own_background_for_see_through() {
+        let squash = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+        for (name, src, canvas) in [
+            ("CPU", include_str!("app.rs"), "canvas"),
+            ("GPU", include_str!("app/gpu_frame.rs"), "lower"),
+        ] {
+            let src = squash(src);
+            assert!(
+                src.contains(&squash("let win_bg = crate::toggles::window_bg(views.iter().find(|v| v.focused).map(|v| v.screen.background)")),
+                "{name}: 창 바탕색"
+            );
+            assert!(
+                src.contains(&squash(&format!(
+                    "{canvas}.set_see_through(screen.background, (opacity * 255.0).round() as u8);"
+                ))),
+                "{name}: 칸의 바탕색"
+            );
+        }
+    }
     use crate::keymap::{Action, parse_action};
 
     /// 네이티브 전체 화면이면 불투명으로 그리고, 나오면 설정값으로 돌아온다(#921, Ghostty `syncAppearance`)

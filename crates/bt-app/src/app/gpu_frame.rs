@@ -163,10 +163,10 @@ impl App {
         } else {
             1.0
         };
-        let win_bg = views
-            .iter()
-            .find(|v| v.focused && v.screen.modes.reverse_colors)
-            .map_or(theme.background, |v| v.screen.background);
+        let win_bg = crate::toggles::window_bg(
+            views.iter().find(|v| v.focused).map(|v| v.screen.background),
+            theme.background,
+        );
         self.w.glass.sync(
             &gfx.window,
             crate::glass::wanted(glass_style, win_bg, self.config.background_opacity),
@@ -281,6 +281,10 @@ impl App {
             for (v, pad) in views.iter().zip(pads) {
                 let screen = &v.screen;
                 let vm = v.metrics;
+                // 칸마다 자기 기본 바탕색이 투명해진다(#993)
+                if opacity < 1.0 {
+                    lower.set_see_through(screen.background, (opacity * 255.0).round() as u8);
+                }
                 lower.fill_rect(v.outer.x, v.outer.y, v.outer.w, v.outer.h, screen.background);
                 if let Some(p) = pad {
                     let grid_rect = Rect::new(
@@ -311,6 +315,10 @@ impl App {
                     (screen.cols, screen.rows),
                 );
                 images.paint(&mut lower, bt_core::kitty_geom::Layer::BelowBackground);
+            }
+            // 칸을 다 그린 뒤에는 다시 창 바탕색을 기본 바탕으로 본다
+            if opacity < 1.0 {
+                lower.set_see_through(win_bg, (opacity * 255.0).round() as u8);
             }
 
             // 위층: 투명 바탕(0)에 그린다. 캔버스의 섞기가 곱한 알파로 쌓아 준다.
