@@ -492,6 +492,48 @@ mod tests {
         });
     }
 
+    /// 명령 치환·매개변수 확장 안의 줄바꿈 뒤에는 이어진 프롬프트 표지를 넣지 않는다(#991, kitty cd2b83ab).
+    /// 넣으면 표지가 그 명령의 일부가 되어 프롬프트가 깨진다. 경우는 kitty `test_bash_secondary_prompt_mark`에서 옮겼다
+    #[test]
+    fn continuation_marks_stay_out_of_command_substitutions() {
+        // (PS1, 표지 개수). `N`은 줄바꿈 자리: bash는 `\n` 두 글자, zsh는 진짜 줄바꿈
+        const CASES: [(&str, usize); 10] = [
+            ("aNb> ", 1),
+            ("uN(venv) $(echo br)${x:+[$x]}> ", 1),
+            ("wN`echo d`> ", 1),
+            ("${x:+N}> ", 0),
+            ("$(printf %s \"aN\")> ", 0),
+            ("`echo \"aN\"`> ", 0),
+            ("$(echo aNecho b)> ", 0),
+            ("$(case $x in 1) echo \"zN\";; esac)> ", 0),
+            ("topN$(echo aNecho b)N> ", 2),
+            ("no newline> ", 0),
+        ];
+        each_shell(|sh| {
+            let (nl, mark, pre) = match sh {
+                Shell::Zsh => ("\n", "%{\x1b]133;P;k=s\x07%}", "setopt promptsubst; "),
+                _ => ("\\n", "\\[\\e]133;P;k=s\\a\\]", ""),
+            };
+            for (case, want) in CASES {
+                let ps1 = case.replace('N', nl);
+                let got = ps1_after(sh, &ps1, &format!("{pre}{}", precmd_only(sh)));
+                assert_eq!(got.matches(mark).count(), want, "{sh:?} {ps1:?}: {got:?}");
+                // 표지를 지우면 처음 PS1이 그대로 들어 있다(치환 안의 글을 건드리지 않았다)
+                assert!(got.replace(mark, "").contains(&ps1), "{sh:?} {ps1:?}: {got:?}");
+            }
+        });
+    }
+
+    /// zsh는 `promptsubst`가 꺼져 있으면 `$(`가 글자일 뿐이라 줄바꿈마다 표지를 넣는다(지금까지와 같다)
+    #[test]
+    fn zsh_without_promptsubst_marks_every_newline() {
+        if !have("zsh") {
+            return;
+        }
+        let got = ps1_after(Shell::Zsh, ":)\n$ ", precmd_only(Shell::Zsh));
+        assert!(got.contains(":)\n%{\x1b]133;P;k=s\x07%}$ "), "{got:?}");
+    }
+
     /// zsh: PS1이 홀로 `%`로 끝나면 표지의 `%{`와 붙어 표지를 삼킨다. `%%`로 쓴다
     #[test]
     fn zsh_trailing_percent_in_ps1_does_not_swallow_the_mark() {
