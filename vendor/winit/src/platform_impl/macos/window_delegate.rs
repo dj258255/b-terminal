@@ -1808,6 +1808,37 @@ impl WindowExtMacOS for WindowDelegate {
         self.window().setHasShadow(has_shadow)
     }
 
+    // b-terminal(#1001): 제목 막대 단추가 없는 창은 앱 쪽 safe API로 틀 뷰에 닿을 수 없다(`superview`가 unsafe).
+    // 앱이 내용 뷰에 넣어 둔 뷰를 여기서 틀 뷰로 옮긴다. 이 창의 뷰만 읽고 옮긴다
+    fn move_content_subview_behind(&self, class_name: &str) -> bool {
+        let Some(content) = self.window().contentView() else {
+            return false;
+        };
+        // SAFETY: 이 delegate는 메인 스레드에서만 불린다. `superview`·`subviews`는 이 창의 뷰 계층을 읽기만 한다
+        let (frame, subviews) = unsafe { (content.superview(), content.subviews()) };
+        let Some(frame) = frame else {
+            return false;
+        };
+        // 이름이 같은 클래스이거나 그 하위 클래스인가. KVO 관찰자가 붙은 뷰는 실행 중 클래스가
+        // `NSKVONotifying_…` 하위 클래스라 이름만 견주면 놓친다
+        let is_kind = |v: &NSView| {
+            let mut class = Some(v.class());
+            while let Some(c) = class {
+                if c.name() == class_name {
+                    return true;
+                }
+                class = c.superclass();
+            }
+            false
+        };
+        let Some(view) = subviews.iter().find(|v| is_kind(v)) else {
+            return false;
+        };
+        // SAFETY: 세 뷰 모두 살아 있는 이 창의 뷰다. 다른 상위 뷰에 더하면 AppKit이 먼저 원래 자리에서 뗀다
+        unsafe { frame.addSubview_positioned_relativeTo(&view, NSWindowOrderingMode::NSWindowBelow, Some(&content)) };
+        true
+    }
+
     // b-terminal(#238): set_blur는 반지름이 80으로 고정이라 반지름을 받는 것을 더했다
     #[inline]
     fn set_blur_radius(&self, radius: i64) {
