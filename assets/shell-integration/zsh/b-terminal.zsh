@@ -71,8 +71,24 @@ _bt_precmd_prompt() {
     [[ $PS1 == *[^%]% || $PS1 == % ]] && PS1=$PS1%
     PS1=${mark1}${PS1}${markB}
     # 여러 줄 프롬프트: 줄바꿈 뒤 줄은 이어진 프롬프트(k=s). 테마가 PS1을 바꿨으면 건드리지 않는다
+    # `promptsubst`가 켜져 있으면 `$(...)`·백틱·`${...}` 안의 줄바꿈 뒤에는 넣지 않는다(#991, kitty cd2b83ab): 넣은 표지가 그 명령의 일부가 된다.
+    # 판정은 줄바꿈 뒤의 글에 짝 없는 닫는 괄호·중괄호나 홀수 개의 백틱이 있는가이고, 애매하면 넣지 않는다
     if (( ! ps1_changed )) && [[ $PS1 == *$'\n'* ]]; then
-      PS1=${PS1//$'\n'/$'\n'${mark2}}
+      if [[ -o promptsubst ]]; then
+        builtin local rest=$PS1 out= s b
+        while [[ $rest == *$'\n'* ]]; do
+          out+=${rest%%$'\n'*}$'\n'
+          rest=${rest#*$'\n'}
+          s=${rest//\\?/}
+          b=${s//[^\`]/}
+          s=${s//[^\(\)\{\}]/}
+          while [[ $s == *'()'* || $s == *'{}'* ]]; do s=${s//'()'/}; s=${s//'{}'/}; done
+          (( ${#b} % 2 == 0 )) && [[ $s != *[\)\}]* ]] && out+=$mark2
+        done
+        PS1=$out$rest
+      else
+        PS1=${PS1//$'\n'/$'\n'${mark2}}
+      fi
     fi
     [[ $PS2 == *[^%]% || $PS2 == % ]] && PS2=$PS2%
     PS2=${mark2}${PS2}${markB}

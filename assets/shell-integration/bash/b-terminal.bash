@@ -13,6 +13,16 @@ _bt_f_path=
 [[ ",${BT_SHELL_FEATURES}," == *",title,"* ]] && _bt_f_title=1
 [[ ",${BT_SHELL_FEATURES}," == *",path,"* ]] && _bt_f_path=1
 
+# `$1`(줄바꿈 뒤의 프롬프트 글)에 짝 없는 닫는 괄호·중괄호나 홀수 개의 백틱이 없으면 성공: 그 줄바꿈은 `$(...)`·백틱·`${...}` 밖이다.
+# kitty `_ksi_last_newline_is_top_level`과 같은 판정이고, 애매하면(`case` 문의 `)` 등) 실패 쪽이다(표지를 넣지 않는다)
+_bt_top_level() {
+  local s="${1//\\?/}" b
+  b="${s//[^\`]/}"
+  (( ${#b} % 2 == 0 )) || return 1
+  s="${s//[^(){\}]/}"
+  while [[ "$s" == *"()"* || "$s" == *"{}"* ]]; do s="${s//"()"/}"; s="${s//"{}"/}"; done
+  [[ "$s" != *[\)\}]* ]]
+}
 _bt_status() { _bt_ret=$?; }
 _bt_precmd() {
   if [ -n "$_bt_running" ]; then
@@ -27,10 +37,17 @@ _bt_precmd() {
     _BT_SAVE_PS2="$PS2"
     PS1='\[\e]133;P;k=i\a\]'$PS1'\[\e]133;B\a\]'
     PS2='\[\e]133;P;k=s\a\]'$PS2'\[\e]133;B\a\]'
-    # bash는 여러 줄 프롬프트의 앞 줄을 다시 그리지 않으므로 `\n` 뒤마다 이어진 프롬프트(k=s)로 표시한다.
-    # 글자 그대로의 `\n`만 바꾼다(`$(...)` 안의 줄바꿈에 표지를 넣으면 셸 문법이 깨진다)
+    # bash는 여러 줄 프롬프트의 앞 줄을 다시 그리지 않으므로 `\n` 뒤를 이어진 프롬프트(k=s)로 표시한다.
+    # 글자 그대로의 `\n`(프롬프트 이스케이프)만 보고, `$(...)`·백틱·`${...}` 안의 것은 건드리지 않는다(#991, kitty cd2b83ab):
+    # bash는 `\n`을 먼저 줄바꿈으로 풀고 치환을 하므로, 안에 넣은 표지는 그 명령의 일부가 된다
     if [[ "$PS1" == *"\n"* ]]; then
-      PS1="${PS1//\\n/\\n$'\\[\\e]133;P;k=s\\a\\]'}"
+      local rest="$PS1" out=
+      while [[ "$rest" == *"\n"* ]]; do
+        out+="${rest%%\\n*}"'\n'
+        rest="${rest#*\\n}"
+        _bt_top_level "$rest" && out+='\[\e]133;P;k=s\a\]'
+      done
+      PS1="$out$rest"
     fi
   fi
   if [ -n "${BLE_VERSION-}" ]; then
