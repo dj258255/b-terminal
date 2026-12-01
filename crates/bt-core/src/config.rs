@@ -1811,7 +1811,7 @@ impl std::fmt::Display for MacosIcon {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Official => "official",
-            Self::Builtin => "(내장 그림 이름)",
+            Self::Builtin(b) => b.name(),
             Self::Custom => "custom",
             Self::CustomStyle => "custom-style",
         })
@@ -1844,24 +1844,61 @@ pub fn apply_key_remap(remaps: &[KeyRemap], pressed: SidedMods) -> SidedMods {
 pub enum MacosIcon {
     /// `official`: 앱에 들어 있는 그림(기본)
     Official,
-    /// Ghostty의 다른 내장 그림 이름(`blueprint`, `chalkboard` 등): 받기만 한다
-    Builtin,
+    /// 내장 그림 이름(`blueprint`, `chalkboard` 등): 우리 아이콘의 색 변형(#1002)
+    Builtin(BuiltinIcon),
     /// `custom`: `macos-custom-icon`의 파일
     Custom,
     /// `custom-style`: 받기만 한다
     CustomStyle,
 }
 
+/// `macos-icon`의 내장 그림 이름. 이름은 Ghostty와 같고 그림은 우리 아이콘의 색 변형이다
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuiltinIcon {
+    Blueprint,
+    Chalkboard,
+    Microchip,
+    Glass,
+    Holographic,
+    Paper,
+    Retro,
+    Xray,
+}
+
+impl BuiltinIcon {
+    pub const ALL: [Self; 8] = [
+        Self::Blueprint,
+        Self::Chalkboard,
+        Self::Microchip,
+        Self::Glass,
+        Self::Holographic,
+        Self::Paper,
+        Self::Retro,
+        Self::Xray,
+    ];
+
+    /// 설정에 쓰는 이름
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Blueprint => "blueprint",
+            Self::Chalkboard => "chalkboard",
+            Self::Microchip => "microchip",
+            Self::Glass => "glass",
+            Self::Holographic => "holographic",
+            Self::Paper => "paper",
+            Self::Retro => "retro",
+            Self::Xray => "xray",
+        }
+    }
+}
+
 impl MacosIcon {
     fn parse(v: &str) -> Option<Self> {
         Some(match v {
             "official" => Self::Official,
-            "blueprint" | "chalkboard" | "microchip" | "glass" | "holographic" | "paper" | "retro" | "xray" => {
-                Self::Builtin
-            }
             "custom" => Self::Custom,
             "custom-style" => Self::CustomStyle,
-            _ => return None,
+            name => Self::Builtin(BuiltinIcon::ALL.into_iter().find(|b| b.name() == name)?),
         })
     }
 }
@@ -7018,10 +7055,13 @@ mod tests {
         assert!(c.warnings.is_empty(), "{:?}", c.warnings);
         assert_eq!(c.macos_icon, MacosIcon::Custom);
         assert_eq!(c.macos_custom_icon, Some(PathBuf::from("/tmp/i.icns")));
-        assert_eq!(
-            Config::from_text("macos-icon = blueprint\n", true).macos_icon,
-            MacosIcon::Builtin
-        );
+        // 내장 이름 여덟은 저마다 기억하고, 설정을 다시 내보낼 때 그 이름이 나온다(#1002)
+        for b in BuiltinIcon::ALL {
+            let c = Config::from_text(&format!("macos-icon = {}\n", b.name()), true);
+            assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+            assert_eq!(c.macos_icon, MacosIcon::Builtin(b));
+            assert_eq!(c.macos_icon.to_string(), b.name());
+        }
         assert_eq!(
             Config::from_text("macos-icon = custom-style\n", true).macos_icon,
             MacosIcon::CustomStyle
