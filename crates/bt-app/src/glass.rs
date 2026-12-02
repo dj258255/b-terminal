@@ -223,6 +223,9 @@ pub struct Slot {
     refused: Option<Glass>,
     /// 테두리 없는 창에 옮겨 넣은 유리 뷰(#1001)
     held: Held,
+    /// 마지막으로 맞췄을 때 창이 꾸밈(제목 막대·테두리) 상태였는가. 꾸밈이 바뀌면 AppKit이 틀 뷰를 바꿔
+    /// 달아 둔 유리가 사라지므로, 다르면 다시 단다(#1018)
+    decorated: Option<bool>,
 }
 
 impl Slot {
@@ -234,11 +237,17 @@ impl Slot {
     /// 창의 유리를 `want`에 맞춘다. 달린 것과 같거나 이미 달지 못한 요청이면 아무것도 하지 않는다
     pub fn sync(&mut self, window: &winit::window::Window, want: Option<Glass>) {
         let mut held = self.held.take();
-        self.settle(want, |g| apply(window, g, &mut held));
+        self.settle(want, window.is_decorated(), |g| apply(window, g, &mut held));
         self.held = held;
     }
 
-    fn settle(&mut self, want: Option<Glass>, apply: impl FnOnce(Option<Glass>) -> bool) {
+    fn settle(&mut self, want: Option<Glass>, decorated: bool, apply: impl FnOnce(Option<Glass>) -> bool) {
+        // 꾸밈이 바뀌었으면 달린 유리와 거절을 잊는다: 틀 뷰가 바뀌어 유리가 없어졌고, 거절한 창이 이제는 달 수 있다
+        if self.decorated.is_some_and(|d| d != decorated) {
+            self.applied = None;
+            self.refused = None;
+        }
+        self.decorated = Some(decorated);
         if want == self.applied || (want.is_some() && want == self.refused) {
             return;
         }
@@ -295,6 +304,41 @@ mod tests {
     }
 
     #[test]
+    fn slot_reapplies_when_the_window_decorations_change() {
+        // 제목 막대를 켜고 끄면 틀 뷰가 바뀌어 유리가 사라진다: 같은 요청이라도 다시 단다(#1018)
+        let g = wanted(Some(GlassStyle::Regular), BG, 0.5);
+        let mut calls = 0;
+        let mut s = Slot::default();
+        s.settle(g, true, |_| {
+            calls += 1;
+            true
+        });
+        s.settle(g, true, |_| {
+            calls += 1;
+            true
+        });
+        assert_eq!(calls, 1, "꾸밈이 그대로면 다시 달지 않는다");
+        s.settle(g, false, |_| {
+            calls += 1;
+            true
+        });
+        assert_eq!((calls, s.on()), (2, true), "꾸밈을 없애면 다시 단다");
+        s.settle(g, true, |_| {
+            calls += 1;
+            true
+        });
+        assert_eq!(calls, 3, "꾸밈을 되살려도 다시 단다");
+        // 테두리 없는 창에서 달지 못한 요청도 꾸밈이 바뀌면 다시 해 본다
+        let mut s = Slot::default();
+        s.settle(g, false, |_| false);
+        s.settle(g, true, |_| {
+            calls += 1;
+            true
+        });
+        assert_eq!((calls, s.on()), (4, true), "거절을 잊고 다시 해 본다");
+    }
+
+    #[test]
     fn slot_applies_once_and_remembers_a_refusal() {
         let g = wanted(Some(GlassStyle::Regular), BG, 0.5);
         let mut calls = 0;
@@ -302,7 +346,7 @@ mod tests {
         assert!(!s.on());
         // 달 수 없는 창(테두리 없는 창): 한 번만 해 보고, 유리가 달린 것으로 치지 않는다
         for _ in 0..3 {
-            s.settle(g, |_| {
+            s.settle(g, true, |_| {
                 calls += 1;
                 false
             });
@@ -311,20 +355,20 @@ mod tests {
         // 요청이 바뀌면 다시 해 본다
         let g2 = wanted(Some(GlassStyle::Clear), BG, 0.5);
         for _ in 0..3 {
-            s.settle(g2, |_| {
+            s.settle(g2, true, |_| {
                 calls += 1;
                 true
             });
         }
         assert_eq!((calls, s.on()), (2, true));
         // 끄면 뗀다
-        s.settle(None, |w| {
+        s.settle(None, true, |w| {
             calls += 1;
             w.is_none()
         });
         assert_eq!((calls, s.on()), (3, false));
         // 꺼진 채로는 부르지 않는다
-        s.settle(None, |_| {
+        s.settle(None, true, |_| {
             calls += 1;
             true
         });
