@@ -231,4 +231,5 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 - 고친 곳: `src/platform_impl/macos/window_delegate.rs`의 새 함수 `restored_style_mask`(같은 파일 끝)와 `WindowDelegate::set_restored_style_mask`. `restore_state_from_fullscreen`과 `set_simple_fullscreen(false)`가 저장한 mask를 되돌릴 때 이것을 씁니다. 시험하려고 `src/platform_impl/macos/mod.rs`의 `restored_style_mask_bits`와 `src/platform/macos.rs`의 `pub fn restored_style_mask(usize, bool, bool) -> usize`로 내놓았습니다. `b-terminal(#1038)`로 찾을 수 있습니다.
 - 이유: 원본 `set_decorations`는 전체 화면 중이면 값만 바꾸고 "나올 때 적용한다"고 적었지만, 나올 때는 저장한 mask를 그대로 되돌렸습니다. 꾸밈 값과 창이 어긋나 b-terminal의 위쪽 비움이 틀렸습니다. 시험은 `crates/bt-app/tests/decorations_mask.rs`.
 - 되돌릴 조건: upstream이 나올 때 꾸밈 값을 적용하면 지웁니다.
+- 고친 곳 둘째(#1043): `set_simple_fullscreen(false)`가 들어갈 때 저장한 콘텐츠 사각형(`standard_frame`)을 되돌릴 mask(`restored_style_mask`)의 바깥 크기로 바꿔(`frameRectForContentRect:styleMask:`) `setFrame`합니다. 이유: 그 사각형을 바로 `setFrame`해, 전체 화면 중에 꾸밈을 바꾸면 제목 막대만큼 콘텐츠가 줄어 남았습니다(20행 → 18행). 창 없이 시험할 수 없어 실제 창에서 쟀습니다.
 

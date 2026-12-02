@@ -1291,3 +1291,11 @@
 - 고침: 나올 때 저장한 mask의 제목 막대 유무와 꾸밈 값이 다르면 `decorations_style_mask`로 바꾸고, 감춘 단추도 다시 감춘다(`restored_style_mask`, 시험 `crates/bt-app/tests/decorations_mask.rs`)
 - 배운 것: 창 크기로 가릴 수 없는 상태(투명 제목 막대 창은 장식을 꺼도 크기가 같다)는 손쉬운 사용의 창 단추 수로 화면을 찍지 않고 읽을 수 있다
 
+## 149. non-native 전체 화면 중에 제목 막대를 바꾸고 나오면 두 행이 줄어 남는다
+
+- 언제: 2026-12-02, #1043. #1038에서 "전체 화면 중에 꺼진 제목 막대를 켜는 경우는 실제 창으로 재지 않음"으로 남긴 것을 재 봤다
+- 증상: `window-decoration = none`, `macos-non-native-fullscreen = true`에서 `toggle_fullscreen` → `toggle_window_decorations` → `toggle_fullscreen` 뒤 `stty size`가 20행에서 18행이 되고, 같은 순서로 다시 끄고 나와도 18행이다. native 전체 화면은 20행 그대로다
+- 까닭: winit은 들어갈 때 `standard_frame`에 콘텐츠 사각형을 저장하고("Exclude title bar"), 나올 때 그것을 전체 화면 중 mask(제목 막대 없음) 아래에서 `setFrame`한 뒤 저장한 mask를 붙인다. 제목 막대는 AppKit이 콘텐츠를 지키며 붙이므로 꾸밈을 바꾸지 않으면 맞다(main에서 native 제목 막대 창 20행 그대로, 한 번 잼). 그런데 non-native 전체 화면 중에는 `set_decorations`가 곧바로 mask를 바꿔, `setFrame` 때 이미 제목 막대가 붙어 있어 콘텐츠가 그만큼 줄었다
+- 고침: 되돌릴 mask(`restored_style_mask`)를 먼저 붙이고, 저장한 콘텐츠 사각형을 그 mask의 바깥 크기로 바꿔(`frameRectForContentRect:styleMask:`) `setFrame`한다
+- 헛디딘 것: 처음에는 저장한 값을 바깥 크기로 보고 콘텐츠를 한 번 더 빼 둘째 단계에서 18행이 됐고, 다음에는 frame을 먼저 두어 native 창이 오가기만 해도 21행이 됐다. 둘 다 실제 창에서 잡았다
+- 배운 것: 창 크기를 되돌리는 코드는 "무엇을 저장했나(바깥인가 콘텐츠인가)"와 "되돌릴 때 어떤 mask가 붙어 있나"를 함께 봐야 한다. AppKit은 mask가 바뀔 때 콘텐츠 크기를 지킨다
