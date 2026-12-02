@@ -565,10 +565,13 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         };
 
         let last_col = self.columns - 1;
-        let column = loop {
+        // b-terminal(#1047): 자리가 줄 끝 바로 다음 칸(offset == 열 수)이면 줄바꿈 대기로 되돌린다. 위의 live 커서
+        // (`column == columns`면 대기)와 같은 규칙이다. 넓힐 때 대기를 풀고 한 칸 오른쪽으로 간 저장 커서가 도로 줄일 때
+        // 마지막 칸으로 눌리기만 해 되돌린 뒤 첫 글자가 그 칸을 덮어썼다(kitty a140a5f6과 같은 경우)
+        let (column, pending) = loop {
             let len = self.row_content_len(line);
             if offset < len || line == bottom || !self.row_wrapped(line) {
-                break min(offset, last_col);
+                break (min(offset, last_col), offset == self.columns);
             }
             offset -= len;
             line += 1;
@@ -579,6 +582,8 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             self.saved_cursor.input_needs_wrap = false;
         } else {
             self.saved_cursor.point = Point::new(Line(line), Column(column));
+            // 이미 대기인 것은 그대로 둔다(줄이며 다시 흘린 끝이 마지막 칸이면 대기가 맞다)
+            self.saved_cursor.input_needs_wrap |= pending;
         }
     }
 }
