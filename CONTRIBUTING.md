@@ -5,7 +5,7 @@ b-terminal은 Ghostty 같은 터미널 에뮬레이터입니다. 키 입력이 P
 ## 개발 환경
 
 - Rust 1.87 이상(stable, 작업 공간 `Cargo.toml`의 `rust-version`). 저장소는 1.96에서 개발했습니다.
-- macOS 14 이상이 1순위 대상입니다. CI는 Linux(ubuntu 24.04)에서 fmt·clippy·전체 테스트를, macOS 14·15에서 전체 테스트를, bash 3.2~5.3(공식 Docker 이미지)에서 셸 통합 테스트를 돌립니다. 셸 통합 테스트가 쓸 bash는 `BT_TEST_BASH`(절대 경로)로 고릅니다.
+- macOS 14 이상이 1순위 대상입니다. CI는 Linux(ubuntu 24.04)에서 fmt·clippy·전체 테스트를, macOS 15에서 전체 테스트를(GitHub가 macOS 14 실행기를 더는 주지 않음), bash 3.2~5.3(공식 Docker 이미지)에서 셸 통합 테스트를 돌립니다. 셸 통합 테스트가 쓸 bash는 `BT_TEST_BASH`(절대 경로)로 고릅니다.
 - Node.js 22(PR 본문 검사 스크립트만 씁니다).
 
 ```bash

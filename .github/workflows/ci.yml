@@ -32,12 +32,13 @@ jobs:
       - run: cargo test --workspace --locked
 
   macos:
-    # 로컬은 macOS 26 한 대뿐이다. 1순위 대상(macOS 14 이상)의 옛 판에서 시험을 돌린다(#1027). 저장소가 공개라 분 수를 세지 않는다
+    # 로컬은 macOS 26 한 대뿐이다. 옛 판에서 시험을 돌린다(#1027). 저장소가 공개라 분 수를 세지 않는다.
+    # macOS 14 실행기는 2026-12에 더는 없다(`macos-14-arm64-us-default` is not supported, #1029). GitHub가 주는 가장 옛 판이 15다
     name: 테스트 (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
