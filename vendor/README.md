@@ -212,6 +212,11 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 
 - 더한 곳: `src/selection.rs`의 `Selection::rotate_partial`(제자리 줄은 그대로, 움직이는 줄은 글을 따라감, 걸치거나 버려지는 줄은 지움)과 그 `use` 한 줄(`max`). 고친 곳: `src/term/mod.rs`의 `scroll_down_relative`·`scroll_up_relative_with`가 `rotate` 대신 이것을 부르고, `scroll_rect`(좌우 여백 밀기)는 고르기를 모두 지우던 것을 움직이는 줄에 닿은 것만 지웁니다. `Term::resize`는 옛 `rotate`를 그대로 씁니다. `b-terminal(#956)`로 찾을 수 있습니다. 이유: 옛 `rotate`는 영역 안쪽 끝만 옮겨 강조와 복사가 다른 글이 되고, 위 여백이 0이면 스크롤백을 움직이지 않는 스크롤에서도 밀었습니다. kitty 668c77f와 같은 규칙입니다. 되돌릴 조건: alacritty_terminal이 같은 규칙을 내면 지웁니다.
 
+## alacritty_terminal: 저장 커서의 줄바꿈 대기를 폭을 넓혔다 줄여도 지킴(#1047)
+
+- 고친 곳: `vendor/alacritty_terminal/src/grid/resize.rs`의 `restore_saved_cursor_spot`. 다시 흘린 격자에서 찾은 자리가 줄 끝 바로 다음 칸(`offset == 열 수`)이면 저장 커서를 줄바꿈 대기로 둡니다(이미 대기면 그대로). `b-terminal(#1047)`로 찾을 수 있습니다. 이유: 넓힐 때 저장 커서의 대기를 풀고 한 칸 오른쪽으로 보내는데(#537, Ghostty와 같음) 도로 줄일 때 마지막 칸으로 누르기만 해, 되돌린 뒤 첫 글자가 줄의 마지막 글자를 덮어썼습니다. live 커서는 같은 경우를 대기로 되돌립니다. 시험은 `crates/bt-term/tests/saved_pending_wrap1047.rs`(kitty a140a5f6의 입력, 코드는 옮기지 않음).
+- 되돌릴 조건: alacritty_terminal이 저장 커서도 크기 조정에서 다시 흘리면 지웁니다.
+
 ## winit: 제목 막대를 껐다 켤 때 콘텐츠 늘림 지키기(#1031)
 
 - 고친 곳: `src/platform_impl/macos/window_delegate.rs`의 `set_decorations`가 mask 계산을 새 함수 `decorations_style_mask`(같은 파일 끝)에 맡기고, 그 함수는 지금 mask의 `NSWindowStyleMask::FullSizeContentView`를 그대로 남깁니다. 시험하려고 `src/platform_impl/macos/mod.rs`의 `decorations_style_mask_bits`와 `src/platform/macos.rs`의 `pub fn decorations_style_mask(usize, bool, bool) -> usize`로 내놓았습니다. `b-terminal(#1031)`로 찾을 수 있습니다.
