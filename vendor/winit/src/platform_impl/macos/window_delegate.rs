@@ -97,6 +97,9 @@ pub(crate) struct State {
     resize_increments: Cell<NSSize>,
     /// Whether the window is showing decorations.
     decorations: Cell<bool>,
+    /// b-terminal(#1031): the window was made with its titlebar buttons hidden. AppKit makes new buttons when
+    /// `Titled` comes back, so `set_decorations(true)` hides them again.
+    titlebar_buttons_hidden: Cell<bool>,
     resizable: Cell<bool>,
     maximized: Cell<bool>,
 
@@ -601,17 +604,7 @@ fn new_window(
             window.setTitleVisibility(NSWindowTitleVisibility::NSWindowTitleHidden);
         }
         if attrs.platform_specific.titlebar_buttons_hidden {
-            for titlebar_button in &[
-                #[allow(deprecated)]
-                NSWindowFullScreenButton,
-                NSWindowButton::NSWindowMiniaturizeButton,
-                NSWindowButton::NSWindowCloseButton,
-                NSWindowButton::NSWindowZoomButton,
-            ] {
-                if let Some(button) = window.standardWindowButton(*titlebar_button) {
-                    button.setHidden(true);
-                }
-            }
+            hide_titlebar_buttons(&window);
         }
         if attrs.platform_specific.movable_by_window_background {
             window.setMovableByWindowBackground(true);
@@ -724,6 +717,7 @@ impl WindowDelegate {
             previous_scale_factor: Cell::new(scale_factor),
             resize_increments: Cell::new(resize_increments),
             decorations: Cell::new(attrs.decorations),
+            titlebar_buttons_hidden: Cell::new(attrs.platform_specific.titlebar_buttons_hidden),
             resizable: Cell::new(attrs.resizable),
             maximized: Cell::new(attrs.maximized),
             save_presentation_opts: Cell::new(None),
@@ -1505,21 +1499,12 @@ impl WindowDelegate {
             return;
         }
 
-        let new_mask = {
-            let mut new_mask = if decorations {
-                NSWindowStyleMask::Closable
-                    | NSWindowStyleMask::Miniaturizable
-                    | NSWindowStyleMask::Resizable
-                    | NSWindowStyleMask::Titled
-            } else {
-                NSWindowStyleMask::Borderless | NSWindowStyleMask::Resizable
-            };
-            if !resizable {
-                new_mask &= !NSWindowStyleMask::Resizable;
-            }
-            new_mask
-        };
+        let new_mask = decorations_style_mask(self.window().styleMask(), decorations, resizable);
         self.set_style_mask(new_mask);
+        // b-terminal(#1031): 제목 막대를 다시 붙이면 AppKit이 단추를 새로 만들므로, 감춘 채 만든 창은 다시 감춘다
+        if decorations && self.ivars().titlebar_buttons_hidden.get() {
+            hide_titlebar_buttons(self.window());
+        }
     }
 
     #[inline]
@@ -1972,4 +1957,41 @@ impl WindowDelegate {
             .map(|p| unsafe { NSURL::fileURLWithPath_isDirectory(&NSString::from_str(p), true) });
         unsafe { self.window().setRepresentedURL(url.as_deref()) }
     }
+}
+
+/// 제목 막대의 신호등 단추(전체 화면 단추 포함)를 감춘다. 창을 만들 때와 `set_decorations(true)` 뒤에 쓴다(b-terminal #1031)
+fn hide_titlebar_buttons(window: &WinitWindow) {
+    for titlebar_button in &[
+        #[allow(deprecated)]
+        NSWindowFullScreenButton,
+        NSWindowButton::NSWindowMiniaturizeButton,
+        NSWindowButton::NSWindowCloseButton,
+        NSWindowButton::NSWindowZoomButton,
+    ] {
+        if let Some(button) = window.standardWindowButton(*titlebar_button) {
+            button.setHidden(true);
+        }
+    }
+}
+
+/// b-terminal(#1031): 꾸밈을 켜고 끌 때 쓸 style mask. 창 없이 시험하려고 `platform::macos`로 내놓는다.
+/// 지금 mask의 `FullSizeContentView`는 그대로 둔다. 원본은 mask를 새로 만들어 이 비트를 버렸고, 콘텐츠를 투명한
+/// 제목 막대 밑까지 늘린 창이 다시 켠 뒤 콘텐츠가 제목 막대 아래로 밀렸다(창이 커지고 앱이 비운 띠가 남음)
+pub(crate) fn decorations_style_mask(
+    current: NSWindowStyleMask,
+    decorations: bool,
+    resizable: bool,
+) -> NSWindowStyleMask {
+    let mut new_mask = if decorations {
+        NSWindowStyleMask::Closable
+            | NSWindowStyleMask::Miniaturizable
+            | NSWindowStyleMask::Resizable
+            | NSWindowStyleMask::Titled
+    } else {
+        NSWindowStyleMask::Borderless | NSWindowStyleMask::Resizable
+    };
+    if !resizable {
+        new_mask &= !NSWindowStyleMask::Resizable;
+    }
+    new_mask | (current & NSWindowStyleMask::FullSizeContentView)
 }

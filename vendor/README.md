@@ -212,3 +212,10 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 
 - 더한 곳: `src/selection.rs`의 `Selection::rotate_partial`(제자리 줄은 그대로, 움직이는 줄은 글을 따라감, 걸치거나 버려지는 줄은 지움)과 그 `use` 한 줄(`max`). 고친 곳: `src/term/mod.rs`의 `scroll_down_relative`·`scroll_up_relative_with`가 `rotate` 대신 이것을 부르고, `scroll_rect`(좌우 여백 밀기)는 고르기를 모두 지우던 것을 움직이는 줄에 닿은 것만 지웁니다. `Term::resize`는 옛 `rotate`를 그대로 씁니다. `b-terminal(#956)`로 찾을 수 있습니다. 이유: 옛 `rotate`는 영역 안쪽 끝만 옮겨 강조와 복사가 다른 글이 되고, 위 여백이 0이면 스크롤백을 움직이지 않는 스크롤에서도 밀었습니다. kitty 668c77f와 같은 규칙입니다. 되돌릴 조건: alacritty_terminal이 같은 규칙을 내면 지웁니다.
 
+## winit: 제목 막대를 껐다 켤 때 콘텐츠 늘림 지키기(#1031)
+
+- 고친 곳: `src/platform_impl/macos/window_delegate.rs`의 `set_decorations`가 mask 계산을 새 함수 `decorations_style_mask`(같은 파일 끝)에 맡기고, 그 함수는 지금 mask의 `NSWindowStyleMask::FullSizeContentView`를 그대로 남깁니다. 시험하려고 `src/platform_impl/macos/mod.rs`의 `decorations_style_mask_bits`와 `src/platform/macos.rs`의 `pub fn decorations_style_mask(usize, bool, bool) -> usize`로 내놓았습니다. `b-terminal(#1031)`로 찾을 수 있습니다.
+- 고친 곳 둘째: 창 상태 `State`에 `titlebar_buttons_hidden`을 더하고(창을 만들 때의 `titlebar_buttons_hidden`), 꾸밈을 다시 켠 뒤 그 값이 참이면 신호등 단추를 다시 감춥니다. 단추 감추기는 새 함수 `hide_titlebar_buttons`로 묶어 창 만들 때와 같이 씁니다.
+- 이유: 원본은 꾸밈을 켤 때 mask를 `Titled|Closable|Miniaturizable|Resizable`로 새로 만들어, `with_fullsize_content_view(true)`로 만든 창(b-terminal의 `transparent`·`tabs`·`hidden` 제목 막대)이 다시 켠 뒤 콘텐츠가 제목 막대 아래로 밀렸습니다. 창이 32pt 커지고 앱이 비운 28pt가 빈 띠로 남았습니다. AppKit은 `Titled`를 다시 붙일 때 단추를 새로 만들어, `hidden` 제목 막대의 감춘 단추가 다시 나타나 글자를 덮었습니다. mask 시험은 `crates/bt-app/tests/decorations_mask.rs`, 단추는 실제 창에서 쟀습니다(창 없이 잴 수 없음).
+- 되돌릴 조건: upstream이 꾸밈을 바꿀 때 `FullSizeContentView`를 지키면 지웁니다.
+

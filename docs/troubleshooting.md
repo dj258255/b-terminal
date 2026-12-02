@@ -1257,3 +1257,12 @@
 - 고침: 시험이 쓸 bash를 `BT_TEST_BASH`(절대 경로)로 고른다. 고른 bash가 정말 도는지 보는 시험(`script_tests_run_the_bash_that_was_asked_for`)을 더했다. 잘못 적은 문서 줄에는 "바로잡음"을 붙였다
 - 배운 것: "다른 판으로도 돌렸다"고 적기 전에 시험 안에서 판을 찍어 본다. 결과가 같으면 두 판 모두 맞아서인지, 같은 판이 두 번 돌아서인지 구별되지 않는다
 
+## 145. 제목 막대를 껐다 켜면 창이 32pt 커지고 위에 빈 띠가 남는다
+
+- 언제: 2026-12-02, #1031. #1018을 재며 "제목 막대를 껐다 켜면 창 높이가 788px에서 852px로 바뀐다"를 까닭을 보지 않은 채 남겼던 것을 재 봤다
+- 증상: 기본 제목 막대 모양(`transparent`)에서 `toggle_window_decorations`를 두 번 하면 창 높이가 394pt에서 426pt가 되는데, 셸의 `stty size`는 처음과 같은 `20 80`이다. 다시 껐다 켜면 394와 426을 오간다. `native` 모양은 처음과 같아진다
+- 까닭: `transparent`·`tabs`·`hidden` 모양은 창을 만들 때 style mask에 `FullSizeContentView`를 넣어 콘텐츠를 제목 막대 밑까지 늘리고, 앱은 위쪽을 28pt 비운다. winit의 `set_decorations`는 mask를 `Titled|Closable|Miniaturizable|Resizable`로 새로 만들어 이 비트를 버린다. 다시 켜면 AppKit이 콘텐츠 크기를 지키며 제목 막대(32pt)를 위에 붙이고, 앱은 꾸밈이 켜졌다고 보고 28pt를 또 비운다
+- 같은 길의 둘째 결함: `hidden` 모양(신호등 단추를 감춤)은 껐다 켜면 단추가 다시 나타나 프롬프트를 덮는다. AppKit은 `Titled`를 다시 붙일 때 단추를 새로 만들고, winit은 창을 만들 때 한 번만 감춘다
+- 고침: vendor/winit의 `set_decorations`가 지금 mask의 `FullSizeContentView`를 그대로 두고, 단추를 감춘 채 만든 창은 꾸밈을 다시 켠 뒤 단추를 다시 감춘다. 계산은 순수 함수로 떼어 `winit::platform::macos::decorations_style_mask`로 내놓고 `crates/bt-app/tests/decorations_mask.rs`가 시험한다(vendor는 작업 공간 밖이라 그 안의 시험이 돌지 않는다)
+- 배운 것: 창 크기만 보면 "크기가 바뀐다"까지만 알 수 있다. 셸의 행 수를 같이 재면 "창은 커졌는데 쓸 칸은 그대로", 곧 빈 띠가 생겼다는 것을 화면을 찍지 않고도 숫자로 알 수 있다
+
