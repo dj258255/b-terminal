@@ -68,6 +68,26 @@ window-padding-x = 12
 
 지원하는 키와 읽는 순서는 [docs/configuration.md](docs/configuration.md)에 있습니다. `b-terminal --show-config`가 지금 적용된 값을 보입니다.
 
+### 프롬프트 꾸미기
+
+프롬프트 모양은 셸이 정합니다. b-terminal은 프롬프트 테마를 넣지 않고(Ghostty·kitty도 같습니다), 셸이 보내는 아이콘과 색을 그대로 그립니다. 아이콘에 필요한 Nerd Font 기호가 앱에 들어 있어서 글꼴을 따로 깔지 않아도 됩니다.
+
+zsh에서 [Powerlevel10k](https://github.com/romkatv/powerlevel10k)를 쓰는 예입니다.
+
+```sh
+brew install powerlevel10k
+echo 'source "$(brew --prefix)/share/powerlevel10k/powerlevel10k.zsh-theme"' >> ~/.zshrc
+exec zsh   # 처음 띄우면 질문에 답해 모양을 고릅니다(나중에 다시: p10k configure)
+```
+
+<img src="docs/images/prompt-p10k.png" width="760" alt="b-terminal에서 띄운 Powerlevel10k 프롬프트. 왼쪽에 사과·폴더·git 아이콘과 ~/my-project, main 브랜치, 오른쪽 끝에 시각과 시계 아이콘이 있고 한글과 16색 팔레트가 보인다">
+
+테마를 바꾸면 바탕색과 기본 16색이 바뀝니다. 아래는 같은 화면을 기본·Catppuccin Mocha·TokyoNight·Dracula로 띄운 것입니다. 프롬프트가 256색 번호를 직접 쓰면(Powerlevel10k의 기본 고르기) 테마를 바꿔도 프롬프트 색은 그대로입니다. 프롬프트도 테마를 따라가게 하려면 `p10k configure`에서 "8 colors"를 고릅니다.
+
+<img src="docs/images/prompt-themes.png" width="760" alt="같은 Powerlevel10k 화면을 네 테마로 띄워 2×2로 모은 그림. 바탕과 팔레트는 테마마다 다르고 프롬프트 색은 같다">
+
+bash·zsh·fish에서 함께 쓰는 [Starship](https://starship.rs)도 같은 방법(설치 뒤 셸 설정에 한 줄)으로 씁니다.
+
 ## 원격 조종(btctl)
 
 kitty·WezTerm의 원격 조종처럼, 스크립트가 터미널의 탭을 열고 글을 넣고 화면을 읽을 수 있습니다. 탭 안의 셸에는 `BT_SOCKET`(제어 소켓)과 `BT_TAB_ID`(그 탭 번호)가 들어 있습니다. 화면을 나누면 칸마다 번호가 따로 있습니다.
