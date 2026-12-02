@@ -1043,9 +1043,11 @@ fn dec_dsr_is_answered_in_a_readonly_pane() {
         "stty raw -echo; read go; printf '\\033[?15n'; dd bs=6 count=1 2>/dev/null | od -An -c; sleep 5",
         GridSize::new(60, 10),
     );
-    // 읽기 전용이면 write가 막히므로 go는 먼저 보내고 잠근다
-    s.write("go\r".as_bytes());
-    std::thread::sleep(Duration::from_millis(100));
+    // 읽기 전용이면 write가 막히므로 go는 먼저 보내고 잠근다. 셸이 `stty raw`를 먼저 돌린 경우를 일부러 만든다
+    // (CI가 바쁠 때 그렇게 됐다, #1035). raw 모드는 `\r`을 `\n`으로 바꾸지 않아 `read`가 끝나지 않으므로 `\n`을 보낸다
+    std::thread::sleep(Duration::from_millis(500));
+    s.write("go\n".as_bytes());
+    std::thread::sleep(Duration::from_millis(300));
     s.set_readonly(true);
     wait_until(&s, |t| t.contains("033") && t.contains("?   1   3   n"));
     assert!(s.readonly());

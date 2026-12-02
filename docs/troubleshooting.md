@@ -1266,3 +1266,11 @@
 - 고침: vendor/winit의 `set_decorations`가 지금 mask의 `FullSizeContentView`를 그대로 두고, 단추를 감춘 채 만든 창은 꾸밈을 다시 켠 뒤 단추를 다시 감춘다. 계산은 순수 함수로 떼어 `winit::platform::macos::decorations_style_mask`로 내놓고 `crates/bt-app/tests/decorations_mask.rs`가 시험한다(vendor는 작업 공간 밖이라 그 안의 시험이 돌지 않는다)
 - 배운 것: 창 크기만 보면 "크기가 바뀐다"까지만 알 수 있다. 셸의 행 수를 같이 재면 "창은 커졌는데 쓸 칸은 그대로", 곧 빈 띠가 생겼다는 것을 화면을 찍지 않고도 숫자로 알 수 있다
 
+## 146. PTY 시험이 CI에서 가끔 빈 화면으로 멈춘다(`stty raw` 뒤에 온 `\r`)
+
+- 언제: 2026-12-02, #1035. main 6611ceb4의 ubuntu CI에서 `dec_dsr_is_answered_in_a_readonly_pane`이 실패했고 다음 커밋에서는 통과했다
+- 증상: `화면이 기대대로 되지 않았다:` 뒤의 화면이 완전히 비어 있다
+- 까닭: 시험 셸은 `stty raw -echo; read go`이고 시험은 칸을 띄우자마자 `go\r`를 썼다. 보통은 `go\r`가 `stty` 앞에 와서 cooked 모드가 `\r`을 `\n`으로 바꿔 `read`가 끝난다. CI가 바빠 시험 스레드가 늦으면 raw 모드에서 도착해 `\r`이 그대로이고, `read`는 `\n`을 기다리며 멈춘다. 메아리도 꺼져 화면이 빈다. 쓰기 전에 500ms를 쉬게 하면 로컬에서 세 번 모두 같은 빈 화면으로 재현된다
+- 고침: `go\n`을 보낸다(cooked·raw 모두 `read`를 끝냄). 500ms 쉼은 남겨 늦게 온 경우를 늘 시험한다
+- 배운 것: 셸이 tty 모드를 바꾸는 시험에서 그 전에 보낸 입력은 어느 모드에서 읽힐지 정해져 있지 않다. 두 모드 모두에서 같은 뜻인 바이트를 보낸다
+
