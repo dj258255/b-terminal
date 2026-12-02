@@ -1779,15 +1779,33 @@ impl WindowExtMacOS for WindowDelegate {
             self.ivars().is_simple_fullscreen.set(false);
 
             let save_presentation_opts = self.ivars().save_presentation_opts.get();
-            let frame = self.ivars().standard_frame.get().unwrap_or(DEFAULT_STANDARD_FRAME);
+            let mut frame = self.ivars().standard_frame.get().unwrap_or(DEFAULT_STANDARD_FRAME);
+            // b-terminal(#1043): `standard_frame`은 들어갈 때 저장한 콘텐츠 사각형이다(위 "Exclude title bar"). 원본은
+            // 그것을 전체 화면 중 mask(제목 막대 없음) 아래에서 `setFrame`해 콘텐츠로 맞추고, 제목 막대는 mask를 되돌릴
+            // 때 AppKit이 콘텐츠를 지키며 붙였다. 전체 화면 중에 꾸밈을 바꾸면 non-native 전체 화면에서는 그 mask가 곧바로
+            // 붙어 있어 콘텐츠가 제목 막대만큼 줄어 남았다(20행 → 18행). 되돌릴 mask(`restored_style_mask`)의 바깥 크기로
+            // 바꿔 그 mask를 붙인 뒤에 `setFrame`한다
+            let restored = restored_style_mask(
+                new_mask,
+                self.ivars().decorations.get(),
+                self.ivars().resizable.get(),
+            );
+            if let Some(content) = self.ivars().standard_frame.get() {
+                let mtm = MainThreadMarker::from(self);
+                frame = unsafe {
+                    objc2_app_kit::NSWindow::frameRectForContentRect_styleMask(content, restored, mtm)
+                };
+            }
 
             if let Some(presentation_opts) = save_presentation_opts {
                 app.setPresentationOptions(presentation_opts);
             }
 
-            self.window().setFrame_display(frame, true);
+            // b-terminal(#1043): mask를 먼저 붙이고 그 mask의 바깥 크기로 `setFrame`한다. 원본처럼 frame을 먼저 두면
+            // 그때의 mask(전체 화면 중 mask, 전체 화면 중에 꾸밈을 바꿨으면 그 mask)에 따라 콘텐츠가 달라진다
             self.window().setMovable(true);
             self.set_restored_style_mask(new_mask);
+            self.window().setFrame_display(frame, true);
         }
 
         true
