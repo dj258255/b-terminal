@@ -116,7 +116,19 @@ _bt_precmd() {
     if [ -n "$p3" ] && [ "$p3" != "$p2" ]; then d="…/${d#"$p3"/}"; fi
     printf '\e]2;%s\a' "${d//[[:cntrl:]]/ }"
   fi
+  # 명령 글(#1021): 프롬프트를 낼 때의 기록 번호. 다음 명령 앞에서 번호가 늘었으면 친 줄이 기록에 들어간 것이다
+  _bt_hist_last
+  _bt_hist_seen="$_bt_hist_n"
   _bt_at_prompt=1
+}
+# 기록(history)의 마지막 줄을 _bt_hist_n(번호)·_bt_hist_t(글)에 담는다. 기록이 비었으면 번호는 빈 글
+_bt_hist_last() {
+  local h
+  h=$(LC_ALL=C HISTTIMEFORMAT='' builtin history 1)
+  h="${h#"${h%%[![:space:]]*}"}"
+  _bt_hist_n="${h%%[!0-9]*}"
+  # 번호 뒤는 고친 줄 표시('*' 또는 공백) 한 글자와 공백 한 칸이다
+  _bt_hist_t="${h:${#_bt_hist_n}+2}"
 }
 _bt_preexec() {
   # 프롬프트에서 사람이 친 첫 명령에서만(PROMPT_COMMAND 안의 명령·자동 완성은 건너뛴다)
@@ -130,7 +142,14 @@ _bt_preexec() {
   # 맨 앞은 언제나 _bt_status이므로 그때는 명령이 아니다. 표지는 위에서 되돌렸으니 _bt_precmd가 한 벌만 다시 넣는다
   [ "$BASH_COMMAND" = _bt_status ] && return
   _bt_running=1
-  local cmd="${BASH_COMMAND//[[:cntrl:]]/ }"
+  # 명령 글은 친 줄 전체다(#1021, Ghostty·bash-preexec처럼 `history 1`). BASH_COMMAND는 단순 명령 하나라 ;·&&·| 뒤가 빠진다.
+  # 기록에 들어가지 않은 줄(공백으로 시작·중복·기록 끔)이면 history 1이 앞 줄을 주므로 번호가 늘었을 때만 쓴다
+  local cmd="$BASH_COMMAND"
+  _bt_hist_last
+  if [ -n "$_bt_hist_n" ] && [ "$_bt_hist_n" -gt "${_bt_hist_seen:-0}" ]; then
+    cmd="$_bt_hist_t"
+  fi
+  cmd="${cmd//[[:cntrl:]]/ }"
   # cursor: 명령이 도는 동안은 원래 모양(DECSCUSR 0)
   [ -n "$_bt_f_cursor" ] && printf '\e[0 q'
   # title: 명령이 도는 동안은 명령 글(200자까지)
