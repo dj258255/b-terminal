@@ -219,3 +219,9 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 - 이유: 원본은 꾸밈을 켤 때 mask를 `Titled|Closable|Miniaturizable|Resizable`로 새로 만들어, `with_fullsize_content_view(true)`로 만든 창(b-terminal의 `transparent`·`tabs`·`hidden` 제목 막대)이 다시 켠 뒤 콘텐츠가 제목 막대 아래로 밀렸습니다. 창이 32pt 커지고 앱이 비운 28pt가 빈 띠로 남았습니다. AppKit은 `Titled`를 다시 붙일 때 단추를 새로 만들어, `hidden` 제목 막대의 감춘 단추가 다시 나타나 글자를 덮었습니다. mask 시험은 `crates/bt-app/tests/decorations_mask.rs`, 단추는 실제 창에서 쟀습니다(창 없이 잴 수 없음).
 - 되돌릴 조건: upstream이 꾸밈을 바꿀 때 `FullSizeContentView`를 지키면 지웁니다.
 
+
+## winit: 제목 막대 높이 읽기(#1037)
+
+- 더한 곳: `src/platform_impl/macos/window_delegate.rs`의 `WindowDelegate::titlebar_height`(`NSWindow.frame` 높이 - `contentLayoutRect` 높이, 제목 막대가 없거나 전체 화면이면 `None`)와 `src/platform/macos.rs`의 `pub fn titlebar_height(&Window) -> Option<f64>`. `b-terminal(#1037)`로 찾을 수 있습니다.
+- 이유: 앱이 콘텐츠를 제목 막대 밑까지 늘린 창에서 위쪽을 얼마나 비울지 실제 값으로 정하려고 합니다. 어림값 28pt는 macOS 26.3.1의 32pt보다 모자랐습니다. 메인 스레드에서 읽으므로 창을 만들 때와 꾸밈을 바꾼 뒤에만 부릅니다. 고르는 계산의 시험은 bt-app의 `windeco.rs`에 있습니다.
+- 되돌릴 조건: upstream이 같은 값을 내놓으면 그것을 씁니다.

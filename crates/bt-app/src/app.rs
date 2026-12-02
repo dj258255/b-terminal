@@ -925,8 +925,19 @@ fn apply_shaders(g: &mut Gfx, shaders: &[bt_gpu::CustomShaderSource], wake: &bt_
     }
 }
 
+/// 제목 막대 밑 비움 높이: 실제 제목 막대 높이를 읽을 수 있으면 그것, 아니면 `fallback`(#1037).
+/// 비움이 없는 모양(`fallback` 0)은 읽지 않는다. macOS 밖에는 제목 막대 모양이 없어 `fallback` 그대로
+fn measured_inset(window: &Window, fallback: f32) -> f32 {
+    #[cfg(target_os = "macos")]
+    if fallback > 0.0 && window.is_decorated() && window.fullscreen().is_none() {
+        return crate::windeco::measured_inset_points(winit::platform::macos::titlebar_height(window), fallback);
+    }
+    let _ = window;
+    fallback
+}
+
 struct Gfx {
-    /// 창을 만들 때 정해진 제목 막대 밑 비움 높이(논리 점, #192). 제목 막대 모양은 새 창에만 적용되므로 창마다 따로 든다
+    /// 창을 만들 때(그리고 꾸밈을 켠 뒤) 정해진 제목 막대 밑 비움 높이(논리 점, #192, #1037). 제목 막대 모양은 새 창에만 적용되므로 창마다 따로 든다
     inset_points: f32,
     window: Arc<Window>,
     /// CPU 길의 올릴 곳. GPU 길이면 없다: 한 창에는 한 가지 surface만 붙일 수 있다
@@ -6355,7 +6366,7 @@ impl App {
                 t_open.elapsed().as_secs_f64() * 1000.0
             );
             let mut g = Gfx {
-                inset_points: look.inset_points,
+                inset_points: measured_inset(&window, look.inset_points),
                 window,
                 surface: None,
                 _context: None,
@@ -6370,7 +6381,7 @@ impl App {
         let context = softbuffer::Context::new(window.clone()).ok()?;
         let surface = softbuffer::Surface::new(&context, window.clone()).ok()?;
         let mut g = Gfx {
-            inset_points: look.inset_points,
+            inset_points: measured_inset(&window, look.inset_points),
             window,
             surface: Some(surface),
             _context: Some(context),
@@ -6541,8 +6552,10 @@ impl App {
         if self.w.is_special() {
             return;
         }
-        let Some(g) = &self.w.gfx else { return };
+        let Some(g) = &mut self.w.gfx else { return };
         g.window.set_decorations(!g.window.is_decorated());
+        // 다시 켠 창은 제목 막대 높이를 다시 읽는다(#1037). 켜고 끌 때만 읽으므로 프레임마다 왕복하지 않는다
+        g.inset_points = measured_inset(&g.window, g.inset_points);
         self.resize_all();
     }
 

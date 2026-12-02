@@ -613,6 +613,15 @@ pub fn occlusion_visible(window: &Window) -> bool {
     window.window.maybe_wait_on_main(|w| w.occlusion_visible())
 }
 
+/// Height of the window's title bar in points (`NSWindow.frame.height - contentLayoutRect.height`), or `None` when the
+/// window has no title bar now (decorations off, full screen) or the value is not finite. For a window made with
+/// `with_fullsize_content_view(true)` this is how far the content has to stay clear of the title bar. It is 32 on
+/// macOS 26.3.1, not the 28 older systems have. Reads on the main thread; call it when the window is made and after
+/// decorations change, not every frame. b-terminal(#1037)
+pub fn titlebar_height(window: &Window) -> Option<f64> {
+    window.window.maybe_wait_on_main(|w| w.titlebar_height())
+}
+
 /// Registers the function that receives the paths macOS asks the app to open (Dock drops, Finder "Open With",
 /// `open -a`). Paths that arrived before the call (a drop that launched the app) are passed first. The function runs
 /// on the main thread. b-terminal(#279)

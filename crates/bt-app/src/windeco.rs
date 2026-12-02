@@ -6,7 +6,7 @@ use bt_core::config::{MacTitlebarStyle, WindowDecoration, WindowTheme};
 use winit::window::Theme;
 
 /// macOS 기본 제목 막대의 높이(논리 점). 제목 막대 밑으로 콘텐츠를 넣는 모양에서 탭 막대·격자가 신호등 단추 밑에서 시작하게 한다.
-/// 이 값은 재지 않은 값이다(macOS 26에서 다를 수 있다)
+/// 어림값이다: macOS 26.3.1에서 재 보니 32pt였다(#1037). 실제 높이를 못 읽을 때만 쓴다(`measured_inset_points`)
 pub const TITLEBAR_POINTS: f32 = 28.0;
 
 /// 새 창이 가질 모양
@@ -70,6 +70,20 @@ pub fn window_look(
         }
     }
     look
+}
+
+/// 비울 위쪽 높이(논리 점)를 실제로 잰 제목 막대 높이로 정한다(#1037). `fallback`(어림값 28)이 0이면 그 모양은
+/// 비움이 없으니 0 그대로 둔다. 잰 값이 없거나(제목 막대 없음) 0 이하·NaN·무한·200 넘는 값이면 `fallback`
+// 부르는 곳(`App::measured_inset`)이 macOS에서만 읽으므로 다른 곳에서는 시험만 쓴다
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn measured_inset_points(measured: Option<f64>, fallback: f32) -> f32 {
+    if fallback <= 0.0 {
+        return 0.0;
+    }
+    match measured {
+        Some(h) if h.is_finite() && h > 0.0 && h <= 200.0 => h as f32,
+        _ => fallback,
+    }
 }
 
 /// 지금 콘텐츠가 비워 둘 위쪽 높이(픽셀). 전체 화면이거나 꾸밈을 껐으면 제목 막대가 없으니 0
@@ -240,6 +254,31 @@ mod tests {
                 true
             )
             .decorations
+        );
+    }
+
+    /// 실제 제목 막대 높이(macOS 26.3.1에서 32pt)를 쓰고, 못 읽었거나 이상한 값이면 28pt로 돌아간다(#1037)
+    #[test]
+    fn measured_titlebar_height_wins_over_the_guess() {
+        assert_eq!(measured_inset_points(Some(32.0), TITLEBAR_POINTS), 32.0);
+        assert_eq!(measured_inset_points(Some(28.0), TITLEBAR_POINTS), 28.0);
+        // 값이 없거나 0(제목 막대 없음·전체 화면)·음수·NaN·무한·터무니없이 큰 값은 어림값
+        for bad in [
+            None,
+            Some(0.0),
+            Some(-3.0),
+            Some(f64::NAN),
+            Some(f64::INFINITY),
+            Some(500.0),
+        ] {
+            assert_eq!(measured_inset_points(bad, TITLEBAR_POINTS), TITLEBAR_POINTS, "{bad:?}");
+        }
+        // 비움이 없는 모양(hidden·native)은 읽은 값이 있어도 0 그대로
+        assert_eq!(measured_inset_points(Some(32.0), 0.0), 0.0);
+        // 32pt는 2배 화면에서 64px
+        assert_eq!(
+            top_inset_px(measured_inset_points(Some(32.0), TITLEBAR_POINTS), 2.0, true, false),
+            64
         );
     }
 
