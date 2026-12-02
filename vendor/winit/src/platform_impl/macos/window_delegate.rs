@@ -1223,8 +1223,18 @@ impl WindowDelegate {
         let maximized = self.ivars().maximized.get();
         let mask = self.saved_style();
 
-        self.set_style_mask(mask);
+        self.set_restored_style_mask(mask);
         self.set_maximized(maximized);
+    }
+
+    /// b-terminal(#1038): 전체 화면을 나올 때 mask를 되돌리며 그동안 바꾼 꾸밈을 적용한다(`restored_style_mask`)
+    fn set_restored_style_mask(&self, saved: NSWindowStyleMask) {
+        let decorations = self.ivars().decorations.get();
+        let mask = restored_style_mask(saved, decorations, self.ivars().resizable.get());
+        self.set_style_mask(mask);
+        if mask != saved && decorations && self.ivars().titlebar_buttons_hidden.get() {
+            hide_titlebar_buttons(self.window());
+        }
     }
 
     #[inline]
@@ -1777,7 +1787,7 @@ impl WindowExtMacOS for WindowDelegate {
 
             self.window().setFrame_display(frame, true);
             self.window().setMovable(true);
-            self.set_style_mask(new_mask);
+            self.set_restored_style_mask(new_mask);
         }
 
         true
@@ -1966,6 +1976,21 @@ impl WindowDelegate {
             .and_then(|p| p.to_str())
             .map(|p| unsafe { NSURL::fileURLWithPath_isDirectory(&NSString::from_str(p), true) });
         unsafe { self.window().setRepresentedURL(url.as_deref()) }
+    }
+}
+
+/// b-terminal(#1038): 전체 화면을 나올 때 되돌릴 style mask. 들어가기 전에 저장한 mask(`saved`)를 쓰되, 전체 화면
+/// 중에 `set_decorations`로 꾸밈을 바꿨으면(저장한 mask의 제목 막대 유무와 지금 꾸밈 값이 다르면) 그것을 적용한다.
+/// 원본은 `set_decorations`가 "나올 때 적용한다"며 값만 바꾸고, 나올 때는 저장한 mask를 그대로 되돌렸다
+pub(crate) fn restored_style_mask(
+    saved: NSWindowStyleMask,
+    decorations: bool,
+    resizable: bool,
+) -> NSWindowStyleMask {
+    if saved.contains(NSWindowStyleMask::Titled) == decorations {
+        saved
+    } else {
+        decorations_style_mask(saved, decorations, resizable)
     }
 }
 
