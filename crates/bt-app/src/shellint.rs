@@ -618,6 +618,55 @@ mod tests {
         });
     }
 
+    /// 대화형 bash에 표준 입력으로 `lines`를 넣어 돌린 표준 출력. `-c`와 달리 친 줄이 기록(history)에 들어간다
+    fn run_bash_interactive(lines: &str) -> String {
+        use std::io::Write;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/shell-integration");
+        let script = root.join("bash/b-terminal.bash").canonicalize().unwrap();
+        let mut child = std::process::Command::new("bash")
+            .args(["--norc", "--noprofile", "-i"])
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", "/nonexistent")
+            .env("HISTFILE", "/dev/null")
+            .env("HISTCONTROL", "ignorespace")
+            .env("BT_SHELL_FEATURES", "")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let input = format!(". '{}'\n{lines}", script.display());
+        child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    /// bash의 명령 글은 친 줄 전체다(#1021). `BASH_COMMAND`는 단순 명령 하나라 `;`·`&&`·`|` 뒤가 빠진다.
+    /// 기록에 들어가지 않은 줄(공백으로 시작, `HISTCONTROL=ignorespace`)은 `history 1`이 앞 줄을 주므로 `BASH_COMMAND`로 물러난다
+    #[test]
+    fn bash_command_text_is_the_whole_typed_line() {
+        if !have("bash") {
+            return;
+        }
+        let out = run_bash_interactive("echo one; echo \"two;three\"\ntrue && echo x | cat\n  echo hidden\nexit\n");
+        let texts: Vec<&str> = out
+            .split("\x1b]633;E;")
+            .skip(1)
+            .map(|s| s.split('\x07').next().unwrap_or(""))
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                r#"echo one\x3b echo "two\x3bthree""#,
+                "true && echo x | cat",
+                "echo hidden",
+                "exit"
+            ],
+            "{out:?}"
+        );
+    }
+
     /// 폴더 이름은 믿을 수 없는 글이다(Ghostty main #14859). 이름 안의 ESC·BEL이 OSC 7을 일찍 끝내고 다른 OSC(52 클립보드 쓰기 등)를 끼우면 안 된다
     #[test]
     fn cwd_report_drops_control_bytes_from_the_directory_name() {
