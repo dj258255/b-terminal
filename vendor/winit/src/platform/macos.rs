@@ -573,6 +573,13 @@ pub fn decorations_style_mask(current: usize, decorations: bool, resizable: bool
     crate::platform_impl::decorations_style_mask_bits(current, decorations, resizable)
 }
 
+/// The style mask bits a window gets back when it leaves full screen, given the bits saved when it went in. A
+/// `set_decorations` call made while in full screen is applied here. Exposed so the rule can be tested without a
+/// window. b-terminal(#1038)
+pub fn restored_style_mask(saved: usize, decorations: bool, resizable: bool) -> usize {
+    crate::platform_impl::restored_style_mask_bits(saved, decorations, resizable)
+}
+
 /// Returns the id of the active Space (private `CGSGetActiveSpace` on the main connection), or `None` when it reads 0.
 /// Ghostty's quick terminal compares it to tell a Space switch from losing focus to another app. b-terminal(#727)
 pub fn active_space() -> Option<u64> {

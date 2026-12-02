@@ -56,6 +56,12 @@ pub fn decorations_style_mask_bits(current: usize, decorations: bool, resizable:
     window_delegate::decorations_style_mask(NSWindowStyleMask(current), decorations, resizable).0
 }
 
+/// b-terminal(#1038): 전체 화면을 나올 때 되돌릴 style mask를 비트로 계산한다(창 없이 시험)
+pub fn restored_style_mask_bits(saved: usize, decorations: bool, resizable: bool) -> usize {
+    use objc2_app_kit::NSWindowStyleMask;
+    window_delegate::restored_style_mask(NSWindowStyleMask(saved), decorations, resizable).0
+}
+
 pub fn active_space() -> Option<u64> {
     // SAFETY: both functions are read-only queries without pointer arguments or preconditions.
     let id = unsafe { ffi::CGSGetActiveSpace(ffi::CGSMainConnectionID()) };

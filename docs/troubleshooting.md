@@ -1282,3 +1282,12 @@
 - 고침: vendor/winit에 `titlebar_height`(`NSWindow.frame` 높이에서 `contentLayoutRect` 높이를 뺀 값, 제목 막대가 없거나 전체 화면이면 `None`)를 더하고, 앱은 창을 만들 때와 `toggle_window_decorations`로 꾸밈을 다시 켠 뒤에 한 번 읽어 `Gfx::inset_points`에 둔다(프레임마다 읽지 않는다). 못 읽거나 이상한 값(0 이하·NaN·200 넘음)이면 28을 쓴다. 고르는 계산은 `windeco::measured_inset_points`로 떼어 시험한다(vendor는 작업 공간 밖이라 그 안의 시험이 돌지 않는다)
 - 실제 창(macOS 26.3.1, 한 번): 기본·`tabs` 모양의 처음 창 높이가 394pt에서 398pt(콘텐츠 366 + 제목 막대 32)가 되어 `native`와 같아졌고, 행 수는 20 그대로였다. 제목 막대를 껐다 켠 뒤에도 398pt·20행이다. `hidden`·`native`는 전과 같다
 - 배운 것: "재지 않은 값"이라고 주석에 적어 두면 그 값이 틀렸을 때 찾을 단서는 되지만 고쳐 주지는 않는다. 실행 중에 읽을 수 있는 값은 읽는다
+
+## 148. 전체 화면 중에 제목 막대를 끄면 나온 뒤 제목 막대가 남고 첫 줄이 그 밑에 깔린다
+
+- 언제: 2026-12-02, #1038. #1031에서 "전체 화면 중에 꾸밈을 바꾸는 경우는 재지 않음"으로 남긴 것을 재 봤다
+- 증상: `toggle_fullscreen` → `toggle_window_decorations` → `toggle_fullscreen` 뒤 창의 단추 수(손쉬운 사용)가 3(제목 막대 있음)인데 `stty size`는 21행(앱이 위쪽을 비우지 않음). native·non-native 전체 화면 모두 같다
+- 까닭: winit `set_decorations`는 전체 화면 중이면 "나올 때 적용한다"며 값만 바꾸고 돌아간다. 그런데 나올 때(`restore_state_from_fullscreen`, `set_simple_fullscreen(false)`)는 들어가기 전에 저장한 mask를 그대로 되돌려 그 값을 보지 않는다. 앱의 비움은 winit의 꾸밈 값을 보므로 창(제목 막대 있음)과 어긋난다
+- 고침: 나올 때 저장한 mask의 제목 막대 유무와 꾸밈 값이 다르면 `decorations_style_mask`로 바꾸고, 감춘 단추도 다시 감춘다(`restored_style_mask`, 시험 `crates/bt-app/tests/decorations_mask.rs`)
+- 배운 것: 창 크기로 가릴 수 없는 상태(투명 제목 막대 창은 장식을 꺼도 크기가 같다)는 손쉬운 사용의 창 단추 수로 화면을 찍지 않고 읽을 수 있다
+
