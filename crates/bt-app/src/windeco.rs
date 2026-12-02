@@ -74,6 +74,8 @@ pub fn window_look(
 
 /// 비울 위쪽 높이(논리 점)를 실제로 잰 제목 막대 높이로 정한다(#1037). `fallback`(어림값 28)이 0이면 그 모양은
 /// 비움이 없으니 0 그대로 둔다. 잰 값이 없거나(제목 막대 없음) 0 이하·NaN·무한·200 넘는 값이면 `fallback`
+// 부르는 곳(`App::measured_inset`)이 macOS에서만 읽으므로 다른 곳에서는 시험만 쓴다
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn measured_inset_points(measured: Option<f64>, fallback: f32) -> f32 {
     if fallback <= 0.0 {
         return 0.0;
