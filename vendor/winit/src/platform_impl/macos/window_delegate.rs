@@ -1945,6 +1945,16 @@ impl WindowDelegate {
         self.window().occlusionState().contains(NSWindowOcclusionState::Visible)
     }
 
+    // b-terminal(#1037): see `winit::platform::macos::titlebar_height`.
+    pub(crate) fn titlebar_height(&self) -> Option<f64> {
+        let window = self.window();
+        if !window.styleMask().contains(NSWindowStyleMask::Titled) || window.styleMask().contains(NSWindowStyleMask::FullScreen) {
+            return None;
+        }
+        let h = window.frame().size.height - unsafe { window.contentLayoutRect() }.size.height;
+        (h.is_finite() && h > 0.0).then_some(h)
+    }
+
     // b-terminal(#502): see `winit::platform::macos::discard_marked_text`.
     pub(crate) fn discard_marked_text(&self) {
         self.view().discard_marked_text()
