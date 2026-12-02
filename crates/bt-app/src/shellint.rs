@@ -237,6 +237,15 @@ mod tests {
     // ---- 스크립트 테스트: zsh -f / bash --norc로 스크립트를 읽어 나온 바이트를 본다 ----
     // 사용자의 .zshrc·.bashrc를 읽지 않고(환경도 비운다), 그 셸이 없으면 건너뛴다
 
+    /// 시험이 쓸 bash. `BT_TEST_BASH`(절대 경로)로 고른다(#1025). 자식에게 `PATH=/usr/bin:/bin`을 주므로
+    /// 이름만 쓰면 부모의 PATH와 상관없이 늘 그 PATH의 bash(macOS는 3.2)를 띄운다
+    fn bash_prog() -> String {
+        std::env::var("BT_TEST_BASH")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "bash".into())
+    }
+
     fn have(sh: &str) -> bool {
         std::process::Command::new(sh)
             .arg("-c")
@@ -261,9 +270,10 @@ mod tests {
         body: &str,
     ) -> String {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/shell-integration");
+        let bash = bash_prog();
         let (prog, args, script): (&str, &[&str], &str) = match shell {
             Shell::Zsh => ("zsh", &["-f", "-c"], "zsh/b-terminal.zsh"),
-            _ => ("bash", &["--norc", "--noprofile", "-c"], "bash/b-terminal.bash"),
+            _ => (&bash, &["--norc", "--noprofile", "-c"], "bash/b-terminal.bash"),
         };
         let code = format!(". '{}'\n{body}", root.join(script).canonicalize().unwrap().display());
         let mut cmd = std::process::Command::new(prog);
@@ -309,7 +319,8 @@ mod tests {
     }
 
     fn each_shell(f: impl Fn(Shell)) {
-        for (sh, name) in [(Shell::Zsh, "zsh"), (Shell::Bash, "bash")] {
+        let bash = bash_prog();
+        for (sh, name) in [(Shell::Zsh, "zsh"), (Shell::Bash, bash.as_str())] {
             if have(name) {
                 f(sh);
             } else {
@@ -539,7 +550,7 @@ mod tests {
     /// 색에 쓰는 `\033`·`\001`과 `\D{…}`는 지나간다
     #[test]
     fn bash_prompt_escapes_do_not_fool_the_continuation_mark() {
-        if !have("bash") {
+        if !have(&bash_prog()) {
             return;
         }
         let mark = "\\[\\e]133;P;k=s\\a\\]";
@@ -583,7 +594,7 @@ mod tests {
     /// 사람이 친 명령이 아니므로 명령 글(633;E)·시작(C)·끝(D)을 보내지 않는다(#342, Ghostty `bash-preexec`의 `__bp_in_prompt_command`)
     #[test]
     fn bash_empty_enter_is_not_a_command() {
-        if !have("bash") {
+        if !have(&bash_prog()) {
             return;
         }
         // 프롬프트 → 빈 Enter(PROMPT_COMMAND의 `_bt_status`, `_bt_precmd`) → 다음 프롬프트
@@ -618,12 +629,32 @@ mod tests {
         });
     }
 
+    /// `BT_TEST_BASH`로 고른 bash가 스크립트 시험에서 정말 돈다(#1025). 이름 `bash`만 쓰면 자식의 PATH로 찾아
+    /// 다른 bash가 돌았다
+    #[test]
+    fn script_tests_run_the_bash_that_was_asked_for() {
+        let want = bash_prog();
+        if want == "bash" {
+            return;
+        }
+        let direct = std::process::Command::new(&want)
+            .args(["--norc", "-c", "echo $BASH_VERSION"])
+            .output()
+            .unwrap();
+        let direct = String::from_utf8_lossy(&direct.stdout).trim().to_string();
+        let got = run_script(Shell::Bash, Some(""), None, "echo \"v=$BASH_VERSION\"");
+        assert!(
+            got.contains(&format!("v={direct}")),
+            "고른 bash {want}({direct})가 아니다: {got:?}"
+        );
+    }
+
     /// 대화형 bash에 표준 입력으로 `lines`를 넣어 돌린 표준 출력. `-c`와 달리 친 줄이 기록(history)에 들어간다
     fn run_bash_interactive(lines: &str) -> String {
         use std::io::Write;
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/shell-integration");
         let script = root.join("bash/b-terminal.bash").canonicalize().unwrap();
-        let mut child = std::process::Command::new("bash")
+        let mut child = std::process::Command::new(bash_prog())
             .args(["--norc", "--noprofile", "-i"])
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -646,7 +677,7 @@ mod tests {
     /// 기록에 들어가지 않은 줄(공백으로 시작, `HISTCONTROL=ignorespace`)은 `history 1`이 앞 줄을 주므로 `BASH_COMMAND`로 물러난다
     #[test]
     fn bash_command_text_is_the_whole_typed_line() {
-        if !have("bash") {
+        if !have(&bash_prog()) {
             return;
         }
         let out = run_bash_interactive("echo one; echo \"two;three\"\ntrue && echo x | cat\n  echo hidden\nexit\n");
