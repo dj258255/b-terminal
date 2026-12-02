@@ -566,6 +566,13 @@ pub fn set_secure_event_input(enable: bool) -> bool {
     crate::platform_impl::set_secure_event_input(enable)
 }
 
+/// The style mask bits `Window::set_decorations` applies, given the window's current mask bits. Exposed so the rule
+/// can be tested without a window. A window made with `with_fullsize_content_view(true)` keeps
+/// `NSWindowStyleMask::FullSizeContentView` when decorations are turned off and on again. b-terminal(#1031)
+pub fn decorations_style_mask(current: usize, decorations: bool, resizable: bool) -> usize {
+    crate::platform_impl::decorations_style_mask_bits(current, decorations, resizable)
+}
+
 /// Returns the id of the active Space (private `CGSGetActiveSpace` on the main connection), or `None` when it reads 0.
 /// Ghostty's quick terminal compares it to tell a Space switch from losing focus to another app. b-terminal(#727)
 pub fn active_space() -> Option<u64> {

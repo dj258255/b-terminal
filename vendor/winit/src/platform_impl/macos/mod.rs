@@ -50,6 +50,12 @@ pub(crate) use crate::platform_impl::Fullscreen;
 
 /// b-terminal(#258): Carbon secure event input is process-global, so it is a free function rather than a window method.
 /// b-terminal(#727): the active Space id, or `None` when CoreGraphics returns 0.
+/// b-terminal(#1031): `set_decorations`가 쓰는 style mask를 비트로 계산한다(창 없이 시험)
+pub fn decorations_style_mask_bits(current: usize, decorations: bool, resizable: bool) -> usize {
+    use objc2_app_kit::NSWindowStyleMask;
+    window_delegate::decorations_style_mask(NSWindowStyleMask(current), decorations, resizable).0
+}
+
 pub fn active_space() -> Option<u64> {
     // SAFETY: both functions are read-only queries without pointer arguments or preconditions.
     let id = unsafe { ffi::CGSGetActiveSpace(ffi::CGSMainConnectionID()) };
