@@ -70,23 +70,39 @@ window-padding-x = 12
 
 ### 프롬프트 꾸미기
 
-프롬프트 모양은 셸이 정합니다. b-terminal은 프롬프트 테마를 넣지 않고(Ghostty·kitty도 같습니다), 셸이 보내는 아이콘과 색을 그대로 그립니다. 아이콘에 필요한 Nerd Font 기호가 앱에 들어 있어서 글꼴을 따로 깔지 않아도 됩니다.
-
-zsh에서 [Powerlevel10k](https://github.com/romkatv/powerlevel10k)를 쓰는 예입니다.
+- 프롬프트는 셸이 그립니다. b-terminal에는 프롬프트 테마를 넣지 않았습니다(Ghostty·kitty도 같음).
+- Nerd Font 기호가 앱에 들어 있습니다. 아이콘을 쓰려고 글꼴을 따로 깔 필요가 없습니다.
+- zsh + [Powerlevel10k](https://github.com/romkatv/powerlevel10k):
 
 ```sh
 brew install powerlevel10k
 echo 'source "$(brew --prefix)/share/powerlevel10k/powerlevel10k.zsh-theme"' >> ~/.zshrc
-exec zsh   # 처음 띄우면 질문에 답해 모양을 고릅니다(나중에 다시: p10k configure)
+exec zsh   # 처음 띄우면 모양을 묻습니다. 다시 고르려면 p10k configure
 ```
 
 <img src="docs/images/prompt-p10k.png" width="760" alt="b-terminal에서 띄운 Powerlevel10k 프롬프트. 왼쪽에 사과·폴더·git 아이콘과 ~/my-project, main 브랜치, 오른쪽 끝에 시각과 시계 아이콘이 있고 한글과 16색 팔레트가 보인다">
 
-테마를 바꾸면 바탕색과 기본 16색이 바뀝니다. 아래는 같은 화면을 기본·Catppuccin Mocha·TokyoNight·Dracula로 띄운 것입니다. 프롬프트가 256색 번호를 직접 쓰면(Powerlevel10k의 기본 고르기) 테마를 바꿔도 프롬프트 색은 그대로입니다. 프롬프트도 테마를 따라가게 하려면 `p10k configure`에서 "8 colors"를 고릅니다.
+- 테마는 바탕색과 기본 16색만 바꿉니다. 아래는 기본·Catppuccin Mocha·TokyoNight·Dracula.
+- Powerlevel10k 기본 설정은 256색 번호를 직접 써서, 테마를 바꿔도 프롬프트 색은 그대로입니다. 테마를 따라가게 하려면 `p10k configure`에서 "8 colors".
 
 <img src="docs/images/prompt-themes.png" width="760" alt="같은 Powerlevel10k 화면을 네 테마로 띄워 2×2로 모은 그림. 바탕과 팔레트는 테마마다 다르고 프롬프트 색은 같다">
 
-bash·zsh·fish에서 함께 쓰는 [Starship](https://starship.rs)도 같은 방법(설치 뒤 셸 설정에 한 줄)으로 씁니다.
+- bash·zsh·fish 공용인 [Starship](https://starship.rs)은 `brew install starship` 뒤 `~/.zshrc`에 `eval "$(starship init zsh)"` 한 줄.
+
+### 함께 쓰는 도구
+
+- 도구마다 따로 맞춘 것은 없습니다. 표준 기능(Nerd Font 아이콘, 트루컬러, kitty 그래픽·키보드, 마우스, 괄호 붙여넣기)으로 돕니다.
+- 아래는 격리한 시험 앱(0.126.0, macOS 26.3.1)에서 한 번씩 띄워 본 결과입니다.
+
+| 도구 | 판 | 본 것 |
+|---|---|---|
+| [starship](https://starship.rs) | 1.27.0 | 브랜치 아이콘, 📦·🦀 이모지, 오래 걸린 명령의 `took 2s` |
+| [fzf](https://github.com/junegunn/fzf) | 0.75.0 | `--height 12 --border` 테두리 창, `77`로 거르고 Enter → `77` 출력 |
+| [lazygit](https://github.com/jesseduffield/lazygit) | 0.66.3 | 상태·파일·diff 창, `q`로 끄면 셸 프롬프트로 돌아옴 |
+| [btop](https://github.com/aristocratos/btop) | 1.4.8 | CPU 점자 그래프와 색, `q`로 끄면 셸 프롬프트로 돌아옴 |
+| [yazi](https://github.com/sxyazi/yazi) | 26.9.1 | 파일 아이콘, 그림 미리보기(kitty 그래픽의 유니코드 자리표시) |
+
+<img src="docs/images/tools-yazi-fzf.png" width="760" alt="왼쪽은 yazi. 파일 목록에서 icon.png를 고르자 오른쪽 칸에 b-terminal 앱 아이콘 그림이 그려졌다. 오른쪽은 starship 프롬프트에서 seq 1 100을 fzf로 넘겨 77로 거른 화면">
 
 ## 원격 조종(btctl)
 

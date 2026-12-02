@@ -8,6 +8,7 @@ README에 쓰는 그림과 다시 찍는 법입니다. 화면이 크게 바뀐 �
 | `config-dracula-d2coding.png` | README "설정" 절의 예시 그대로(Dracula, D2Coding 15pt, 막대 커서, 여백 12) | 0.85 |
 | `prompt-p10k.png` | README "프롬프트 꾸미기". Powerlevel10k(사용자 `~/.p10k.zsh`를 격리한 HOME에 복사, `POWERLEVEL9K_DISABLE_GITSTATUS=true`로 내려받기 없이), `~/my-project`(가짜 GitHub 원격), 80×11 | 0.126 |
 | `prompt-themes.png` | 같은 화면을 기본·Catppuccin Mocha·TokyoNight·Dracula로 찍어 2×2로 모음(각 장의 위 부분, 660px 폭) | 0.126 |
+| `tools-yazi-fzf.png` | README "함께 쓰는 도구". 왼쪽 yazi(`yazi icon.png`, 오른쪽 칸 그림 미리보기), 오른쪽 starship 프롬프트 + `seq 1 100 \| fzf --height 12 --border`에서 `77`. 110×30, 격리한 HOME의 `~/my-project` | 0.126 |
 | `icon.png` | 앱 아이콘(`scripts/make-icon.swift`) | 0.5 |
 | `icon-variants.png` | `macos-icon`의 내장 이름 여덟 장을 한 장에 모은 것(위 줄 왼쪽부터 blueprint·chalkboard·microchip·glass, 아래 줄 holographic·paper·retro·xray). `scripts/make-icon.swift`가 `assets/icon/variants/`에 만든 그림을 회색 바탕에 200px로 늘어놓음 | 0.119 |
 
