@@ -3587,6 +3587,7 @@ Ghostty와 다른 점이다.
 - 기록에 들어가지 않은 줄은 여전히 첫 단순 명령만 보낸다(`ignoredups`로 같은 줄을 거듭 칠 때 포함).
 
 ### 확인
-- 단위 시험 `bash_command_text_is_the_whole_typed_line`: 대화형 bash에 표준 입력으로 줄을 넣어 `;`가 든 줄, `&&`·`|`가 든 줄, 공백으로 시작한 줄(물러남), `exit`를 본다. bash 3.2와 5.3(Homebrew)에서 통과.
+- 단위 시험 `bash_command_text_is_the_whole_typed_line`: 대화형 bash에 표준 입력으로 줄을 넣어 `;`가 든 줄, `&&`·`|`가 든 줄, 공백으로 시작한 줄(물러남), `exit`를 본다. bash 3.2(로컬)와 5.2(CI, ubuntu 24.04)에서 통과.
+- 바로잡음(2026-12-02, #1025): 처음에 "bash 5.3(Homebrew)에서도 통과"라고 적었으나, 시험 도우미가 자식에게 `PATH=/usr/bin:/bin`을 주어 늘 `/bin/bash`(3.2)가 돌았다. #1025 뒤 `BT_TEST_BASH=/opt/homebrew/bin/bash`로 다시 돌려 5.3에서 통과했다.
 - 실제 창(격리한 시험 앱, 한 번씩): bash 3.2·5.3 모두 `btctl last`의 `command`가 줄 전체였다.
 
