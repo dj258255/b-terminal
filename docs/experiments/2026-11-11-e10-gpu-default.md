@@ -31,7 +31,9 @@
 ## 잴 명령
 
 1. 빌드: `cargo build --release -p bt-app -p bt-ctl`
-2. 한 회: `RUST_LOG=info HOME=<빈 폴더> TMPDIR=<짧은 폴더> [BT_GPU=0] ./target/release/b-terminal --config-file <E9 설정> 2> <로그>`. 제어 소켓이 생기면 1.5초 기다린다. `ps -o time=,rss= -p <pid>`를 읽고 `btctl send`로 장면 C(E7 문서의 명령)를 보낸다. 13초 뒤 `ps`를 다시 읽고 앱을 끈다.
+2. 한 회: `RUST_LOG=info HOME=<빈 폴더> TMPDIR=<짧은 폴더> [BT_GPU=0] ./target/release/b-terminal --config-file <E9 설정> 2> <로그>`. 제어 소켓이 생기면 1.5초 기다린다.
+   - `ps -o time=,rss= -p <pid>`를 읽고 `btctl send`로 장면 C(E7 문서의 명령)를 보낸다.
+   - 13초 뒤 `ps`를 다시 읽고 앱을 끈다.
 3. 로그에서 `그리기 길:`, `첫 프레임`, `창이 보임` 줄을 읽는다.
 
 ## 결과
@@ -49,7 +51,10 @@
 | RSS, 장면 뒤 | 153~158MB | 171~177MB |
 
 - GPU 장치를 여는 데(`그리기 길: GPU(장치 열기 …ms)`) 위 다섯 회는 6.2~6.6ms, debug 로그로 띄운 세 회는 10.5~11.3ms가 들었다.
-- 화면 비교: 이 빌드를 환경 변수 없이(GPU)와 `BT_GPU=0`(CPU)으로 띄워 창을 찍었다. 기본·진행 막대·합자(JetBrains Mono)·투명 창(불투명도 0.8, 흐림)은 다른 픽셀 0개였다. 분할은 흐린 옆 칸에서만 채널 1 차이(11,319픽셀)가 났다. `window-colorspace = srgb`면 `GPU 길을 쓰지 못해 CPU 길로 그린다: window-colorspace = srgb`를 남기고 CPU로 그렸다.
+- 화면 비교: 이 빌드를 환경 변수 없이(GPU)와 `BT_GPU=0`(CPU)으로 띄워 창을 찍었다.
+  - 기본·진행 막대·합자(JetBrains Mono)·투명 창(불투명도 0.8, 흐림)은 다른 픽셀 0개였다.
+  - 분할은 흐린 옆 칸에서만 채널 1 차이(11,319픽셀)가 났다.
+  - `window-colorspace = srgb`면 `GPU 길을 쓰지 못해 CPU 길로 그린다: window-colorspace = srgb`를 남기고 CPU로 그렸다.
 
 ### 읽은 것
 
