@@ -5,7 +5,9 @@ b-terminal은 Ghostty 같은 터미널 에뮬레이터입니다. 키 입력이 P
 ## 개발 환경
 
 - Rust 1.87 이상(stable, 작업 공간 `Cargo.toml`의 `rust-version`). 저장소는 1.96에서 개발했습니다.
-- macOS 14 이상이 1순위 대상입니다. CI는 Linux(ubuntu 24.04)에서 fmt·clippy·전체 테스트를, macOS 15에서 전체 테스트를(GitHub가 macOS 14 실행기를 더는 주지 않음), bash 3.2~5.3(공식 Docker 이미지)에서 셸 통합 테스트를 돌립니다. 셸 통합 테스트가 쓸 bash는 `BT_TEST_BASH`(절대 경로)로 고릅니다.
+- macOS 14 이상이 1순위 대상입니다.
+  - CI는 Linux(ubuntu 24.04)에서 fmt·clippy·전체 테스트를, macOS 15에서 전체 테스트를(GitHub가 macOS 14 실행기를 더는 주지 않음), bash 3.2~5.3(공식 Docker 이미지)에서 셸 통합 테스트를 돌립니다.
+  - 셸 통합 테스트가 쓸 bash는 `BT_TEST_BASH`(절대 경로)로 고릅니다.
 - Node.js 22(PR 본문 검사 스크립트만 씁니다).
 
 ```bash
@@ -23,7 +25,10 @@ cargo run -p bt-app            # 창 띄우기
 1. **착수 명세 이슈**: 새 기능·개선은 "착수 명세" 양식으로 이슈를 엽니다. 문제·선택지·완료 조건·산출물·예상 시간(범위)·주요 불확실성이 필수입니다. 여러 이슈를 묶는 일은 `tracking` 라벨 이슈로 추적합니다.
 2. **마일스톤**: 이슈를 마일스톤에 넣습니다. 마일스톤 기한은 이슈 예상의 합에 불확실성을 더해 정합니다.
 3. **브랜치**: `main`에서 `feature/<짧은-이름>`, `fix/...`, `docs/...`로 땁니다. `main`에 직접 커밋하지 않습니다.
-4. **커밋**: [Conventional Commits](https://www.conventionalcommits.org/) 형식 `type(scope): 설명`을 씁니다. scope는 크레이트 이름에서 `bt-`를 뺀 것입니다(`core`·`term`·`render`·`gpu`·`app`·`ctl`). 예: `feat(term): capture OSC 9/777 notifications from the PTY stream`. 본문에 `Refs #이슈`를 적습니다.
+4. **커밋**: [Conventional Commits](https://www.conventionalcommits.org/) 형식 `type(scope): 설명`을 씁니다.
+   - scope는 크레이트 이름에서 `bt-`를 뺀 것입니다(`core`·`term`·`render`·`gpu`·`app`·`ctl`).
+   - 예: `feat(term): capture OSC 9/777 notifications from the PTY stream`.
+   - 본문에 `Refs #이슈`를 적습니다.
 5. **PR**: [PR 템플릿](.github/pull_request_template.md)의 모든 절을 채웁니다. 특히 "돌리지 않은 검증과 이유"와 "예상과 실제"를 채웁니다. PR 하나는 개념 하나를 담습니다.
 6. **병합**: squash 병합합니다. PR 제목이 `main`의 커밋 제목이 되므로 무엇이 바뀌는지 알 수 있게 씁니다.
 7. **병합 뒤**: [CHANGELOG.md](CHANGELOG.md)의 "아직 릴리스하지 않음"에 한 줄을 더하고, [ROADMAP.md](ROADMAP.md)의 상태와 실제 시간을 갱신합니다.

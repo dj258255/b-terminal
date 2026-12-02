@@ -1,6 +1,6 @@
 # AI 에이전트 시대에 터미널이 갖출 것 (2026-11-06)
 
-범수 님 요청: "AI 에이전틱한 요즘 시대에 제일 걸맞는 터미널, 나만의 터미널". 경계는 ADR-005 그대로다. 에이전트 대시보드(목록·상태·사용량)는 b-studio가 맡고, b-terminal은 **AI CLI가 가장 잘 도는 터미널 엔진**을 맡는다. 웹 검색과 각 문서를 읽은 결과이고, 직접 설치해 비교하지는 않았다.
+범수 님 요청: "AI 에이전틱한 요즘 시대에 제일 걸맞는 터미널, 나만의 터미널". 경계는 ADR-005 그대로다. 에이전트 대시보드(목록·상태·사용량)는 b-studio가 맡고, b-terminal은 AI CLI가 가장 잘 도는 터미널 엔진을 맡는다. 웹 검색과 각 문서를 읽은 결과이고, 직접 설치해 비교하지는 않았다.
 
 ## AI CLI가 터미널에 바라는 것
 
@@ -19,5 +19,6 @@
 
 ## 정리
 
-- 비교 글들은 "빠른 에뮬레이터(Ghostty·kitty) + 그 위의 에이전트 런타임(herdr·tmux)"을 흔한 조합으로 든다([agentsroom](https://agentsroom.dev/blog/best-terminal-for-agentic-coding)). b-terminal + b-studio가 바로 그 두 층이다.
+- 비교 글들은 "빠른 에뮬레이터(Ghostty·kitty) + 그 위의 에이전트 런타임(herdr·tmux)"을 흔한 조합으로 든다([agentsroom](https://agentsroom.dev/blog/best-terminal-for-agentic-coding)).
+  - b-terminal + b-studio가 바로 그 두 층이다.
 - 그래서 b-terminal이 할 일은 에이전트 화면이 아니라, AI CLI가 쓰는 표준 신호를 빠짐없이 받고(키보드·알림·진행·클립보드·셸 통합), 에이전트가 터미널을 도구로 쓰게 하는 것(btctl)이다.

@@ -56,7 +56,19 @@ b-terminal은 Ghostty와 같은 문법으로 설정합니다. Ghostty를 깔지 
 | `?` `F1` `Ctrl-H` | 도움말 |
 | `q` `Esc` `Ctrl-C` | 끝냄. 저장 화면을 열었던 테마가 있으면 끝난 뒤에 `theme = 이름` 줄을 한 번 찍어 줍니다 |
 
-Ghostty와 다른 점: 화면 글은 한국어이고, 이름 위에 링크(OSC 8)를 걸지 않고, 테마 파일의 문제 목록(diagnostics)은 보이지 않고(읽지 못한 파일만 오류 칸을 보임), 밝은/어두운 화면 색은 시스템 모양을 따르고(Ghostty는 터미널의 색 구성표 보고를 구독), 끝난 뒤 `theme = 이름`을 찍습니다. 창 크기가 바뀌면 0.5초 안에 다시 그립니다. 터미널 설정(원시 모드·대체 화면·마우스)은 끝나거나 패닉·SIGTERM·SIGHUP이 와도 원래대로 돌려 놓습니다. 테마 이름과 경로의 제어 문자는 화면에 찍기 전에 지웁니다.
+Ghostty와 다른 점:
+
+- 화면 글은 한국어입니다.
+- 이름 위에 링크(OSC 8)를 걸지 않습니다.
+- 테마 파일의 문제 목록(diagnostics)은 보이지 않습니다(읽지 못한 파일만 오류 칸을 보임).
+- 밝은/어두운 화면 색은 시스템 모양을 따릅니다(Ghostty는 터미널의 색 구성표 보고를 구독).
+- 끝난 뒤 `theme = 이름`을 찍습니다.
+
+그 밖의 동작:
+
+- 창 크기가 바뀌면 0.5초 안에 다시 그립니다.
+- 터미널 설정(원시 모드·대체 화면·마우스)은 끝나거나 패닉·SIGTERM·SIGHUP이 와도 원래대로 돌려 놓습니다.
+- 테마 이름과 경로의 제어 문자는 화면에 찍기 전에 지웁니다.
 
 Linux 전용인 `+new-window`·`+ssh-cache`·`+crash-report`·`+boo`는 두지 않습니다.
 
@@ -97,10 +109,10 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `font-synthetic-style` | `true`, `false`, 쉼표 목록 `bold`·`italic`·`bold-italic`(앞에 `no-`면 끔) | 모두 켬 | 글꼴에 굵은·기울임 꼴이 **없을 때** 합성합니다: 굵게는 윤곽을 부풀리고(글자 크기의 1/90px, 넣어 둔 JetBrains Mono로 보통 꼴보다 먹이 약 27% 늘게 맞춤), 기울임은 10도 비틉니다. 굵은 기울임은 둘 다. 글꼴에 그 꼴이 있으면(굵기 600 이상, 기울임·비스듬함 표시, 또는 가변 글꼴이면 그 축에 `font-variation-*`로 값을 준 경우) 합성하지 않습니다. `font-family-bold` 등으로 꼴의 글꼴을 따로 정했거나 `font-style-*`에 이름을 줬으면 그 꼴로 보고 합성하지 않으며, `font-style-* = false`로 끈 꼴은 보통 꼴 그대로입니다. 끄면 없는 꼴은 보통 꼴로 그립니다. `bold-italic`은 따로 켜고 끕니다(`no-bold`만으로는 굵은 기울임이 안 꺼집니다). 대체 글꼴·`font-codepoint-map` 글꼴의 글자에는 합성하지 않습니다 |
 | `font-thicken` | `true`, `false` | `false` | 글자를 두껍게 그립니다. Ghostty에서는 macOS 전용이지만 b-terminal은 윤곽을 부풀리는 방식(swash `embolden`)이라 어느 OS에서나 됩니다. macOS의 두껍게 그리기(CoreText)와 알고리즘이 달라 모양이 똑같지는 않습니다 |
 | `font-thicken-strength` | 0~255 | `255` | `font-thicken` 강도. Ghostty처럼 `0`도 두껍게 하는 가장 약한 값이고(끄는 값이 아님), `font-thicken = false`면 효과가 없습니다. 부풀리는 양은 `(0.015 + 0.05 × 강도/255) × 화면 배율`px입니다. 배율 2에서 JetBrains Mono 'a'의 먹이 `0`은 약 3%, `255`는 약 12.5% 늘었습니다(한 글자로 잰 값, macOS 두껍게 그리기와 견준 값 아님). 범위 밖이면 경고하고 앞 값을 둡니다 |
-| `window-title-font-family` | 글꼴 이름 | 비움(macOS: 시스템 UI 글꼴, 그 밖: 터미널 글꼴) | 탭 줄 제목을 그릴 글꼴입니다. 고정폭이 아니어도 되고, 글자마다 글꼴이 정한 폭으로 자리를 잡아 탭 너비·잘림(`…`)도 그 실제 폭으로 셉니다. 글꼴 크기는 13pt(Ghostty처럼 시스템 기본 크기)이고 터미널 글꼴 크기(`font-size`, 확대·축소)를 따르지 않습니다. 탭 줄의 높이·구분선·안 읽음 점·진행 막대도 이 글꼴 기준이라 터미널 글꼴을 키워도 같습니다(탭 폭에는 상한이 없고 창 폭을 탭 수로 고르게 나눕니다). 제목 글꼴에 없는 글자(한글·기호·이모지)는 터미널 기본 글꼴 다음 터미널과 같은 대체 순서로 찾고, 제목 글꼴이 비례폭이면 한글은 그 대체 글꼴의 폭, 색 이모지는 그려지는 글리프 폭만큼 나아갑니다(고정폭이면 터미널처럼 두 칸). 없는 이름이면 경고하고 터미널 글꼴로 그립니다. 비우면 macOS에서는 시스템 UI 글꼴(SF, `.SF NS`·`System Font` 이름으로 찾습니다)로 그리고, 찾지 못하면 경고 없이 터미널 글꼴로 그립니다. 시스템 글꼴 이름은 `unsafe` 없이 시스템에 물을 수 없어 이름 목록으로 찾습니다. 설정을 다시 읽으면 바뀝니다. macOS 창 제목 막대(AppKit이 그리는 제목)와 확인 막대·팔레트 같은 다른 화면 글은 바뀌지 않습니다. 제목 글꼴을 읽지 못해 터미널 글꼴로 그릴 때는 탭 줄도 터미널 글꼴 기준으로 셉니다 |
+| `window-title-font-family` | 글꼴 이름 | 비움(macOS: 시스템 UI 글꼴, 그 밖: 터미널 글꼴) | 탭 줄 제목을 그릴 글꼴입니다. 고정폭이 아니어도 되고, 글자마다 글꼴이 정한 폭으로 자리를 잡아 탭 너비·잘림(`…`)도 그 실제 폭으로 셉니다. 글꼴 크기는 13pt(Ghostty처럼 시스템 기본 크기)이고 터미널 글꼴 크기(`font-size`, 확대·축소)를 따르지 않습니다. 탭 줄의 높이·구분선·안 읽음 점·진행 막대도 이 글꼴 기준이라 터미널 글꼴을 키워도 같습니다(탭 폭에는 상한이 없고 창 폭을 탭 수로 고르게 나눕니다). 제목 글꼴에 없는 글자(한글·기호·이모지)는 터미널 기본 글꼴 다음 터미널과 같은 대체 순서로 찾고, 제목 글꼴이 비례폭이면 한글은 그 대체 글꼴의 폭, 색 이모지는 그려지는 글리프 폭만큼 나아갑니다(고정폭이면 터미널처럼 두 칸). 없는 이름이면 경고하고 터미널 글꼴로 그립니다. 비우면 macOS에서는 시스템 UI 글꼴(SF, `.SF NS`·`System Font` 이름으로 찾습니다)로 그리고, 찾지 못하면 경고 없이 터미널 글꼴로 그립니다. 설정을 다시 읽으면 바뀝니다. macOS 창 제목 막대(AppKit이 그리는 제목)와 확인 막대·팔레트 같은 다른 화면 글은 바뀌지 않습니다. 제목 글꼴을 읽지 못해 터미널 글꼴로 그릴 때는 탭 줄도 터미널 글꼴 기준으로 셉니다 |
 | `font-shaping-break` | `cursor`, `no-cursor`, `true`, `false` | `cursor` | 합자를 끊는 자리. `cursor`는 커서 칸에서 합자를 풀어 보입니다. `no-cursor`면 커서 밑에서도 합자를 유지합니다 |
 | `adjust-icon-height` | `10%` 또는 포인트 | 없음 | Nerd Font 아이콘(사설 영역 글자, 파워라인 도형 U+E0B0~U+E0D7 제외)이 넘지 않을 높이를 셀 높이 기준으로 바꿉니다. 양수는 키우고 음수는 줄이며 원래 자리의 가운데에 둡니다. 키울 때는 칸 폭에서 멈추고, 이미 칸보다 넓은 아이콘은 더 키우지 않습니다(Ghostty의 아이콘 맞춤 표를 그대로 옮기지는 않았습니다) |
-| `theme` | 테마 이름, 절대 경로(`~/`로 시작하면 홈 기준, Ghostty 1.4), `light:…,dark:…` | 없음 | 찾는 곳: `~/.config/b-terminal/themes`, 그다음 앱에 넣어 둔 913개([assets/themes-README.md](../assets/themes-README.md), `b-terminal --list-themes`). 이름은 띄어쓰기·대소문자를 무시합니다(`Tokyo Night` = `TokyoNight`)`light:…,dark:…`는 시스템이 밝음·어두움을 바꾸면 열려 있는 모든 창·칸에서 바로 다시 골라집니다(설정 파일은 다시 읽지 않고, 테마 파일만 다시 읽음). 테마가 하나뿐이면 색은 그대로입니다(모드 2031을 켠 칸에는 시스템 모양이 바뀌었다고 알립니다, 아래 "색 구성표 보고") |
+| `theme` | 테마 이름, 절대 경로(`~/`로 시작하면 홈 기준, Ghostty 1.4), `light:…,dark:…` | 없음 | 찾는 곳: `~/.config/b-terminal/themes`, 그다음 앱에 넣어 둔 913개([assets/themes-README.md](../assets/themes-README.md), `b-terminal --list-themes`). 이름은 띄어쓰기·대소문자를 무시합니다(`Tokyo Night` = `TokyoNight`). `light:…,dark:…`는 시스템이 밝음·어두움을 바꾸면 열려 있는 모든 창·칸에서 바로 다시 골라집니다(설정 파일은 다시 읽지 않고, 테마 파일만 다시 읽음). 테마가 하나뿐이면 색은 그대로입니다(모드 2031을 켠 칸에는 시스템 모양이 바뀌었다고 알립니다, 아래 "색 구성표 보고") |
 | `background` / `foreground` | 색 값 | Ghostty 기본 | 테마 위에 덮습니다. 색 값은 Ghostty처럼 `#rgb`·`#rrggbb`·`#rrrgggbbb`·`#rrrrggggbbbb`, `#` 없는 `rgb`·`rrggbb`, `rgb:r/g/b`, `rgbi:r/g/b`, X11 색 이름(`+list-colors`의 782개, 대소문자 무시, 이름 안 빈칸은 표대로)입니다. 이 문서의 모든 색 키가 같은 값을 받습니다. 읽지 못하는 값은 경고하고 기본값을 둡니다. `#fff`는 `#ffffff`입니다(터미널 색 OSC는 xterm처럼 `#f0f0f0`) |
 | `palette` | `N=색 값`(N은 0~255, 10진수나 `0x`·`0o`·`0b`) | Ghostty 기본 | 16~255번은 xterm 표이고, `palette-generate`를 켜면 만든 색입니다. 직접 정한 번호가 늘 이깁니다 |
 | `broadcast-group-colors` | `N=색 값`(N은 0~15, 되풀이) | 열여섯 색(0번 주황 `#ff7800`, 1번 파랑 `#3584e4` …) | 입력 함께 보내기 묶음 N의 테두리 색입니다. `palette`처럼 되풀이해 정한 번호만 바꿉니다. Ghostty 열린 PR #13745의 같은 이름 설정을 따랐고, 기본 열여섯 색도 그 PR과 같습니다 |
@@ -120,7 +132,7 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `vt-kam-allowed` | `true` `false` | `false` | 프로그램이 키보드 잠금 모드(KAM, `CSI 2 h`)로 사람의 키 입력을 막을 수 있게 합니다. `CSI 2 l`이나 초기화(RIS)로 풀리고, 잠가 놓고 죽은 프로그램이 있으면 그 탭은 입력을 받지 못하니(탭 닫기·앱 단축키는 됩니다) 필요한 사람만 켜세요. 꺼져 있어도 `CSI 2 h`는 모드 상태로 남아 DECRQM(`CSI 2 $ p`)이 `1`을 답합니다(Ghostty와 같음). 새로 연 칸부터 적용 |
 | `vt-window-resize-allowed` | `true` `false` | `false` | 프로그램이 `CSI 8 ; 행 ; 열 t`로 창 크기를 바꾸게 합니다. 0이나 빠진 쪽은 그대로 두고, 40열 × 10행보다 작게는 줄이지 않고 화면보다 크게는 키우지 않습니다. 창에 탭이 하나이고 분할이 없고 퀵 터미널·전체 화면·최대화가 아닐 때만 따릅니다. 새로 연 칸부터 적용 |
 | `vt-xt-checksum-report` | `true` `false` | `false` | 프로그램이 DECRQCRA(`CSI Pi ; Pg ; Pt ; Pl ; Pb ; Pr * y`)로 화면 사각 영역의 체크섬을 물으면 `DCS Pi ! ~ XXXX ST`로 답합니다. 터미널 시험 도구(esctest·vttest)가 화면 내용을 확인하는 데 씁니다. **기본은 꺼짐**입니다. 칸 하나씩 물으면 화면 전체(다른 프로그램의 출력 포함)를 읽어 갈 수 있기 때문입니다. 꺼져 있으면 답하지 않고 XTCHECKSUM(`CSI Ps # y`)도 무시합니다. 쪽 번호(Pg)는 한 쪽뿐이라 무시합니다. 읽기 전용 칸도 답합니다. 새로 연 칸부터 적용(`btctl reload-config`는 돌고 있는 칸을 바꾸지 않습니다) |
-| `vt-xt-checksum-extension` | `negate` `attributes` `trim` `undrawn` `full`(앞에 `no-`, 쉼표로 이음, `true`·`false`는 모두 켬·끔) | `negate,attributes,trim,no-undrawn,no-full` | 체크섬 계산법의 기본이며 초기화(RIS)·소프트 리셋(DECSTR) 뒤에 이 값으로 돌아옵니다(프로그램이 XTCHECKSUM으로 바꾼 것은 그때까지). 기본은 DEC 단말의 계산입니다. `negate` 합을 뒤집음, `attributes` 칸마다 굵게·밑줄·반전·숨김을 더함, `trim` 첫 칸이 아닌 일반 빈칸을 뺌, `undrawn` 쓴 적 없는 칸을 빈칸으로 셈, `full` DEC 8비트 값 대신 코드포인트 전체. esctest의 `--xterm-checksum`은 `no-negate,no-attributes,no-trim,full`입니다. 쓴 적 없는 칸은 글자를 찍은 적 없는 칸(지우거나 밀어서 생긴 칸, 탭이 지나간 칸)이고 찍은 빈칸은 쓴 칸입니다(Ghostty와 같음). 칸마다 더하는 표시에는 깜박임(0x40)·DECSCA 보호(0x04)도 들어갑니다. 새로 연 칸부터 적용 원점 모드(DECOM)에서는 위 여백·왼쪽 여백(DECSLRM)을 읽습니다. |
+| `vt-xt-checksum-extension` | `negate` `attributes` `trim` `undrawn` `full`(앞에 `no-`, 쉼표로 이음, `true`·`false`는 모두 켬·끔) | `negate,attributes,trim,no-undrawn,no-full` | 체크섬 계산법의 기본이며 초기화(RIS)·소프트 리셋(DECSTR) 뒤에 이 값으로 돌아옵니다(프로그램이 XTCHECKSUM으로 바꾼 것은 그때까지). 기본은 DEC 단말의 계산입니다. `negate` 합을 뒤집음, `attributes` 칸마다 굵게·밑줄·반전·숨김을 더함, `trim` 첫 칸이 아닌 일반 빈칸을 뺌, `undrawn` 쓴 적 없는 칸을 빈칸으로 셈, `full` DEC 8비트 값 대신 코드포인트 전체. esctest의 `--xterm-checksum`은 `no-negate,no-attributes,no-trim,full`입니다. 쓴 적 없는 칸은 글자를 찍은 적 없는 칸(지우거나 밀어서 생긴 칸, 탭이 지나간 칸)이고 찍은 빈칸은 쓴 칸입니다(Ghostty와 같음). 칸마다 더하는 표시에는 깜박임(0x40)·DECSCA 보호(0x04)도 들어갑니다. 원점 모드(DECOM)에서는 위 여백·왼쪽 여백(DECSLRM)을 읽습니다. 새로 연 칸부터 적용 |
 | `term` | 글 | `xterm-256color` | 칸의 `TERM` 값. **Ghostty의 기본은 `xterm-ghostty`지만 b-terminal에는 그 terminfo가 없어** 지금 값(`xterm-256color`)을 지킵니다. 많은 시스템이 `xterm-ghostty`를 몰라 `tput`·`vim`이 깨질 수 있으니, 그 terminfo를 직접 깔았을 때만 바꾸세요. 빈 값은 기본으로 되돌립니다. 프로그램이 XTGETTCAP(`DCS + q 544E ST`)으로 `TN`을 물으면 이 값을 답합니다. `env = TERM=…`가 이 값보다 이깁니다. 새로 연 칸부터 적용 |
 | `env` | `KEY=VALUE` (여러 번) | (없음) | 칸을 띄울 때 환경에 더할 변수. 같은 키를 또 쓰면 덮고, `KEY=`는 맵에서 그 키를 지우고(앱이 물려받은 환경 변수를 지우지는 않습니다), 빈 값(`env =`)은 맵 전체를 비웁니다. **b-terminal이 넣는 변수(`TERM`·`COLORTERM`·`TERM_PROGRAM`·`BT_SOCKET`·`BT_TAB_ID`·셸 통합의 `ZDOTDIR`)와 겹치면 `env`가 이깁니다**(Ghostty와 같음). `BT_SOCKET`·`BT_TAB_ID`·`ZDOTDIR`을 덮으면 `btctl`이나 셸 통합이 안 될 수 있습니다. 새로 연 칸부터 적용 |
 | `input` | `raw:글` `path:파일` 또는 접두사 없는 글 (여러 번) | (없음) | 새 칸을 띄운 직후 PTY에 보낼 데이터. 모든 새 칸(탭·창·분할)에 보내고, 여러 줄은 사이에 줄바꿈 없이 이어 붙입니다. `raw:`는 Zig 문자열 이스케이프(`\n \r \t \\ \' \"`, `\xNN` 바이트, `\u{코드포인트}`)를 풀고 그 밖의 `\`는 경고합니다. `path:`는 보통 파일만 읽고(상대 경로는 설정 파일 폴더 기준, `~/` 지원) 칸을 띄울 때마다 읽습니다. **`raw:`와 파일을 합친 크기는 10MiB까지**이고, 파일이 없거나 못 읽거나 상한을 넘으면 경고(로그)하고 하나도 보내지 않습니다. 제어 문자가 셸에서 명령을 실행시킬 수 있으니 조심하세요. 값은 설정만 정하고 터미널 출력은 바꾸지 못합니다. 빈 값은 목록을 비웁니다. 새로 연 칸부터 적용 |
@@ -131,15 +143,15 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `cursor-invert-fg-bg` / `selection-invert-fg-bg` | `true` / `false` | 아무것도 하지 않음 | Ghostty 1.2 이전의 옛 키입니다. `true`(`1`·`t`·`T`도 같음)면 그 줄 자리에서 `cursor-color = cell-foreground`·`cursor-text = cell-background`, `selection-foreground = cell-background`·`selection-background = cell-foreground`로 바꿉니다. `false`는 앞에 정한 값도 건드리지 않습니다. 뒤에 오는 새 키가 다시 덮습니다 |
 | `bold-is-bright` | `true` / `false` | `false` | Ghostty 기본과 같게 끔 |
 | `bold-color` | 색 값, `bright` | 없음 | 굵은 글자의 색(Ghostty 1.2). 색을 주면 굵은 기본 글자색(기본 글자색과 같은 24비트 색 포함)이 그 색이 되고, 나머지 굵은 0~7번 색은 밝은 8~15번 색이 됩니다. `bright`는 색 없이 굵은 0~7번 색만 밝게 올립니다(`bold-is-bright = true`와 같음). 값을 비우면 기본 |
-| `faint-opacity` | `0`~`1` | `0.5` | 흐린 글자(SGR 2)의 불투명도(Ghostty 1.2). 1이면 그대로, 0이면 바탕에 묻혀 보이지 않습니다. 범위 밖은 가까운 값으로 묶습니다. 전에는 0.6 고정이었습니다. 반전·고르기·찾기·최소 명암비로 글자색을 정한 마지막에 그 색에 겁니다(Ghostty처럼) |
+| `faint-opacity` | `0`~`1` | `0.5` | 흐린 글자(SGR 2)의 불투명도(Ghostty 1.2). 1이면 그대로, 0이면 바탕에 묻혀 보이지 않습니다. 범위 밖은 가까운 값으로 묶습니다. 반전·고르기·찾기·최소 명암비로 글자색을 정한 마지막에 그 색에 겁니다(Ghostty처럼) |
 | `search-background` / `search-foreground` | 색 값, `cell-foreground`, `cell-background` | `#ffe082` / `#000000` | 찾기에 맞은 칸의 바탕·글자색(지금 고른 곳 말고 나머지). `cell-*`는 그 칸의 글자색·바탕색 |
 | `mark1-foreground` `mark1-background` `mark2-foreground` `mark2-background` `mark3-foreground` `mark3-background` | 색 값 | `#000000` / `#98d3cb`, `#000000` / `#f2dcd3`, `#000000` / `#f274bc` | kitty `mark1_foreground`~`mark3_background`의 기본. `toggle_marker`가 칠한 칸의 글자색·바탕색입니다. 고른 칸과 찾기에 맞은 칸이 마커보다 앞섭니다. 테마 파일에도 쓸 수 있습니다 |
 | `search-selected-background` / `search-selected-foreground` | 색 값, `cell-foreground`, `cell-background` | `#f2a57e` / `#000000` | 지금 고른 맞은 곳(Enter로 옮겨 다니는 것)의 바탕·글자색 |
 | `selection-clear-on-typing` | `true` / `false` | `true` | 글을 치면 고른 영역을 지웁니다(IME 조합을 시작할 때도). 끄면 지우지 않지만 Esc는 지웁니다. 붙여넣기는 이 값과 상관없이 지웁니다 |
 | `selection-clear-on-copy` | `true` / `false` | `false` | 복사 명령(단축키·메뉴·`right-click-action`의 복사)으로 복사한 뒤 고른 영역을 지웁니다. `copy-on-select`의 자동 복사는 지우지 않습니다 |
-| `custom-shader` | 경로 (여러 번) | (없음) | 화면 위에 돌릴 Shadertoy 꼴 GLSL 셰이더 파일. 적은 순서대로 돌립니다. 앞에 `?`를 붙이면 파일이 없어도 오류가 아닙니다. 상대 경로는 그 줄이 있는 설정 파일의 폴더 기준이고 `~/`를 지원합니다. 빈 값은 목록을 비웁니다. 파일 하나는 1MiB까지이고 UTF-8이 아니면 건너뜁니다. **GPU 길(macOS 기본)에서만 돕니다**. `BT_GPU=0`이나 GPU 길이 맞추지 못하는 설정이면 경고 한 줄을 남기고 쓰지 않습니다. 컴파일에 실패한 셰이더는 로그와 설정 경고(줄 번호 포함)를 남기고 건너뜁니다. 셰이더는 칸(분할)마다 돕니다(Ghostty와 같음): 칸마다 그 칸의 바깥 사각형(여백 포함)을 칸 크기 텍스처로 떼어 `iChannel0`으로 주고, `iResolution`은 그 칸 크기, `iCurrentCursor`·`iPreviousCursor`는 그 칸의 커서(칸 왼쪽 위에서 잰 픽셀), `iFocus`는 그 칸의 초점(창에 초점이 있고 고른 칸), `iTime`·`iTimeFocus`·`iTimeCursorChange`는 그 칸의 첫 프레임부터 센 시간입니다. 탭 줄, 칸 사이 틈, 창 맨 위 비움, 팔레트·알림 띠·확인 막대·검색 막대·스크롤 막대·흐림 같은 덧그림은 셰이더 밖입니다(Ghostty는 그것들이 렌더러 밖의 OS 화면입니다). 셰이더가 덮는 것은 칸의 바탕·여백·글자·kitty 그림입니다. 칸 하나에 탭 줄이 없고 창 맨 위 비움이 없으면 칸이 창 전체라 셰이더 입력 영역이 창 전체입니다. 기본 macOS 창은 제목 막대 밑 비움이 있어 칸 하나여도 그 띠가 셰이더 밖입니다. 칸 수만큼 셰이더 패스가 늘고, 칸 크기 텍스처는 같은 크기의 칸끼리 한 벌을 나눠 씁니다. 셰이더가 하나면 한 벌이 한 장(마지막 패스가 대상의 칸 사각형에 곧바로 그립니다)이고, 둘 이상이면 앞·뒤 두 장입니다. 칸이 창 전체가 아니면 합친 화면을 담는 창 크기 텍스처가 하나 더 듭니다(기본 macOS 창은 칸 하나여도 그렇습니다). 셰이더 소스가 `gl_FragCoord`를 직접 써도 칸 안 좌표를 받습니다. 이 Mac(창 2000×1360px, 셰이더 하나)에서 잰 footprint는 칸 하나 약 121MB, 칸 셋 약 154MB(움직일 때 약 139MB, 179MB)였습니다. 셰이더를 창 전체에 한 번 돌리던 0.44.0보다 칸 하나 약 +13MB, 칸 셋 약 +34MB(움직일 때 +32MB, +50MB)이고, 이 가운데 약 10MB는 셰이더를 건 창이 늘 쓰는 셋째 그림판입니다(마지막 프레임이 화면에 붙지 않던 버그의 고침). 셰이더가 없으면 텍스처는 늘지 않습니다(실험 E20·E21·E22). OSC 4·10·12로 프로그램이 바꾼 색은 셰이더에 넘어가지 않습니다(바탕색 OSC 11은 넘어감). 설정을 다시 읽으면 셰이더도 다시 읽고 시간이 0부터 갑니다. GLSL 오류는 곧바로 경고로 보이고, 파이프라인 만들기는 다른 스레드에서 돌아 창 열기와 설정 다시 읽기를 막지 않습니다. 처음 보는 셰이더는 컴파일이 끝날 때까지(이 Mac에서 0.2초 안팎) 셰이더 없이 그려지고, 끝나면 다음 프레임부터 돕니다. 설정을 다시 읽을 때는 새 컴파일이 끝날 때까지 돌던 셰이더가 계속 돕니다 |
+| `custom-shader` | 경로 (여러 번) | (없음) | 화면 위에 돌릴 Shadertoy 꼴 GLSL 셰이더 파일. 적은 순서대로 돌립니다. 앞에 `?`를 붙이면 파일이 없어도 오류가 아닙니다. 상대 경로는 그 줄이 있는 설정 파일의 폴더 기준이고 `~/`를 지원합니다. 빈 값은 목록을 비웁니다. 파일 하나는 1MiB까지이고 UTF-8이 아니면 건너뜁니다. **GPU 길(macOS 기본)에서만 돕니다**. `BT_GPU=0`이나 GPU 길이 맞추지 못하는 설정이면 경고 한 줄을 남기고 쓰지 않습니다. 컴파일에 실패한 셰이더는 로그와 설정 경고(줄 번호 포함)를 남기고 건너뜁니다. 셰이더는 칸(분할)마다 돕니다(Ghostty와 같음): 칸마다 그 칸의 바깥 사각형(여백 포함)을 칸 크기 텍스처로 떼어 `iChannel0`으로 주고, `iResolution`은 그 칸 크기, `iCurrentCursor`·`iPreviousCursor`는 그 칸의 커서(칸 왼쪽 위에서 잰 픽셀), `iFocus`는 그 칸의 초점(창에 초점이 있고 고른 칸), `iTime`·`iTimeFocus`·`iTimeCursorChange`는 그 칸의 첫 프레임부터 센 시간입니다. 탭 줄, 칸 사이 틈, 창 맨 위 비움, 팔레트·알림 띠·확인 막대·검색 막대·스크롤 막대·흐림 같은 덧그림은 셰이더 밖입니다(Ghostty는 그것들이 렌더러 밖의 OS 화면입니다). 셰이더가 덮는 것은 칸의 바탕·여백·글자·kitty 그림입니다. 칸 하나에 탭 줄이 없고 창 맨 위 비움이 없으면 칸이 창 전체라 셰이더 입력 영역이 창 전체입니다. 기본 macOS 창은 제목 막대 밑 비움이 있어 칸 하나여도 그 띠가 셰이더 밖입니다. 칸 수만큼 셰이더 패스가 늘고, 칸 크기 텍스처는 같은 크기의 칸끼리 한 벌을 나눠 씁니다. 셰이더가 하나면 한 벌이 한 장(마지막 패스가 대상의 칸 사각형에 곧바로 그립니다)이고, 둘 이상이면 앞·뒤 두 장입니다. 칸이 창 전체가 아니면 합친 화면을 담는 창 크기 텍스처가 하나 더 듭니다(기본 macOS 창은 칸 하나여도 그렇습니다). 셰이더 소스가 `gl_FragCoord`를 직접 써도 칸 안 좌표를 받습니다. 이 Mac(창 2000×1360px, 셰이더 하나)에서 잰 footprint는 칸 하나 약 121MB, 칸 셋 약 154MB(움직일 때 약 139MB, 179MB)였습니다. 셰이더를 창 전체에 한 번 돌리던 0.44.0보다 칸 하나 약 +13MB, 칸 셋 약 +34MB(움직일 때 +32MB, +50MB)이고, 이 가운데 약 10MB는 셰이더를 건 창이 늘 쓰는 셋째 그림판입니다. 셰이더가 없으면 텍스처는 늘지 않습니다(실험 E20·E21·E22). OSC 4·10·12로 프로그램이 바꾼 색은 셰이더에 넘어가지 않습니다(바탕색 OSC 11은 넘어감). 설정을 다시 읽으면 셰이더도 다시 읽고 시간이 0부터 갑니다. GLSL 오류는 곧바로 경고로 보이고, 파이프라인 만들기는 다른 스레드에서 돌아 창 열기와 설정 다시 읽기를 막지 않습니다. 처음 보는 셰이더는 컴파일이 끝날 때까지(이 Mac에서 0.2초 안팎) 셰이더 없이 그려지고, 끝나면 다음 프레임부터 돕니다. 설정을 다시 읽을 때는 새 컴파일이 끝날 때까지 돌던 셰이더가 계속 돕니다 |
 | `custom-shader-animation` | `true` / `false` / `always` | `true` | 셰이더를 움직이는 때. `true`는 초점이 있는 칸만(초점이 없는 칸의 셰이더는 그 칸의 내용이 바뀌거나 초점이 바뀔 때만 다시 그려져 멈춰 보입니다), `false`는 칸 내용이 바뀔 때만 그리고, `always`는 초점과 상관없이 모든 칸이 늘 움직입니다. 셰이더가 하나도 없으면 어느 값이든 움직이지 않습니다. 움직이는 동안은 8ms 간격으로 그리기를 깨웁니다(Ghostty `draw_interval_ms`). 가려진 창은 움직이지 않습니다. 움직이는 동안 가만히 둔 창도 CPU를 조금 씁니다(M2 Pro에서 코어 하나의 약 5%). 다른 값은 경고하고 앞 값을 둡니다 |
-| `macos-applescript` | `true` / `false` | `true` | macOS 앱 묶음에서 AppleScript 사전을 씁니다(Ghostty 1.4). 객체는 `application` → `window` → `tab` → `terminal`이고(`id`·`name`·`working directory`·`selected tab`·`focused terminal` 등), 명령은 `new window`, `new tab [in 창]`, `focus 터미널`, `activate window 창`, `select tab 탭`, `input text "글" to 터미널`, `send key "키" [modifiers "shift,control,option,command"] [action press|release] to 터미널`, `split 터미널 direction right|left|down|up`(새 터미널을 돌려줍니다), `close 터미널`, `close tab 탭`, `close window 창`, `perform action "동작" on 터미널`(참·거짓을 돌려줍니다)입니다. `input text`는 붙여넣기와 같은 길이라 괄호 붙여넣기를 켠 프로그램에는 `ESC[200~`…`ESC[201~`로 감싸고, 글 안의 `ESC[201~`는 지웁니다. 괄호 붙여넣기가 꺼져 있는데 여러 줄이면 붙여넣기 보호(`clipboard-paste-protection`)가 확인 막대를 띄우고 스크립트는 오류를 받습니다. 읽기 전용 칸에는 넣지 않습니다. 한 번에 1MiB까지입니다. `send key`의 키 이름은 Ghostty의 `Ghostty.Input.Key` 이름 그대로입니다(`enter`, `tab`, `escape`, `a`, `digit1`, `arrowUp`, `f1`, `numpad5` 등 175개. 대소문자를 가리고 `Enter`·`return`·`arrow_up`은 오류입니다). 사람이 누른 키와 같은 인코더와 키 묶음(keybind)·`key-remap`을 지나므로 kitty 키보드 프로토콜·DECCKM·`macos-option-as-alt`를 그대로 따르고(스크립트의 `option`은 왼쪽 Option입니다), 붙여넣기 보호는 거치지 않습니다. 그래서 `input text "ls"` 다음 `send key "enter"`로 명령이 실행됩니다. 키 묶음에 걸린 키(예: ⌘T)는 묶음이 먹고 그 동작을 합니다(동작은 그 칸을 고른 칸으로 만든 뒤 합니다). `action release`는 프로그램이 kitty 키보드 프로토콜의 이벤트 종류 보고를 켰고 같은 키의 누름을 프로그램에 보냈을 때만 나갑니다. 자판 배열은 미국으로 보고 죽은 키는 쓰지 않습니다(Ghostty는 지금 입력 소스를 씁니다). 읽기 전용 칸과 확인·검색·팔레트·제목 막대가 열린 창에는 보내지 않고 오류를 돌려줍니다. 키 이름·수식 키 오류는 `-10000`(`errAEEventFailed`)과 알 수 없는 이름을 알리는 글입니다(Ghostty는 `-1700`). `split`은 `btctl new --split`과 같은 길입니다. `close`·`close tab`·`close window`는 Ghostty처럼 확인 막대 없이 바로 닫고(실행 중인 프로그램이 묻지 않고 끝납니다) 되살리기 목록에도 넣지 않습니다. 마지막 칸·창을 닫으면 앱이 끝나는지는 `quit-after-last-window-closed`를 따릅니다. 끄면 모든 명령과 객체 조회가 "꺼져 있다"는 오류를 돌려줍니다(설정을 다시 읽으면 바로 따릅니다). 앱 묶음이 아닌 실행(`cargo run`)에는 사전이 없습니다. macOS는 스크립트를 보내는 앱(스크립트 편집기, 터미널의 `osascript` 등)마다 처음에 자동화 허락을 묻고, 허락은 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 지웁니다. `perform action`은 `keybind`와 같은 동작 글(`new_split:right`, `goto_tab:2`, `toggle_fullscreen`, `text:...` 등)을 키 묶음과 같은 해석기로 읽어 그 칸을 고른 칸으로 만든 뒤 실행하고, 했으면 `true`를 돌려줍니다. 지금 할 수 없는 동작(고른 글이 없는데 `copy_to_clipboard`, 찾는 중이 아닌데 `navigate_search`, 대체 화면의 `clear_screen` 등 키 묶음의 `performable:`과 같은 판단)은 `false`입니다. 모르는 동작·인자가 틀린 동작·`unbind`·`all:` 같은 접두사가 붙은 글은 Ghostty처럼 오류가 아니라 `false`입니다. 키 테이블·키 순서 동작(`activate_key_table`·`deactivate_key_table`·`deactivate_all_key_tables`·`activate_key_table_once`·`end_key_sequence`)은 사람이 치던 키 순서를 건드리므로 스크립트에서는 `false`입니다. 글은 4096바이트까지입니다. `send key`와 같이 읽기 전용 칸(키 묶음 동작도 하지 않습니다)과 확인·검색·팔레트·제목 막대가 열린 창에는 실행하지 않고 오류를 돌려줍니다. `text:`·`csi:`·`esc:`는 붙여넣기 보호 없이 바이트를 칸에 쓰고, `close_*`·`quit`은 사람이 키로 누를 때와 같이 확인 설정(`confirm-close-surface`)을 따라 막대를 띄울 수 있습니다(스크립트는 `true`를 받고 막대는 사용자가 답합니다). `send mouse button 단추 [action press|release] [modifiers "shift,control,option,command"] to 터미널`(단추는 `left button`·`right button`·`middle button`), `send mouse position x X y Y [modifiers "..."] to 터미널`, `send mouse scroll x X y Y [precision true|false] [momentum none|began|changed|ended|cancelled|may begin|stationary] to 터미널`은 결과가 없습니다. 위치는 그 칸 왼쪽 위에서 잰 점 좌표이고 화면 배율을 곱한 픽셀로 바뀌며, 칸 밖 값은 칸 안으로 잘립니다. 위치를 한 번도 보내지 않았으면 칸 왼쪽 위 (0, 0)입니다(Ghostty 사전은 이 값을 "픽셀"이라 적지만 코어가 배율을 곱합니다). 앞 위치에서 가로·세로 모두 1픽셀 미만으로 움직인 위치는 움직임으로 치지 않습니다(Ghostty와 같음). 사람의 마우스와 같은 처리를 지나므로 프로그램이 마우스 보고를 켰으면 `ESC[<...M` 같은 사람의 마우스와 같은 바이트가 가고(스크립트의 `shift`는 `mouse-shift-capture`를 따릅니다), 켜지 않았으면 왼쪽 단추로 글을 고르고(한 번·두 번·세 번 누르기와 끌기, 사각 고르기는 `option`), 놓을 때 `copy-on-select`와 `cursor-click-to-move`를 하며, `command`를 누른 채 링크 위를 누르면 링크를 엽니다. 오른쪽 단추는 `right-click-action`이 `copy`나 `copy-or-paste`(고른 글이 있을 때)면 복사합니다. 휠은 마우스 보고 중이면 단추 4·5(세로)·6·7(가로), 대체 화면이면 화살표, 아니면 스크롤백이고, 한 번에 사람처럼 최대 10번까지 보냅니다. 스크롤 값은 Ghostty처럼 `precision true`면 픽셀(`mouse-scroll-multiplier`의 `precision` 배율), 아니면 눈금 수(`discrete` 배율, macOS는 크기를 1 이상으로 올립니다)이고 `momentum`은 Ghostty 코어가 읽지 않아 읽고 버립니다. 마우스 상태(위치·누름 기록·눌린 단추·고르는 중·휠 누적)는 칸마다 스크립트용을 따로 두어 사람이 마우스로 하던 일(누름 횟수, 고르는 중, 포인터)과 섞이지 않습니다. 창 장식(제목 막대·탭 줄·칸 끌기 손잡이·스크롤 막대 띠)과 다른 칸을 눌러 고르는 삼키기는 지나지 않고 대상 칸으로 바로 갑니다. 클립보드를 읽는 동작(가운데 단추 붙여넣기, `right-click-action = paste`, `copy-or-paste`의 붙여넣기 쪽)과 메뉴(오른쪽 단추 메뉴, Ctrl-누르기 메뉴)는 스크립트에는 하지 않고 오류도 내지 않습니다. 읽기 전용 칸과 확인·검색·팔레트·제목 막대가 열린 창에는 오류를 돌려줍니다. 단추·수식 키 이름이 틀렸거나 좌표·스크롤 값이 유한하지 않으면(NaN, 무한) 오류입니다. `new surface configuration [from 레코드]`는 `surface configuration` 레코드(`font size`·`initial working directory`·`command`·`initial input`·`wait after command`·`environment variables`)를 돌려주고(정하지 않은 값은 글자 크기 0, 빈 글, `false`, 빈 목록), `new window`·`new tab`·`split`은 `with configuration 레코드`로 만들 새 칸 하나에만 값을 덮어씁니다(설정 파일의 값은 바꾸지 않고 다음 칸에 남지도 않으며 `btctl` 소켓 규약은 그대로입니다). `command`는 설정 `command`처럼 `/bin/sh -c "exec 명령"`으로 띄우고(문장이 여럿이면 `/bin/sh -c 'a; b'`로 감쌉니다) `wait-after-command`도 함께 켜며, 설정 `command`·`initial-command`보다 이깁니다. `initial working directory`는 절대 경로이면서 실제 폴더일 때만 쓰고 아니면 무시합니다(오류가 아닙니다). `environment variables`(`"KEY=VALUE"` 목록)는 설정 `env` 위에 덮어씁니다. `initial input`은 그 칸의 `input` 목록을 그 글 하나로 바꾸고 바이트 그대로 보냅니다(`\n` 같은 이스케이프를 풀지 않으므로 줄바꿈을 보내려면 실제 줄바꿈 문자를 넣습니다). `font size`는 그 칸에만 적용하고(0은 정하지 않음, 6~72로 잘라 씁니다. `window-inherit-font-size`보다 이기고, 켜져 있으면 그 칸에서 연 다음 새 탭이 이 크기를 이어받습니다), `wait after command`는 끝나도 칸을 남깁니다. 값의 형이 틀리거나, 글자 크기가 유한하지 않거나 음수이거나, 환경 변수 항목에 `=`가 없거나 키가 비었거나 NUL이 있거나(Ghostty는 `=`가 없을 때만 오류입니다), `command`·폴더에 NUL이 있으면 창이나 칸을 만들기 전에 오류입니다. 모르는 키는 무시하고 빈 글은 "정하지 않음"입니다. 크기 상한은 복사하기 전에 보며 `command`·폴더·환경 변수 한 항목은 각 64KiB, `initial input`은 1MiB, 환경 변수는 256개입니다. 값(명령·폴더·처음 입력·환경 변수)은 로그에 남기지 않고 길이와 개수만 남깁니다. `tab`과 `terminal`의 `name override`(`GTno`, 읽기·쓰기)는 덮어쓴 제목입니다: 읽으면 덮어쓴 제목(없으면 빈 글)이고 쓰면 덮어쓰며 빈 글을 쓰면 지웁니다. 탭은 `set_tab_title`, 칸은 `set_surface_title`과 같은 상태라 사람이 정한 제목과 섞입니다. 쓰는 글은 믿지 않는 글이라 프로그램이 정한 제목과 같이 제어 문자를 공백으로 바꾸고 200자로 자르며, 4096바이트를 넘으면 복사하기 전에 오류입니다. 값은 로그에 남기지 않습니다. 읽기 전용 칸에도 쓸 수 있고(PTY에 쓰지 않습니다), 사라진 탭·칸에 쓰면 오류입니다. `terminal`의 `pid`(전경 프로세스, 모르면 0)와 `tty`(PTY 장치 경로, 모르면 빈 글)는 읽기 전용입니다. (0.85의 설명은 `name override`를 `surface configuration`의 키처럼 적었으나 잘못이었습니다. 레코드에는 없고 `tab`·`terminal`의 속성입니다) |
+| `macos-applescript` | `true` / `false` | `true` | macOS 앱 묶음에서 AppleScript 사전을 씁니다(Ghostty 1.4). 객체는 `application` → `window` → `tab` → `terminal`이고(`id`·`name`·`working directory`·`selected tab`·`focused terminal` 등), 명령은 `new window`, `new tab [in 창]`, `focus 터미널`, `activate window 창`, `select tab 탭`, `input text "글" to 터미널`, `send key "키" [modifiers "shift,control,option,command"] [action press|release] to 터미널`, `split 터미널 direction right|left|down|up`(새 터미널을 돌려줍니다), `close 터미널`, `close tab 탭`, `close window 창`, `perform action "동작" on 터미널`(참·거짓을 돌려줍니다)입니다. `input text`는 붙여넣기와 같은 길이라 괄호 붙여넣기를 켠 프로그램에는 `ESC[200~`…`ESC[201~`로 감싸고, 글 안의 `ESC[201~`는 지웁니다. 괄호 붙여넣기가 꺼져 있는데 여러 줄이면 붙여넣기 보호(`clipboard-paste-protection`)가 확인 막대를 띄우고 스크립트는 오류를 받습니다. 읽기 전용 칸에는 넣지 않습니다. 한 번에 1MiB까지입니다. `send key`의 키 이름은 Ghostty의 `Ghostty.Input.Key` 이름 그대로입니다(`enter`, `tab`, `escape`, `a`, `digit1`, `arrowUp`, `f1`, `numpad5` 등 175개. 대소문자를 가리고 `Enter`·`return`·`arrow_up`은 오류입니다). 사람이 누른 키와 같은 인코더와 키 묶음(keybind)·`key-remap`을 지나므로 kitty 키보드 프로토콜·DECCKM·`macos-option-as-alt`를 그대로 따르고(스크립트의 `option`은 왼쪽 Option입니다), 붙여넣기 보호는 거치지 않습니다. 그래서 `input text "ls"` 다음 `send key "enter"`로 명령이 실행됩니다. 키 묶음에 걸린 키(예: ⌘T)는 묶음이 먹고 그 동작을 합니다(동작은 그 칸을 고른 칸으로 만든 뒤 합니다). `action release`는 프로그램이 kitty 키보드 프로토콜의 이벤트 종류 보고를 켰고 같은 키의 누름을 프로그램에 보냈을 때만 나갑니다. 자판 배열은 미국으로 보고 죽은 키는 쓰지 않습니다(Ghostty는 지금 입력 소스를 씁니다). 읽기 전용 칸과 확인·검색·팔레트·제목 막대가 열린 창에는 보내지 않고 오류를 돌려줍니다. 키 이름·수식 키 오류는 `-10000`(`errAEEventFailed`)과 알 수 없는 이름을 알리는 글입니다(Ghostty는 `-1700`). `split`은 `btctl new --split`과 같은 길입니다. `close`·`close tab`·`close window`는 Ghostty처럼 확인 막대 없이 바로 닫고(실행 중인 프로그램이 묻지 않고 끝납니다) 되살리기 목록에도 넣지 않습니다. 마지막 칸·창을 닫으면 앱이 끝나는지는 `quit-after-last-window-closed`를 따릅니다. 끄면 모든 명령과 객체 조회가 "꺼져 있다"는 오류를 돌려줍니다(설정을 다시 읽으면 바로 따릅니다). 앱 묶음이 아닌 실행(`cargo run`)에는 사전이 없습니다. macOS는 스크립트를 보내는 앱(스크립트 편집기, 터미널의 `osascript` 등)마다 처음에 자동화 허락을 묻고, 허락은 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 지웁니다. `perform action`은 `keybind`와 같은 동작 글(`new_split:right`, `goto_tab:2`, `toggle_fullscreen`, `text:...` 등)을 키 묶음과 같은 해석기로 읽어 그 칸을 고른 칸으로 만든 뒤 실행하고, 했으면 `true`를 돌려줍니다. 지금 할 수 없는 동작(고른 글이 없는데 `copy_to_clipboard`, 찾는 중이 아닌데 `navigate_search`, 대체 화면의 `clear_screen` 등 키 묶음의 `performable:`과 같은 판단)은 `false`입니다. 모르는 동작·인자가 틀린 동작·`unbind`·`all:` 같은 접두사가 붙은 글은 Ghostty처럼 오류가 아니라 `false`입니다. 키 테이블·키 순서 동작(`activate_key_table`·`deactivate_key_table`·`deactivate_all_key_tables`·`activate_key_table_once`·`end_key_sequence`)은 사람이 치던 키 순서를 건드리므로 스크립트에서는 `false`입니다. 글은 4096바이트까지입니다. `send key`와 같이 읽기 전용 칸(키 묶음 동작도 하지 않습니다)과 확인·검색·팔레트·제목 막대가 열린 창에는 실행하지 않고 오류를 돌려줍니다. `text:`·`csi:`·`esc:`는 붙여넣기 보호 없이 바이트를 칸에 쓰고, `close_*`·`quit`은 사람이 키로 누를 때와 같이 확인 설정(`confirm-close-surface`)을 따라 막대를 띄울 수 있습니다(스크립트는 `true`를 받고 막대는 사용자가 답합니다). `send mouse button 단추 [action press|release] [modifiers "shift,control,option,command"] to 터미널`(단추는 `left button`·`right button`·`middle button`), `send mouse position x X y Y [modifiers "..."] to 터미널`, `send mouse scroll x X y Y [precision true|false] [momentum none|began|changed|ended|cancelled|may begin|stationary] to 터미널`은 결과가 없습니다. 위치는 그 칸 왼쪽 위에서 잰 점 좌표이고 화면 배율을 곱한 픽셀로 바뀌며, 칸 밖 값은 칸 안으로 잘립니다. 위치를 한 번도 보내지 않았으면 칸 왼쪽 위 (0, 0)입니다(Ghostty 사전은 이 값을 "픽셀"이라 적지만 코어가 배율을 곱합니다). 앞 위치에서 가로·세로 모두 1픽셀 미만으로 움직인 위치는 움직임으로 치지 않습니다(Ghostty와 같음). 사람의 마우스와 같은 처리를 지나므로 프로그램이 마우스 보고를 켰으면 `ESC[<...M` 같은 사람의 마우스와 같은 바이트가 가고(스크립트의 `shift`는 `mouse-shift-capture`를 따릅니다), 켜지 않았으면 왼쪽 단추로 글을 고르고(한 번·두 번·세 번 누르기와 끌기, 사각 고르기는 `option`), 놓을 때 `copy-on-select`와 `cursor-click-to-move`를 하며, `command`를 누른 채 링크 위를 누르면 링크를 엽니다. 오른쪽 단추는 `right-click-action`이 `copy`나 `copy-or-paste`(고른 글이 있을 때)면 복사합니다. 휠은 마우스 보고 중이면 단추 4·5(세로)·6·7(가로), 대체 화면이면 화살표, 아니면 스크롤백이고, 한 번에 사람처럼 최대 10번까지 보냅니다. 스크롤 값은 Ghostty처럼 `precision true`면 픽셀(`mouse-scroll-multiplier`의 `precision` 배율), 아니면 눈금 수(`discrete` 배율, macOS는 크기를 1 이상으로 올립니다)이고 `momentum`은 Ghostty 코어가 읽지 않아 읽고 버립니다. 마우스 상태(위치·누름 기록·눌린 단추·고르는 중·휠 누적)는 칸마다 스크립트용을 따로 두어 사람이 마우스로 하던 일(누름 횟수, 고르는 중, 포인터)과 섞이지 않습니다. 창 장식(제목 막대·탭 줄·칸 끌기 손잡이·스크롤 막대 띠)과 다른 칸을 눌러 고르는 삼키기는 지나지 않고 대상 칸으로 바로 갑니다. 클립보드를 읽는 동작(가운데 단추 붙여넣기, `right-click-action = paste`, `copy-or-paste`의 붙여넣기 쪽)과 메뉴(오른쪽 단추 메뉴, Ctrl-누르기 메뉴)는 스크립트에는 하지 않고 오류도 내지 않습니다. 읽기 전용 칸과 확인·검색·팔레트·제목 막대가 열린 창에는 오류를 돌려줍니다. 단추·수식 키 이름이 틀렸거나 좌표·스크롤 값이 유한하지 않으면(NaN, 무한) 오류입니다. `new surface configuration [from 레코드]`는 `surface configuration` 레코드(`font size`·`initial working directory`·`command`·`initial input`·`wait after command`·`environment variables`)를 돌려주고(정하지 않은 값은 글자 크기 0, 빈 글, `false`, 빈 목록), `new window`·`new tab`·`split`은 `with configuration 레코드`로 만들 새 칸 하나에만 값을 덮어씁니다(설정 파일의 값은 바꾸지 않고 다음 칸에 남지도 않으며 `btctl` 소켓 규약은 그대로입니다). `command`는 설정 `command`처럼 `/bin/sh -c "exec 명령"`으로 띄우고(문장이 여럿이면 `/bin/sh -c 'a; b'`로 감쌉니다) `wait-after-command`도 함께 켜며, 설정 `command`·`initial-command`보다 이깁니다. `initial working directory`는 절대 경로이면서 실제 폴더일 때만 쓰고 아니면 무시합니다(오류가 아닙니다). `environment variables`(`"KEY=VALUE"` 목록)는 설정 `env` 위에 덮어씁니다. `initial input`은 그 칸의 `input` 목록을 그 글 하나로 바꾸고 바이트 그대로 보냅니다(`\n` 같은 이스케이프를 풀지 않으므로 줄바꿈을 보내려면 실제 줄바꿈 문자를 넣습니다). `font size`는 그 칸에만 적용하고(0은 정하지 않음, 6~72로 잘라 씁니다. `window-inherit-font-size`보다 이기고, 켜져 있으면 그 칸에서 연 다음 새 탭이 이 크기를 이어받습니다), `wait after command`는 끝나도 칸을 남깁니다. 값의 형이 틀리거나, 글자 크기가 유한하지 않거나 음수이거나, 환경 변수 항목에 `=`가 없거나 키가 비었거나 NUL이 있거나(Ghostty는 `=`가 없을 때만 오류입니다), `command`·폴더에 NUL이 있으면 창이나 칸을 만들기 전에 오류입니다. 모르는 키는 무시하고 빈 글은 "정하지 않음"입니다. 크기 상한은 복사하기 전에 보며 `command`·폴더·환경 변수 한 항목은 각 64KiB, `initial input`은 1MiB, 환경 변수는 256개입니다. 값(명령·폴더·처음 입력·환경 변수)은 로그에 남기지 않고 길이와 개수만 남깁니다. `tab`과 `terminal`의 `name override`(`GTno`, 읽기·쓰기)는 덮어쓴 제목입니다: 읽으면 덮어쓴 제목(없으면 빈 글)이고 쓰면 덮어쓰며 빈 글을 쓰면 지웁니다. 탭은 `set_tab_title`, 칸은 `set_surface_title`과 같은 상태라 사람이 정한 제목과 섞입니다. 쓰는 글은 믿지 않는 글이라 프로그램이 정한 제목과 같이 제어 문자를 공백으로 바꾸고 200자로 자르며, 4096바이트를 넘으면 복사하기 전에 오류입니다. 값은 로그에 남기지 않습니다. 읽기 전용 칸에도 쓸 수 있고(PTY에 쓰지 않습니다), 사라진 탭·칸에 쓰면 오류입니다. `terminal`의 `pid`(전경 프로세스, 모르면 0)와 `tty`(PTY 장치 경로, 모르면 빈 글)는 읽기 전용입니다. `name override`는 `surface configuration` 레코드에 없고 `tab`·`terminal`의 속성입니다 |
 | `macos-auto-secure-input` | `true` / `false` | `true` | macOS에서 암호 입력을 알아채면(PTY의 termios가 줄 단위 입력이고 되울림이 꺼짐, 200ms마다 살핌) 그 칸이 초점일 때 보안 키보드 입력을 켭니다. 앱이 뒤로 가면 끄고 앞으로 오면 다시 켭니다. 끄면 칸 단위로는 켜지 않고 `toggle_secure_input`도 아무 일이 없습니다. 자물쇠 커서는 이 값과 상관없이 그려집니다. ssh 너머의 암호는 알아채지 못합니다(Ghostty도 같음). 앱 메뉴 `보안 키보드 입력`(앱 전체로 켬, 다음 실행에도 남음)은 이 값과 상관없습니다. macOS 밖에서는 자물쇠 커서만 있습니다 |
 | `macos-secure-input-indication` | `true` / `false` | `true` | 보안 입력이 켜져 있는 동안 창 오른쪽 위에 자물쇠 표시를 그립니다(누르면 설명이 뜨는 것은 없음) |
 | `cursor-style` | `block` `bar` `underline` `block_hollow` | `block` | 프로그램이 바꾸면 그쪽이 이깁니다. 암호 입력 중에는 자물쇠입니다 |
@@ -156,7 +168,7 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `window-decoration` | `auto` `client` `server` `none` `true` `false` | `auto` | `none`(또는 `false`)이면 제목 막대·테두리 없는 창을 만들고, 켜 둔 창도 설정을 다시 읽을 때 바뀝니다(퀵 터미널 창은 늘 테두리가 없음). `auto`·`client`·`server`(`true`)는 모두 기본 꾸밈입니다. 제목 막대만 감추고 틀은 두려면 `macos-titlebar-style = hidden`을 씁니다 |
 | `macos-titlebar-style` | `native` `transparent` `tabs` `hidden` | `transparent` | `native`는 보통 제목 막대, `transparent`는 제목 막대가 투명해 바탕색이 비치고 탭 줄·격자는 그 밑에서 시작합니다. `tabs`는 b-terminal이 탭 막대를 직접 그리므로 `transparent`와 같습니다(Ghostty의 제목 막대 속 탭 막대는 아님). `hidden`은 둥근 틀은 두고 제목 막대와 신호등 단추를 감춥니다(창 끌기는 되지 않을 수 있음). 새 창부터 적용합니다. 제목 막대 높이는 28pt로 가정한 재지 않은 값입니다 |
 | `macos-window-shadow` | `true` `false` | `true` | macOS 창 그림자. 설정을 다시 읽을 때 열린 창에도 적용합니다 |
-| `window-theme` | `auto` `system` `light` `dark` `ghostty` | `auto` | 창(제목 막대·신호등 단추)의 밝음·어두움. `auto`는 바탕색 밝기로 정하되(macOS에서는 `transparent`·`tabs`일 때만) `theme = light:…,dark:…`이면 `system`과 같습니다. `ghostty`는 Linux 전용 값이라 `auto`처럼 봅니다`system`이거나 `light:…,dark:…`와 함께인 `auto`는 시스템 모양을 따라 바뀝니다. `light`·`dark`(또는 `set_window_theme`)로 고정한 창은 시스템 모양을 따르지 않으므로 그때는 색 테마도 다시 고르지 않습니다 |
+| `window-theme` | `auto` `system` `light` `dark` `ghostty` | `auto` | 창(제목 막대·신호등 단추)의 밝음·어두움. `auto`는 바탕색 밝기로 정하되(macOS에서는 `transparent`·`tabs`일 때만) `theme = light:…,dark:…`이면 `system`과 같습니다. `ghostty`는 Linux 전용 값이라 `auto`처럼 봅니다. `system`이거나 `light:…,dark:…`와 함께인 `auto`는 시스템 모양을 따라 바뀝니다. `light`·`dark`(또는 `set_window_theme`)로 고정한 창은 시스템 모양을 따르지 않으므로 그때는 색 테마도 다시 고르지 않습니다 |
 | `macos-titlebar-proxy-icon` | `visible` `hidden` | `visible` | 제목 막대의 폴더 아이콘(그 칸의 작업 폴더, 셸 통합이 OSC 7로 알린 값). 초점 칸이 바뀌거나 작업 폴더가 바뀌면 따라가고, 작업 폴더를 모르면 없앱니다. 호스트가 이 컴퓨터가 아닌 OSC 7(ssh 안의 셸)은 받지 않으므로 마지막 로컬 폴더가 남습니다(Ghostty와 같음). `hidden`이면 늘 없앱니다. 아이콘은 제목이 보이는 제목 막대에서만 보입니다: `macos-titlebar-style = hidden`·`window-decoration = none`에서는 보이지 않습니다(실제 창에서 보지 않았음) |
 | `macos-dock-drop-behavior` | `new-tab` `new-window` | `new-tab` | Dock 아이콘(과 Finder의 "다음으로 열기")에 놓은 폴더·파일을 여는 곳. `new-tab`은 지금 창의 새 탭(창이 없으면 새 창), `new-window`는 늘 새 창. 폴더는 그 폴더에서 새 칸을 엽니다. **파일은 창 위쪽 확인 막대에서 `y`를 눌러야 실행합니다**(↩은 허용이 아닙니다). 허용하면 부모 폴더에서 새 칸을 열어 작은따옴표로 감싼 경로와 `; exit`를 셸에 치고, 끝나도 칸을 남깁니다. 경로에 셸에 안전하게 넘길 수 없는 글자(허용: 글자·숫자(한글·일본어 이름 포함)·빈칸(U+0020)·`/ . _ - + , @ % : = ( ) [ ] # ~` 밖. 예: `it's.sh`, `a&b.sh`, `$`·`!`·`\`가 든 이름)가 하나라도 있으면 열지 않고 알립니다(sh·bash·zsh·fish·tcsh·nushell 어디서나 따옴표 안의 글이 그대로가 되게 하려는 것). 앱 묶음(`scripts/bundle-macos.sh`)의 Info.plist 문서 유형이 있어야 Dock이 받습니다. 옛 값 `window`는 `new-window`로 읽습니다 |
 | `macos-hidden` | `never` `always` | `never` | `always`면 Dock과 앱 전환기에서 앱을 숨깁니다(`NSApplication` 활성화 정책 Accessory). 다시 읽으면 바로 적용합니다. 메뉴 막대는 앱이 앞에 있을 때만 보입니다 |
@@ -164,7 +176,7 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `window-titlebar-background` `window-titlebar-foreground` | 색 | (없음) | 받기만 합니다. Ghostty에서도 GTK 앱 런타임 전용이고, macOS 제목 막대 색은 winit·objc2의 safe 함수로 정할 수 없습니다 |
 | `window-position-x` / `window-position-y` | 정수(점) | 없음 | 첫 창의 자리. 주 화면의 보이는 영역(macOS는 메뉴 막대 아래) 왼쪽 위에서 잰 값이고, 둘 다 있어야 쓰며 하나만 있으면 무시합니다(Ghostty와 같음). 창 상태 복원으로 되살린 창은 복원한 자리가 이깁니다 |
 | `macos-option-as-alt` | `true` `false` `left` `right` | `false` | Ghostty 기본과 같게 끔. Option이 만든 글자(`å`)를 Alt 글자(ESC 앞붙이기)로 바꿀지 정합니다. 방향 키·Enter·Backspace·F 키 같은 이름 키와 Ctrl 조합에서는 이 설정과 상관없이 Option도 Alt 수식 키로 보냅니다(Option+Left는 `ESC[1;3D`, Ctrl+Option+c는 `ESC 0x03`). `left`·`right`는 그쪽 Option일 때만 Alt로 셉니다(글자 앞 ESC, modifyOtherKeys 2의 Alt 수식, kitty 연결 글자 모두. 양쪽 Option을 함께 누르면 오른쪽으로 봅니다). Alt 글자 앞에 ESC를 붙일지는 프로그램이 DEC 모드 1036(기본 켬, `ESC[?1036l`로 끔)으로 정하고, kitty 키보드 프로토콜이 켜져 있으면 1036을 무시합니다 |
-| `key-remap` | `from=to` (예 `ctrl=super`, `left_alt=right_ctrl`), 여러 번 쓸 수 있음 | 없음 | 앱 안에서만 수정 키를 바꿉니다. 이름은 `shift` `ctrl`/`control` `alt`/`option` `super`/`cmd`/`command`, 앞에 `left_`·`right_`를 붙이면 그쪽만입니다(좌우 없는 이름은 양쪽). 키 묶음 판단과 PTY로 보내는 인코딩이 모두 바뀐 키를 씁니다. 한 방향이고 이어서 바뀌지 않습니다(`ctrl=super`, `alt=ctrl`이면 Alt는 Ctrl이 될 뿐 Super가 아닙니다). 키보드 배치와 OS가 만드는 글자는 그대로라 `option+a`가 `å`를 만드는 것은 달라지지 않습니다. 메뉴 막대의 Cmd 단축키는 macOS가 먼저 처리해 바뀌지 않습니다. 좌우는 macOS의 winit이 장치별 비트로 알려 주는 것을 씁니다(그 밖의 OS는 좌우를 모르면 왼쪽으로 봅니다). 빈 값은 지금까지 쌓은 것을 지웁니다. `option-as-alt`는 진짜 Option 키에만 걸리고, 바꾸기로 생긴 Alt는 늘 Alt입니다 |
+| `key-remap` | `from=to` (예 `ctrl=super`, `left_alt=right_ctrl`), 여러 번 | 없음 | 앱 안에서만 수정 키를 바꿉니다. 이름은 `shift` `ctrl`/`control` `alt`/`option` `super`/`cmd`/`command`, 앞에 `left_`·`right_`를 붙이면 그쪽만입니다(좌우 없는 이름은 양쪽). 키 묶음 판단과 PTY로 보내는 인코딩이 모두 바뀐 키를 씁니다. 한 방향이고 이어서 바뀌지 않습니다(`ctrl=super`, `alt=ctrl`이면 Alt는 Ctrl이 될 뿐 Super가 아닙니다). 키보드 배치와 OS가 만드는 글자는 그대로라 `option+a`가 `å`를 만드는 것은 달라지지 않습니다. 메뉴 막대의 Cmd 단축키는 macOS가 먼저 처리해 바뀌지 않습니다. 좌우는 macOS의 winit이 장치별 비트로 알려 주는 것을 씁니다(그 밖의 OS는 좌우를 모르면 왼쪽으로 봅니다). 빈 값은 지금까지 쌓은 것을 지웁니다. `option-as-alt`는 진짜 Option 키에만 걸리고, 바꾸기로 생긴 Alt는 늘 Alt입니다 |
 | `macos-icon` | `official` `custom` `custom-style`, 내장 이름(`blueprint` `chalkboard` `microchip` `glass` `holographic` `paper` `retro` `xray`) | `official` | `custom`이면 `macos-custom-icon`의 그림으로, 내장 이름이면 b-terminal 아이콘의 색 변형으로 바꿉니다([여덟 장](images/icon-variants.png): 청사진·칠판·마이크로칩·유리·홀로그램·종이·레트로·엑스레이). 이름은 Ghostty와 같지만 그림은 Ghostty의 것이 아니라 우리 아이콘을 다른 색으로 그린 것입니다(`scripts/make-icon.swift`). `custom-style`은 그 그림 틀이 없어 받기만 합니다. `NSApplication.setApplicationIconImage`가 objc2에서 `unsafe`라 쓰지 못해 Dock 아이콘(`NSDockTile`)에만 올립니다. Cmd-Tab과 Finder의 아이콘은 그대로입니다. 내장 이름은 실제 Dock에서 `paper`·`blueprint`로 바뀌는 것을 확인했고(Dock 띠의 변형 바탕색 픽셀 수, 한 번씩), `custom`은 실제 Dock에서 아직 확인하지 않았습니다 |
 | `macos-custom-icon` | 그림 파일 경로(png·jpeg·icns) | 없음 | `macos-icon = custom`일 때 쓸 그림. `~/`는 홈, 상대 경로는 설정 파일이 있는 폴더 기준입니다(Ghostty의 `~/.config/ghostty/Ghostty.icns` 기본값은 없습니다). 읽지 못하면 로그에 경고하고 아이콘을 그대로 둡니다. 빈 값은 지움 |
 | `scrollback-limit-bytes` | 바이트, `unlimited` | 1000만 | Ghostty 1.4 이름. VT 엔진은 줄 수 상한만 있어 1000바이트를 한 줄로 쳐서 줄 수로 바꿉니다(1000만이면 1만 줄, 100줄 이상). 실제 메모리는 이보다 큽니다. 줄 하나는 글자 수와 관계없이 창 폭만큼 칸을 쥐어(칸 하나 24바이트) 124칸 창에서 약 3.2KB, 60칸 창에서 약 1.6KB였고, 기본 1만 줄을 채우면 칸마다 약 32MB가 늘었습니다(실험 E17). 스크롤백은 칸마다 따로 듭니다. 옛 이름 `scrollback-limit`도 같은 뜻으로 받습니다. Ghostty 1.4.0(2026-10-27에 나옴)의 기본 50MB는 스크롤백 압축(`scrollback-compression`, 기본 켬)을 전제로 하고 b-terminal에는 압축이 없어 10MB(1.3의 기본)를 둡니다 |
@@ -179,9 +191,9 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 | `click-repeat-interval` | 밀리초(정수) | `0` | 두 번·세 번 누르기로 치는 간격. `0`이면 macOS는 OS 설정(`NSEvent.doubleClickInterval`), 그 밖에는 500ms |
 | `window-vsync` | `true` `false` | `true` | GPU 길로 그리는 창을 화면 갱신에 맞춰 올릴지 정합니다(Ghostty와 같음, macOS 전용). `true`는 화면 갱신에 맞춰 그려 찢어짐이 적지만 입력 지연이 늘 수 있습니다. `false`는 맞추지 않고 가능한 한 자주 그려 지연이 줄 수 있지만 화면이 찢어질 수 있고, 부하가 크면 CPU·전력을 더 씁니다. Ghostty는 macOS 14.4 이상에서 맞추지 않은 그리기가 커널 패닉을 낼 수 있고 DisplayLink를 쓰는 외부 화면에서 느려질 수 있다고 적어 기본을 `true`로 둡니다. b-terminal에서 `false`는 GPU 길 창의 올리기 방식을 `Immediate`로 바꿉니다. 프레임 미룸은 `true`일 때와 같이 켜 둡니다(끄면 출력이 끝난 뒤 마지막 화면이 화면에 붙지 않고 멈췄습니다). 화면이 `Immediate`를 주지 않으면 경고하고 `true`처럼 동작합니다. 설정을 다시 읽어도 이미 열린 창은 그대로이고 새로 여는 창부터 바뀝니다. CPU 길 창에는 영향이 없습니다. Apple M2 Pro 내장 120Hz 화면에서 잰 값(세 쌍, 미룸을 껐던 때): `seq 1 300000`이 0.57~0.93초에서 0.39~0.43초로 빨라졌지만, 출력 중 그림판을 얻느라 프레임마다 약 15ms씩 메인 스레드가 막혔습니다(`true`는 0.03ms 안팎). 미룸을 켠 0.47부터는 `false`도 `seq 1 300000`이 0.56~0.58초로 `true`(0.56~0.57초)와 같고 메인 스레드 막힘도 없어, 남은 차이는 올릴 때 화면 갱신을 기다리지 않는다(찢어질 수 있다)는 것뿐입니다(실험 E23). 키를 친 뒤 보이기까지의 지연은 재지 않았습니다 |
 | `drag-handle` | `always` `auto` `never` | `auto` | 분할 칸을 마우스로 끌어 다시 배치하는 손잡이입니다(Ghostty 1.4와 같은 이름). 손잡이는 칸 위쪽 가운데의 점 셋(`…`)입니다. 손잡이를 누른 채 다른 칸 위로 끌면 그 칸에서 가장 가까운 변(위·아래·왼·오른쪽)의 절반이 강조색(커서 색)으로 덮여 놓을 자리를 미리 보이고, 놓으면 끌던 칸을 떼어 그 칸의 그쪽으로 반반 나눠 붙입니다. Esc나 칸 밖(경계선·탭 줄)·자기 자신 위에서 놓으면 취소입니다. 옮긴 뒤에는 옮긴 칸을 고릅니다. `always`는 칸이 하나여도 점이 늘 보입니다. `auto`는 칸이 둘 이상이고 마우스가 칸 위쪽 띠(칸 높이의 20%, 최소 손잡이 높이)에 있을 때 보입니다. Ghostty macOS는 칸이 하나여도 보이지만(끌어서 새 창을 만듦) b-terminal에는 그 기능이 없어 숨깁니다. 입력 중 마우스 숨김(`mouse-hide-while-typing`)으로 포인터가 숨은 동안에도 숨깁니다(Ghostty와 같음). `never`는 끕니다. 칸이 하나이거나 칸 하나를 크게 보는 중이면 누르는 것은 손잡이가 아니라 평소처럼 칸이 받습니다. 손잡이를 누른 것은 마우스 보고 모드의 프로그램에도 보내지 않고 글도 고르지 않습니다. 손잡이 위에서는 포인터가 잡는 손이 됩니다. 점의 크기와 자리, 띠 높이는 Ghostty macOS 소스(`SurfaceGrabHandle.swift`)의 글을 따랐고 Ghostty 창과 나란히 놓고 비교하지는 않았습니다. 다른 창·탭으로 끌기와 끌어서 새 창 만들기는 없습니다 |
-| `window-inherit-working-directory` / `tab-inherit-working-directory` / `split-inherit-working-directory` | `true` `false` | `true` | 새 창·탭·분할이 고른 칸의 작업 폴더를 이어받습니다(Ghostty와 같음). 켜져 있으면 `working-directory`보다 앞서고, 끄면 `working-directory`를 씁니다. 이어받을 폴더를 알 수 없으면 `working-directory`입니다. 셸 통합이 OSC 7(`file://`, `kitty-shell-cwd://`)로 알린 폴더가 먼저이고, 알린 적이 없으면 칸 프로세스의 현재 폴더를 씁니다. 셸이 빈 OSC 7을 보내 폴더를 지웠으면 프로세스 폴더 대신 `working-directory`입니다. 전에는 `working-directory = inherit`일 때만 이어받았는데, 이제 `home`·경로여도 이어받습니다 |
+| `window-inherit-working-directory` / `tab-inherit-working-directory` / `split-inherit-working-directory` | `true` `false` | `true` | 새 창·탭·분할이 고른 칸의 작업 폴더를 이어받습니다(Ghostty와 같음). 켜져 있으면 `working-directory`보다 앞서고, 끄면 `working-directory`를 씁니다. 이어받을 폴더를 알 수 없으면 `working-directory`입니다. 셸 통합이 OSC 7(`file://`, `kitty-shell-cwd://`)로 알린 폴더가 먼저이고, 알린 적이 없으면 칸 프로세스의 현재 폴더를 씁니다. 셸이 빈 OSC 7을 보내 폴더를 지웠으면 프로세스 폴더 대신 `working-directory`입니다. `working-directory`가 `home`·경로여도 이어받습니다 |
 | `window-inherit-font-size` | `true` `false` | `true` | 글자 크기는 칸(surface)마다 따로입니다(Ghostty와 같음). 새 창·새 탭이 고른 칸(⌘+/⌘-/⌘0으로 바꾼 값 그대로)의 글자 크기로 열립니다. `false`면 새 창·새 탭은 `font-size`로 엽니다. 분할은 이 설정과 상관없이 늘 고른 칸의 크기를 물려받습니다. 지금 창이 없으면(마지막 창을 닫고 앱이 남은 상태에서 btctl로 연 창) 마지막으로 보던 창에서 고른 칸의 크기이고, 그것도 없으면 `font-size`입니다. 퀵 터미널 창은 늘 `font-size`로 엽니다. 탭을 새 창으로 떼어 내면(`move_tab_to_new_window`) 칸들이 보던 크기 그대로입니다. 크기가 같은 칸은 글꼴 묶음을 나눠 씁니다. 창 덧그림(탭 줄·알림 띠·확인 막대·찾기 막대·팔레트·크기 표시 글)과 `window-step-resize`·`window-width`·`window-height`는 칸이 아니라 창의 기준 크기를 씁니다: 그 창에서 가장 최근에 ⌘+/⌘-/⌘0/`set_font_size`로 바꾼 크기이고, 처음에는 새 창의 크기입니다(칸 사이로 초점을 옮겨도 탭 줄이 흔들리지 않게 고른 칸을 따르지 않습니다). 한계: `window-save-state`는 칸마다의 글자 크기를 적지 않아 되살린 칸은 모두 `font-size`로 엽니다. 칸마다 다른 크기를 실제 창에서 만들어 눈으로 확인하는 것은 이 항목을 쓴 시점에 하지 않았습니다 |
-| `window-new-tab-position` | `current` `end` | `current` | 새 탭을 둘 자리. `current`는 지금 탭 바로 뒤, `end`는 맨 끝. 전에는 늘 맨 끝이었습니다 |
+| `window-new-tab-position` | `current` `end` | `current` | 새 탭을 둘 자리. `current`는 지금 탭 바로 뒤, `end`는 맨 끝. |
 | `window-show-tab-bar` | `auto` `always` `never` | `auto` | 탭 막대를 언제 보일지. `auto`는 탭이 둘 이상일 때만, `always`는 하나여도, `never`는 안 보임(탭은 키·팔레트로 다룸). 막대가 없는 동안 진행 막대는 칸 맨 위에 그립니다 |
 | `tab-bar-style` | `default` `fade` `slant` `separator` `powerline` `hidden` | `default` | 탭 줄 모양(kitty `tab_bar_style`). `default`는 지금 모양입니다. `fade`는 탭 가장자리가 막대 바탕으로 번지고, `slant`는 파일철 탭처럼 위쪽 모서리가 기울고, `separator`는 탭 사이에 `tab-separator` 글자, `powerline`은 파워라인 기호로 이어진 한 줄입니다. `hidden`은 `window-show-tab-bar = never`와 같게 탭 줄을 없앱니다(탭은 키·팔레트로 다룸). kitty의 `custom`(파이썬 모듈)은 받지 않습니다. `default` 말고는 탭 하나의 폭이 24칸을 넘지 않고 모자라면 `tab-bar-align`대로 모입니다 |
 | `tab-powerline-style` | `angled` `slanted` `round` | `angled` | `powerline`일 때 탭 끝 기호. 글꼴에 파워라인 기호가 없어도 직접 그립니다 |
@@ -319,7 +331,7 @@ config-file = ?~/.config/b-terminal/local   # ?가 붙으면 없어도 된다
 
 ### 받기만 하고 쓰지 않는 Ghostty 키
 
-경고 없이 넘깁니다: `auto-update`, `gtk-titlebar` 등. 그 밖의 키는 경고합니다. 값은 확인하지 않고 그대로 넘깁니다. 0.13(#196)에서 더한 것과 이유:
+경고 없이 넘깁니다: `auto-update`, `gtk-titlebar` 등. 그 밖의 키는 경고합니다. 값은 확인하지 않고 그대로 넘깁니다. 키와 이유:
 
 | 키 | 이유 |
 |---|---|
@@ -365,7 +377,17 @@ keybind = nav/escape=deactivate_key_table
 ```
 
 - 수식 키: `super`(`cmd`·`command`) `ctrl`(`control`) `alt`(`opt`·`option`) `shift`. 대소문자(`SHIFT+a`)와 `+` 둘레 공백(`shift + a`)은 가리지 않습니다(Ghostty보다 넓게 받음: Ghostty는 오류). 같은 수식 키를 겹치면 경고입니다(Ghostty와 같음). 수식 키 뒤에 키를 하나 씁니다. 키를 수식 키 앞에 써도 됩니다(`a+shift`).
-- 키 이름(Ghostty 1.4.0과 같은 해석): 글자 한 개(`a`, `ö`, `1`, `=`. 대문자는 소문자로 접습니다), Ghostty 키 이름(`digit_1`, `equal`, `minus`, `bracket_left`, `arrow_up`, `page_up`, `enter`, `f1`~`f25`, `caps_lock`, `print_screen`, `pause`, `context_menu`, `numpad_0`~`numpad_9`, `numpad_enter`, `media_play_pause`, `audio_volume_up` 등), 같은 이름의 W3C 꼴(`KeyA`, `Digit1`, `ArrowUp`, `BracketLeft`, `NumpadEnter`, `ShiftLeft`. 대소문자를 가려 `Keya`는 경고), Ghostty 1.1 호환 이름(`zero`~`nine`, `plus`, `apostrophe`, `grave_accent`, `left_bracket`, `up`, `kp_0`~`kp_9`, `kp_enter`, `left_shift`, `physical:zero` 등). Ghostty보다 넓게 받는 것: 옛 별칭 `return`·`esc`·`pageup`·`pagedown`과 대소문자가 다른 이름(`Enter`). 모르는 이름(`foo`)은 경고하고 건너뜁니다. `+` 글자는 `ctrl++`처럼 `+` 뒤에 `+`를 씁니다(`plus`도 같음). `=`는 `equal`과 같은 키이고, 키가 `=`인 묶음은 `==ignore`, `ctrl+==text:=`로 씁니다(트리거 뒤 첫 `=`로 나누되 바로 뒤에 `+`나 `=`가 있는 `=`는 트리거의 것으로 봅니다). 글자 키는 물리 자리가 아니라 눌러 나온 글자로 맞추므로 `key_a`·`KeyA`는 `a`와 같습니다. 숫자 패드 키(`numpad_1`, `kp_1`)는 숫자 패드에서 누른 키에만 맞고, `1`처럼 글자로 쓴 묶음은 숫자 패드에서도 맞습니다. 물리 이름으로 묶은 것이 있으면 그것이 먼저입니다. 눌러서 만들 수 없는 이름(`shift_left` 같은 수식 키 이름, `intl_*`, 숫자 패드 방향키)은 읽기만 합니다.
+- 키 이름(Ghostty 1.4.0과 같은 해석):
+  - 글자 한 개(`a`, `ö`, `1`, `=`). 대문자는 소문자로 접습니다.
+  - Ghostty 키 이름(`digit_1`, `equal`, `minus`, `bracket_left`, `arrow_up`, `page_up`, `enter`, `f1`~`f25`, `caps_lock`, `print_screen`, `pause`, `context_menu`, `numpad_0`~`numpad_9`, `numpad_enter`, `media_play_pause`, `audio_volume_up` 등).
+  - 같은 이름의 W3C 꼴(`KeyA`, `Digit1`, `ArrowUp`, `BracketLeft`, `NumpadEnter`, `ShiftLeft`). 대소문자를 가려 `Keya`는 경고합니다.
+  - Ghostty 1.1 호환 이름(`zero`~`nine`, `plus`, `apostrophe`, `grave_accent`, `left_bracket`, `up`, `kp_0`~`kp_9`, `kp_enter`, `left_shift`, `physical:zero` 등).
+  - Ghostty보다 넓게 받는 것: 옛 별칭 `return`·`esc`·`pageup`·`pagedown`과 대소문자가 다른 이름(`Enter`). 모르는 이름(`foo`)은 경고하고 건너뜁니다.
+  - `+` 글자는 `ctrl++`처럼 `+` 뒤에 `+`를 씁니다(`plus`도 같음).
+  - `=`는 `equal`과 같은 키이고, 키가 `=`인 묶음은 `==ignore`, `ctrl+==text:=`로 씁니다(트리거 뒤 첫 `=`로 나누되 바로 뒤에 `+`나 `=`가 있는 `=`는 트리거의 것으로 봅니다).
+  - 글자 키는 물리 자리가 아니라 눌러 나온 글자로 맞추므로 `key_a`·`KeyA`는 `a`와 같습니다.
+  - 숫자 패드 키(`numpad_1`, `kp_1`)는 숫자 패드에서 누른 키에만 맞고, `1`처럼 글자로 쓴 묶음은 숫자 패드에서도 맞습니다. 물리 이름으로 묶은 것이 있으면 그것이 먼저입니다.
+  - 눌러서 만들 수 없는 이름(`shift_left` 같은 수식 키 이름, `intl_*`, 숫자 패드 방향키)은 읽기만 합니다.
 - 접두사(`all:` `global:` `unconsumed:` `performable:`)를 같은 것끼리 겹쳐 쓰면(`all:all:a`) 경고입니다.
 - 한글처럼 글자 키가 라틴 글자가 아닌 입력 소스(macOS): `ctrl`이나 `super`가 붙은 글자 키는 macOS 자판의 ⌘ 층 글자로 맞춥니다(macOS 메뉴 단축키가 쓰는 글자). 그래서 한글 2벌식에서도 ⌘T는 `super+t`, ⌃A는 `ctrl+a`입니다. `ctrl`·`super` 없이 누른 글자 키는 입력기가 조합으로 가져가므로 한 키 묶음(`a=…`)에는 오지 않습니다. 키 순서의 둘째 키부터는 한글에서도 듣습니다(`ctrl+a>n`의 `n`): 앞 키가 잡혀 다음 키를 기다리는 동안 그 창의 입력기를 잠시 끄고 글자 키를 ⌘ 층 글자로 읽습니다. 순서가 끝나면 입력기를 다시 켭니다. 자판의 글자 그대로(`super+ㅅ`) 묶을 수는 없습니다.
 - 동작의 값(Ghostty와 같음): 값이 없는 동작에 콜론을 붙이면(`ignore:A`, `new_tab:x`, `quit:1`) 설정 경고입니다. 글 값 동작(`csi`·`esc`·`text`·`search`)은 콜론이 꼭 있어야 하고(`csi`만 쓰면 경고, 빈 글은 `csi:`), 정수·실수 값(`jump_to_prompt`·`increase_font_size`·`scroll_page_lines`·`goto_tab` 등)은 틀리거나 범위를 넘으면 경고이며 NaN·무한은 받지 않습니다. 전부터 뜻이 분명했던 꼴은 Ghostty보다 넓게 계속 받습니다: `set_surface_title`·`set_tab_title`·`set_window_title`의 콜론 없는 꼴(제목 지우기, Ghostty는 오류), 값 없는 `increase_font_size`·`decrease_font_size`(1pt, Ghostty는 오류), 값 없는 `jump_to_prompt`(-1, Ghostty는 오류). 값을 생략할 수 있는 것은 기본값이 있는 `new_split`(auto)·`copy_to_clipboard`(mixed)·`close_tab`(this)·`open_config`(os_open)뿐입니다.
@@ -379,7 +401,13 @@ keybind = nav/escape=deactivate_key_table
 - `catch_all`: 다른 묶음에 걸리지 않은 모든 키에 맞는 트리거입니다(`catch_all=ignore`). `ctrl+catch_all`처럼 수식 키를 붙이면 그 수식 키가 같은 키에 맞고(없으면 수식 키가 붙은 키도 수식 없는 `catch_all`로 넘어감), 키 순서 안에서도 쓸 수 있습니다(`ctrl+a>catch_all=ignore`: `ctrl+a` 다음에 `n` 같은 묶인 키가 아닌 것을 누르면 아무 일도 없이 먹음). 정확히 묶인 키가 늘 먼저이고, `ctrl+a>n` 같은 순서가 있으면 `catch_all`이 있어도 `ctrl+a`는 순서의 앞 키입니다. 순서 중에 묶이지 않은 키가 `catch_all=ignore`에 맞으면 앞 키까지 순서 전체를 버립니다. 수식 키만 누른 것에는 맞지 않습니다.
 - `ignore`: 키를 먹고 아무것도 하지 않습니다(프로그램에도 보내지 않음).
 - 키 테이블(Ghostty 1.3과 같은 문법): `keybind = 이름/트리거=동작`은 `이름` 테이블에 묶습니다. 테이블은 `activate_key_table:이름`으로 켜기 전에는 쓰지 않습니다(복사 모드·vim 모드 같은 모달 입력용). 이름에는 `/` `=` `+` `>`를 쓸 수 없습니다. 이름 앞의 `/`는 `=` 앞에 있을 때만 나눔 자리라서 `ctrl+/=…`, `/=…`, `x=text:/a`는 그대로 키 묶음입니다. 테이블 안에서도 접두사(`performable:` 등), `catch_all`, 키 순서(`nav/g>g=scroll_to_top`)를 씁니다. `global:`은 테이블 안에서 경고하고 건너뜁니다. `이름/`(묶음 없이)는 그 테이블을 만들고 비웁니다. `keybind = clear`는 테이블도 지웁니다. 한 번에 켜 둘 수 있는 테이블은 Ghostty처럼 8개까지입니다.
-- 한 키에 여러 동작(`chain=`, Ghostty 1.4와 같은 문법): `keybind = chain=동작`은 **바로 앞에 정한 키 묶음**에 동작을 덧붙입니다. 누르면 첫 동작부터 차례로 실행합니다(`ctrl+a=new_window` 다음 줄에 `chain=goto_split:left`를 쓰면 `ctrl+a`가 새 창을 연 뒤 왼쪽 칸으로 옮깁니다). 여러 줄을 이어 쓸 수 있고, 앞 묶음의 접두사(`global:`·`unconsumed:`·`performable:`·`all:`)와 키 순서(`ctrl+a>n`)·키 테이블(`nav/h=…` 다음의 `chain=…`은 그 테이블 묶음에 붙고 chain 줄에는 `nav/`를 붙이지 않습니다)이 그대로 전체에 적용됩니다. 하나가 할 수 없는 동작이어도 나머지는 하고, `performable:` 묶음은 동작 중 하나라도 할 수 있으면 키를 먹습니다. 다음은 설정 경고이고 그 줄만 버립니다(앞 묶음은 그대로): 앞 묶음이 없는 chain, 바로 앞이 `unbind`·`keybind = clear`·`이름/`인 chain, `chain=unbind`, `global:chain=…` 같은 접두사 붙은 chain, `a>chain=…`처럼 키 순서 안의 chain, `이름/chain=…`. 잘못된 줄(읽지 못한 동작 등)은 앞 묶음을 바꾸지 않으므로 그 다음 chain은 여전히 직전의 올바른 묶음에 붙습니다. 동작이 덧붙은 묶음은 명령 팔레트가 보이는 단축키에서 빠집니다(Ghostty와 같음). `+list-keybinds`와 `+show-config`는 쓴 줄 그대로 보이고 chain 줄은 앞 묶음 줄 바로 뒤에 나옵니다.
+- 한 키에 여러 동작(`chain=`, Ghostty 1.4와 같은 문법): `keybind = chain=동작`은 **바로 앞에 정한 키 묶음**에 동작을 덧붙입니다. 누르면 첫 동작부터 차례로 실행합니다.
+  - 예: `ctrl+a=new_window` 다음 줄에 `chain=goto_split:left`를 쓰면 `ctrl+a`가 새 창을 연 뒤 왼쪽 칸으로 옮깁니다.
+  - 여러 줄을 이어 쓸 수 있고, 앞 묶음의 접두사(`global:`·`unconsumed:`·`performable:`·`all:`)와 키 순서(`ctrl+a>n`)·키 테이블이 전체에 그대로 적용됩니다. 키 테이블 묶음(`nav/h=…`) 다음의 `chain=…`은 그 테이블 묶음에 붙고, chain 줄에는 `nav/`를 붙이지 않습니다.
+  - 하나가 할 수 없는 동작이어도 나머지는 하고, `performable:` 묶음은 동작 중 하나라도 할 수 있으면 키를 먹습니다.
+  - 설정 경고이고 그 줄만 버립니다(앞 묶음은 그대로): 앞 묶음이 없는 chain, 바로 앞이 `unbind`·`keybind = clear`·`이름/`인 chain, `chain=unbind`, `global:chain=…` 같은 접두사 붙은 chain, `a>chain=…`처럼 키 순서 안의 chain, `이름/chain=…`.
+  - 잘못된 줄(읽지 못한 동작 등)은 앞 묶음을 바꾸지 않으므로 그 다음 chain은 여전히 직전의 올바른 묶음에 붙습니다.
+  - 동작이 덧붙은 묶음은 명령 팔레트가 보이는 단축키에서 빠집니다(Ghostty와 같음). `+list-keybinds`와 `+show-config`는 쓴 줄 그대로 보이고 chain 줄은 앞 묶음 줄 바로 뒤에 나옵니다.
   - 키를 찾는 순서는 맨 위 테이블 → 그 아래 테이블 → … → 기본 묶음입니다. 안쪽 테이블에 없는 키는 바깥으로 내려가므로 기본 묶음은 그대로 쓸 수 있고, 안쪽에서 `catch_all=ignore`로 막을 수 있습니다. 키 순서의 앞 키가 잡힌 층에서만 다음 키를 찾고, 순서가 깨져도 테이블은 켜진 채입니다(쌓은 키는 프로그램에 보냅니다).
   - `activate_key_table:이름`: 테이블을 쌓습니다. 없는 테이블이거나 이미 맨 위 테이블이면 아무 일도 없습니다(없는 이름이면 로그에 남김). `A -> B -> A`는 되지만 `A -> B -> B`는 안 됩니다.
   - `activate_key_table_once:이름`: 그 테이블의 묶음을 처음 쓰면(`catch_all` 포함) 저절로 빠집니다. 맨 위일 때만 빠지고, 맨 위가 아니면 맨 위가 될 때까지 그대로입니다. 테이블에 없어 기본 묶음으로 내려간 키는 쓴 것으로 치지 않습니다.
@@ -400,7 +428,20 @@ keybind = nav/escape=deactivate_key_table
 - `html`: HTML만(text/html). 바탕·글자 기본색도 감싸는 태그에 넣습니다.
 - `mixed`(기본): 글(text/plain)과 HTML(text/html)을 함께 담습니다. 이 HTML에는 바탕·글자 기본색을 넣지 않습니다(붙이는 쪽 편집기 바탕과 어울리게). 받는 앱이 알맞은 쪽을 골라 붙입니다. 오른쪽 클릭 복사(`right-click-action = copy`·`copy-or-paste`, 메뉴의 복사)와 `copy-on-select`가 시스템 클립보드로 보내는 복사도 `mixed`입니다.
 
-HTML은 `<div style="font-family: monospace; white-space: pre;">` 안에 칸의 꾸밈마다 `<div style="display: inline;…">`를 겹치고, 색은 지금 팔레트(테마와 OSC 4 등으로 바꾼 값)의 `rgb(r, g, b)`로 씁니다. 하이퍼링크(OSC 8)는 주소가 `http://`·`https://`·`mailto:`·`file://`(대소문자 무시)로 시작할 때만 `<a href>`에 주소를 쓰고, 그 밖의 주소(앞에 공백·제어 문자가 붙은 것 포함)는 글과 `<a>` 태그를 남긴 채 `href="#"`로 씁니다(Ghostty main #15347과 같음). 주소의 비ASCII·공백·제어 바이트는 `%XX`로 인코딩하고 `<`·`>`·`&`·따옴표는 이스케이프합니다. 글은 `<`·`>`·`&`·따옴표를 이스케이프하고 ASCII 밖 글자는 숫자 참조(`&#9584;`)로 씁니다. `clipboard-codepoint-map`은 `plain`·`vt`·`html`·`mixed` 모두에 적용합니다(Ghostty와 같음). `vt`·`html`에서는 글자 칸의 글자(결합 글자 포함)만 바꾸고 꾸밈은 그대로이며, 바꾼 글도 `html`에서는 이스케이프·숫자 참조로 씁니다. 하이퍼링크 주소와 빈 칸에는 걸지 않습니다. `write_selection_file` 같은 파일 쓰기에는 적용하지 않습니다(Ghostty도 맵을 주지 않음). `clipboard-trim-trailing-spaces`는 글에는 줄 끝 공백을 지우고, 꾸밈 있는 `vt`·`html`에서는 Ghostty처럼 글자 없는 칸만 빼고 직접 친 공백은 남기며 `vt`에서는 끝의 빈 줄을 남길지만 정합니다. 앱 안 선택 클립보드(`copy-on-select`의 `primary`·`both`, ⌘⇧V)는 Ghostty와 달리 글만 담습니다. 붙여넣을 때 HTML을 읽지 않습니다. 확인한 것은 단위 시험까지이고, 실제 창에서 `osascript -e 'clipboard info'`로 형식을 본 확인은 아직 하지 않았습니다.
+HTML 형식:
+
+- `<div style="font-family: monospace; white-space: pre;">` 안에 칸의 꾸밈마다 `<div style="display: inline;…">`를 겹칩니다.
+- 색은 지금 팔레트(테마와 OSC 4 등으로 바꾼 값)의 `rgb(r, g, b)`로 씁니다.
+- 하이퍼링크(OSC 8)는 주소가 `http://`·`https://`·`mailto:`·`file://`(대소문자 무시)로 시작할 때만 `<a href>`에 주소를 씁니다. 그 밖의 주소(앞에 공백·제어 문자가 붙은 것 포함)는 글과 `<a>` 태그를 남긴 채 `href="#"`로 씁니다(Ghostty main #15347과 같음).
+- 주소의 비ASCII·공백·제어 바이트는 `%XX`로 인코딩하고 `<`·`>`·`&`·따옴표는 이스케이프합니다.
+- 글은 `<`·`>`·`&`·따옴표를 이스케이프하고 ASCII 밖 글자는 숫자 참조(`&#9584;`)로 씁니다.
+
+복사 설정과의 관계:
+
+- `clipboard-codepoint-map`은 `plain`·`vt`·`html`·`mixed` 모두에 적용합니다(Ghostty와 같음). `vt`·`html`에서는 글자 칸의 글자(결합 글자 포함)만 바꾸고 꾸밈은 그대로이며, 바꾼 글도 `html`에서는 이스케이프·숫자 참조로 씁니다. 하이퍼링크 주소와 빈 칸에는 걸지 않습니다. `write_selection_file` 같은 파일 쓰기에는 적용하지 않습니다(Ghostty도 맵을 주지 않음).
+- `clipboard-trim-trailing-spaces`는 글에는 줄 끝 공백을 지웁니다. 꾸밈 있는 `vt`·`html`에서는 Ghostty처럼 글자 없는 칸만 빼고 직접 친 공백은 남기며, `vt`에서는 끝의 빈 줄을 남길지만 정합니다.
+- 앱 안 선택 클립보드(`copy-on-select`의 `primary`·`both`, ⌘⇧V)는 Ghostty와 달리 글만 담습니다. 붙여넣을 때 HTML을 읽지 않습니다.
+- 확인한 것은 단위 시험까지이고, 실제 창에서 `osascript -e 'clipboard info'`로 형식을 본 확인은 아직 하지 않았습니다.
 
 | 동작 | 하는 일 | macOS 기본 |
 |---|---|---|
@@ -494,7 +535,7 @@ Ghostty 설정에 흔한 아래 동작은 `keybind`에 써도 경고가 나지 �
 
 ## vi 복사 모드
 
-키보드만으로 스크롤백을 돌아다니며 글을 고르고 복사합니다(WezTerm CopyMode·Alacritty vi mode·iTerm2 copy mode처럼. Ghostty·kitty에는 없고 소유자가 넣기로 골랐습니다, ADR-103). `ctrl+shift+x`로 들어가고, 모드는 칸 하나에 속합니다(다른 칸을 고르면 그 칸의 모드는 끝납니다).
+키보드만으로 스크롤백을 돌아다니며 글을 고르고 복사합니다(WezTerm CopyMode·Alacritty vi mode·iTerm2 copy mode처럼. Ghostty·kitty에는 없습니다, ADR-103). `ctrl+shift+x`로 들어가고, 모드는 칸 하나에 속합니다(다른 칸을 고르면 그 칸의 모드는 끝납니다).
 
 기본 키는 `copy_mode`라는 키 테이블입니다(위 "키 테이블"과 같은 문법). WezTerm의 기본 묶음을 따랐고 Alacritty vi mode와 같은 키가 많습니다. 모드 밖의 기본 묶음과는 겹치지 않습니다(들어가는 키 `ctrl+shift+x`는 Ghostty 기본에도 kitty 기본 묶음에도 없습니다. 모드 안의 키는 테이블이 켜진 동안만 듣습니다).
 
@@ -521,11 +562,21 @@ Ghostty 설정에 흔한 아래 동작은 `keybind`에 써도 경고가 나지 �
 - 바꾸기: `keybind = copy_mode/h=copy_mode:right`, 지우기: `copy_mode/q=unbind`, 들어가는 키: `keybind = ctrl+shift+x=unbind` 후 다른 키에 `activate_copy_mode`. 다른 키에서 `copy_mode:exit` 등을 바로 부를 수도 있습니다(모드 밖에서는 아무 일도 하지 않습니다).
 - 모드 중에는 묶이지 않은 키가 `catch_all=ignore`로 먹힙니다. 그래서 `super+t` 같은 일반 단축키도 모드를 나가기 전에는 듣지 않습니다(`copy_mode/super+t=new_tab`처럼 테이블에 따로 묶으면 됩니다). 키 순서(`>`)와 `performable:` 같은 접두사도 테이블 안에서 그대로 씁니다.
 - 입력기: 모드 중에는 입력기를 꺼서 한글 입력 소스에서도 글자 키가 `ㅗ`·`ㅓ`가 아니라 같은 자리의 라틴 글자(`h`·`j`)로 맞습니다(macOS의 ⌘ 층 글자). IME 확정 글과 붙여넣기도 프로그램에 가지 않습니다. 들어갈 때 조합 중이던 글자는 먼저 칸에 확정합니다.
-- 화면: 커서가 화면 밖으로 나가면 넘은 만큼만 스크롤합니다. 나가면(`y`·`esc`·`q`) 스크롤 자리가 들어가기 전으로 돌아갑니다(WezTerm 설명에는 나갈 때 맨 아래로 간다고 적혀 있으나 이슈의 완료 조건을 따랐습니다). 모드를 나가면 고른 것도 지워집니다. 모드 중인 칸의 탭 제목 앞에는 `[복사 모드]`가 붙습니다.
+- 화면: 커서가 화면 밖으로 나가면 넘은 만큼만 스크롤합니다. 나가면(`y`·`esc`·`q`) 스크롤 자리가 들어가기 전으로 돌아갑니다(WezTerm은 나갈 때 맨 아래로 갑니다). 모드를 나가면 고른 것도 지워집니다. 모드 중인 칸의 탭 제목 앞에는 `[복사 모드]`가 붙습니다.
 - 커서: 복사 모드 커서는 칸의 원래 커서(셸 커서) 대신 따로 그리는 블록입니다. 색은 `cursor-color`·`cursor-text`·`cursor-opacity`를 따르고(셀 색 설정 포함), 깜빡이지 않으며, 넓은 글자 위에서는 두 칸입니다. 평소 커서와 같은 그리기 길이라 CPU·GPU가 같은 픽셀을 냅니다. 고르기를 시작하지 않았을 때 고른 칸은 없습니다. 커서 줄이 화면 밖으로 스크롤돼 있으면(마우스 휠로 움직였을 때) 그리지 않습니다.
-- 낱말(`w b e`): 글자를 공백(공백·탭·빈 칸), `selection-word-chars`에 든 글자, 그 밖의 글자 세 종류로 나눠, 종류가 바뀌는 곳이 경계입니다. 경계 글자가 이어진 덩어리(`::`, `),`)도 낱말 하나로 셉니다(vim의 `w`처럼). 줄 바꿈은 공백이라 낱말이 줄을 넘지 않고, 빈 줄은 건너뛰며, 글자 폭 때문에 자동으로 접힌 줄은 이어진 한 줄로 봅니다. 넓은 글자는 글자 단위로 건너뜁니다. 더 갈 낱말이 없으면 그 자리에 그대로 있습니다(vim은 끝 글자로 갑니다). WezTerm 문서는 낱말의 정의를 적지 않았고 소스로 확인하지 못했으므로 이 규칙은 vim과 `selection-word-chars`에서 가져온 b-terminal의 정함입니다.
+- 낱말(`w b e`):
+  - 글자를 공백(공백·탭·빈 칸), `selection-word-chars`에 든 글자, 그 밖의 글자 세 종류로 나눠, 종류가 바뀌는 곳이 경계입니다.
+  - 경계 글자가 이어진 덩어리(`::`, `),`)도 낱말 하나로 셉니다(vim의 `w`처럼).
+  - 줄 바꿈은 공백이라 낱말이 줄을 넘지 않고, 빈 줄은 건너뜁니다. 글자 폭 때문에 자동으로 접힌 줄은 이어진 한 줄로 봅니다.
+  - 넓은 글자는 글자 단위로 건너뜁니다.
+  - 더 갈 낱말이 없으면 그 자리에 그대로 있습니다(vim은 끝 글자로 갑니다).
+  - WezTerm 문서는 낱말의 정의를 적지 않았고 소스로 확인하지 못했으므로 이 규칙은 vim과 `selection-word-chars`에서 가져온 b-terminal의 정함입니다.
 - 넓은 글자(한글·CJK·이모지)는 두 칸이고 커서는 늘 앞 칸에 섭니다(오른쪽 반에 서지 않음). 위아래로 움직일 때는 바라는 칸을 기억해 짧은 줄을 지나도 돌아옵니다. 줄바꿈으로 이어진 줄은 `j`·`k`로는 화면 줄 단위로 움직이고, 복사하면 이어 붙고(줄 바꿈 없음), `V`는 이어진 줄 전체를 고릅니다.
-- 출력이 계속 오는 동안: 커서와 고르기 시작점은 줄의 안정된 번호로 쥐므로 화면이 밀려도 같은 줄을 가리킵니다. 스크롤백이 가득 차 그 줄이 밀려나면 맨 위 줄에 붙습니다. 출력이 와서 커서 줄이 화면 위로 밀려나면 그 줄이 맨 위 줄에 머물도록 화면이 따라 올라가고(커서 줄은 늘 보입니다), 커서 줄이 보이는 동안에는 화면을 움직이지 않습니다. 복사 모드 중에는 `scroll-to-bottom = output`이어도 출력이 와서 맨 아래로 끌지 않습니다. 창 크기를 바꿔 줄이 다시 접히면 커서와 고르기 시작점은 줄 번호가 아니라 이어진 줄 안의 글 위치로 옮겨 같은 글자를 가리킵니다(스크롤백이 가득 차 맨 위가 잘리는 크기 바꿈에서는 어긋날 수 있습니다).
+- 출력이 계속 오는 동안:
+  - 커서와 고르기 시작점은 줄의 안정된 번호로 쥐므로 화면이 밀려도 같은 줄을 가리킵니다. 스크롤백이 가득 차 그 줄이 밀려나면 맨 위 줄에 붙습니다.
+  - 출력이 와서 커서 줄이 화면 위로 밀려나면 그 줄이 맨 위 줄에 머물도록 화면이 따라 올라갑니다(커서 줄은 늘 보입니다). 커서 줄이 보이는 동안에는 화면을 움직이지 않습니다.
+  - 복사 모드 중에는 `scroll-to-bottom = output`이어도 출력이 와서 맨 아래로 끌지 않습니다.
+  - 창 크기를 바꿔 줄이 다시 접히면 커서와 고르기 시작점은 줄 번호가 아니라 이어진 줄 안의 글 위치로 옮겨 같은 글자를 가리킵니다(스크롤백이 가득 차 맨 위가 잘리는 크기 바꿈에서는 어긋날 수 있습니다).
 - 하지 않는 것: WezTerm에 없는 `W B E`·문단 `{ }`(WezTerm 문서의 기본 묶음에 없어 넣지 않았습니다. 원하면 `copy_mode/…`로 다른 동작에 묶을 수는 있으나 해당 동작이 없습니다), vi 명령으로 글 고치기, 찾기 때 정규식·대소문자 구분(화면 찾기와 같은 규칙이라 글자 그대로, ASCII 대소문자 무시), 막대에 방향 표시(`/`·`?`는 막대 모양이 같습니다). 마우스는 모드 중에도 평소처럼 보고·고르기를 하며(고르면 커서 표시를 덮고 다음 키에서 되돌아옵니다) 프로그램에 마우스 보고도 갑니다.
 - 찾기(`/ ? n N`): WezTerm 문서의 기본 복사 모드 키 표에는 이 키들이 없습니다(WezTerm은 찾기를 별도 모드로 둡니다). vi를 따른 b-terminal의 정함입니다. 맞는 규칙은 화면 찾기와 같습니다(`search-*` 색으로 강조, 글자 그대로 찾기). 막대가 열려 있는 동안은 막대가 키를 받고 키는 프로그램에 가지 않으며, 입력기를 켜 한글을 칠 수 있습니다(확정한 글만 들어갑니다). `f F t T`는 글자 하나를 기다리는 동안 다음 키를 받고(`Esc`로 취소), `;` `,`로 `t` `T`를 되풀이할 때는 바로 옆 글자를 건너뜁니다(vim과 같게. WezTerm이 같은지는 확인하지 못했습니다).
 - 확인한 것은 단위 시험(커서 움직임·낱말·고르기·넓은 글자·이어진 줄·스크롤 복원·출력 중 고정과 화면 따라가기·크기 바꿈, 키 테이블이 모든 키를 먹는지)까지입니다. 복사 모드 커서의 CPU·GPU 같은 픽셀은 GPU가 있는 기계에서만 시험이 돕니다. 실제 창(한글 입력 소스, 탭 제목 표시, 클립보드)에서는 아직 보지 않았습니다.
@@ -559,23 +610,48 @@ macOS 앱 메뉴의 `b-terminal을 기본 터미널로 지정`(`보안 키보드
 
 ## 분할 칸 누르기
 
-설정 키는 없고, Ghostty처럼 고르지 않은 분할 칸을 왼쪽 단추로 누르면 그 칸만 고르고 누름은 보내지 않습니다. 짝이 되는 떼기도 보내지 않습니다. 마우스 보고를 켠 프로그램(vim·tmux)은 칸 고르기 클릭을 받지 않고, 글 고르기·`cursor-click-to-move`·두 번 누르기 횟수에도 세지 않습니다. 고른 칸을 누르는 것(그 칸을 두 번째 누르는 것 포함)은 평소와 같습니다. 오른쪽·가운데 단추는 칸을 고른 뒤 평소처럼 보냅니다. 창이 뒤에 있다가 이 누름으로 앞에 오는 경우도 고른 칸이 아니면 삼킵니다. Ghostty macOS는 이때 누름을 넘기지만, winit은 창이 앞에 왔다는 알림을 그 누름보다 먼저 주는 것으로 보여(소스를 읽은 추정이고 재지 않았습니다) 두 경우를 가르지 못합니다. GTK판 Ghostty와 같은 동작입니다.
+설정 키는 없고, Ghostty처럼 고르지 않은 분할 칸을 왼쪽 단추로 누르면 그 칸만 고르고 누름은 보내지 않습니다.
+
+- 짝이 되는 떼기도 보내지 않습니다.
+- 마우스 보고를 켠 프로그램(vim·tmux)은 칸 고르기 클릭을 받지 않고, 글 고르기·`cursor-click-to-move`·두 번 누르기 횟수에도 세지 않습니다.
+- 고른 칸을 누르는 것(그 칸을 두 번째 누르는 것 포함)은 평소와 같습니다.
+- 오른쪽·가운데 단추는 칸을 고른 뒤 평소처럼 보냅니다.
+- 창이 뒤에 있다가 이 누름으로 앞에 오는 경우도 고른 칸이 아니면 삼킵니다. Ghostty macOS는 이때 누름을 넘기지만, winit은 창이 앞에 왔다는 알림을 그 누름보다 먼저 주는 것으로 보여(소스를 읽은 추정이고 재지 않았습니다) 두 경우를 가르지 못합니다. GTK판 Ghostty와 같은 동작입니다.
 
 ## 두 번·세 번 누르기 고르기
 
 설정 키는 `selection-word-chars`뿐이고, Ghostty 1.4 `Screen.selectWord`·`selectLine`과 같습니다.
 
-- **두 번 누르기(낱말)**: 누른 칸이 경계 글자(`selection-word-chars`)면 이어진 경계 글자 구간만, 아니면 이어진 낱말 글자 구간만 고릅니다. 그래서 `foo  bar`의 두 공백 가운데를 누르면 공백 두 칸이고, ` 'abc' `의 따옴표를 누르면 따옴표와 앞 공백입니다. 글을 찍지 않은 칸은 늘 경계라 거기서 끊기고, 눌러도 아무것도 고르지 않습니다. 공백만 찍은 줄은 줄 전체가 하나의 경계 구간입니다. 줄 끝을 넘는 것은 그 줄이 다음 줄로 이어질 때(창 폭에서 접힌 줄)만입니다. 넓은 글자의 뒤 칸과 줄 끝 자리표시 칸은 그 글자의 칸으로 봅니다. 엔진의 옛 짝 괄호 누르기(괄호 안까지 고르기)는 없습니다. URL 위 두 번 누르기는 아래 절입니다.
-- **세 번 누르기(줄)**: 접힌 줄을 이어 한 줄로 보고, 앞뒤의 빈칸·탭·빈 칸을 뺀 첫 글자부터 마지막 글자까지만 고릅니다. 셸 통합(OSC 133)이 있으면 누른 칸의 종류(프롬프트·입력·출력)가 바뀌는 곳에서 끊습니다. 프롬프트 줄을 세 번 누르면 입력만(`$ ` 제외), 출력을 누르면 출력만 고릅니다. 표시 없는 칸은 출력입니다. 줄에 글이 하나도 없으면(빈 줄, 쓰지 않은 칸만 있는 줄) 아무것도 고르지 않습니다. 줄을 이은 끝에 줄바꿈은 붙지 않습니다.
-- **끌기**: 낱말은 누른 칸에서 끈 칸 쪽으로 가며 처음 글이 있는 칸의 낱말부터 끈 칸의 낱말까지, 줄은 누른 줄에서 끈 줄까지 같은 규칙으로 늘어납니다. 끈 줄이 글 없는 줄이면 Ghostty는 그 움직임을 버리고 앞서 고른 것을 그대로 두지만, b-terminal은 고르기가 상태 없이 범위를 셈하므로 그 빈 줄 전체까지 고릅니다(아직 같지 않음). 누른 줄이 글 없는 줄이면 줄 전체를 씁니다.
+- **두 번 누르기(낱말)**:
+  - 누른 칸이 경계 글자(`selection-word-chars`)면 이어진 경계 글자 구간만, 아니면 이어진 낱말 글자 구간만 고릅니다. 그래서 `foo  bar`의 두 공백 가운데를 누르면 공백 두 칸이고, ` 'abc' `의 따옴표를 누르면 따옴표와 앞 공백입니다.
+  - 글을 찍지 않은 칸은 늘 경계라 거기서 끊기고, 눌러도 아무것도 고르지 않습니다. 공백만 찍은 줄은 줄 전체가 하나의 경계 구간입니다.
+  - 줄 끝을 넘는 것은 그 줄이 다음 줄로 이어질 때(창 폭에서 접힌 줄)만입니다.
+  - 넓은 글자의 뒤 칸과 줄 끝 자리표시 칸은 그 글자의 칸으로 봅니다.
+  - 엔진의 옛 짝 괄호 누르기(괄호 안까지 고르기)는 없습니다. URL 위 두 번 누르기는 아래 절입니다.
+- **세 번 누르기(줄)**:
+  - 접힌 줄을 이어 한 줄로 보고, 앞뒤의 빈칸·탭·빈 칸을 뺀 첫 글자부터 마지막 글자까지만 고릅니다.
+  - 셸 통합(OSC 133)이 있으면 누른 칸의 종류(프롬프트·입력·출력)가 바뀌는 곳에서 끊습니다. 프롬프트 줄을 세 번 누르면 입력만(`$ ` 제외), 출력을 누르면 출력만 고릅니다. 표시 없는 칸은 출력입니다.
+  - 줄에 글이 하나도 없으면(빈 줄, 쓰지 않은 칸만 있는 줄) 아무것도 고르지 않습니다. 줄을 이은 끝에 줄바꿈은 붙지 않습니다.
+- **끌기**:
+  - 낱말은 누른 칸에서 끈 칸 쪽으로 가며 처음 글이 있는 칸의 낱말부터 끈 칸의 낱말까지, 줄은 누른 줄에서 끈 줄까지 같은 규칙으로 늘어납니다.
+  - 끈 줄이 글 없는 줄이면 Ghostty는 그 움직임을 버리고 앞서 고른 것을 그대로 두지만, b-terminal은 고르기가 상태 없이 범위를 셈하므로 그 빈 줄 전체까지 고릅니다(아직 같지 않음). 누른 줄이 글 없는 줄이면 줄 전체를 씁니다.
 
 ## 명령 출력 고르기와 링크 두 번 누르기
 
 설정 키는 없고 Ghostty 1.4와 같습니다.
 
-- ⌘(macOS가 아니면 Ctrl)를 누른 채 세 번 누르면 줄 대신 누른 자리의 명령 출력 구간 전체를 고릅니다(Ghostty `SelectionGesture`의 `output`). 셸 통합(OSC 133)이 있어야 합니다. 구간은 그 명령의 프롬프트부터 다음 프롬프트 바로 위 줄까지에서 프롬프트·입력·빈 칸을 건너뛴 첫 글자부터 마지막 글자까지입니다(Ghostty `Screen.selectOutput`). 위에 프롬프트가 없으면(셸 통합 전의 출력) 화면 맨 위부터 다음 프롬프트 바로 위까지입니다. 프롬프트·입력 위에서는 아무것도 새로 고르지 않습니다. 누른 채 끌면 끈 자리의 명령 출력까지 구간 단위로 늘어나고, 사각 수식 키는 보지 않습니다. macOS의 Ctrl+누르기는 지금처럼 메뉴입니다.
+- ⌘(macOS가 아니면 Ctrl)를 누른 채 세 번 누르면 줄 대신 누른 자리의 명령 출력 구간 전체를 고릅니다(Ghostty `SelectionGesture`의 `output`).
+  - 셸 통합(OSC 133)이 있어야 합니다.
+  - 구간은 그 명령의 프롬프트부터 다음 프롬프트 바로 위 줄까지에서 프롬프트·입력·빈 칸을 건너뛴 첫 글자부터 마지막 글자까지입니다(Ghostty `Screen.selectOutput`). 위에 프롬프트가 없으면(셸 통합 전의 출력) 화면 맨 위부터 다음 프롬프트 바로 위까지입니다.
+  - 프롬프트·입력 위에서는 아무것도 새로 고르지 않습니다.
+  - 누른 채 끌면 끈 자리의 명령 출력까지 구간 단위로 늘어나고, 사각 수식 키는 보지 않습니다.
+  - macOS의 Ctrl+누르기는 지금처럼 메뉴입니다.
 - 두 번 누른 자리가 화면 글의 URL이면 낱말 대신 그 URL 전체(접힌 줄 포함)를 고릅니다(Ghostty `Surface.zig`의 `linkAtPin(pin, null)`). 수식 키는 보지 않고, 프로그램이 OSC 8로 단 링크는 보지 않습니다(Ghostty와 같음). `link-url = false`면 보통 낱말 고르기입니다. 누른 칸을 벗어나 끌면 Ghostty처럼 누른 칸의 낱말부터 낱말 단위로 늘어납니다(링크 고르기는 풀립니다).
-- 링크 열기(⌘-클릭, macOS가 아니면 Ctrl-클릭)는 Ghostty처럼 누를 때가 아니라 같은 칸에서 뗄 때 엽니다. 누름은 평소처럼 고르기로 가므로 출력 속 URL 위에서도 ⌘+세 번 누르기로 명령 출력을 고를 수 있습니다. 연속 누르기(앞 누름과의 간격이 안이고 처음 누른 자리에서 픽셀 거리가 칸 너비 이하인 누름. 네 번째부터는 세 번째에 머뭅니다)에서는 그 첫 번째 뗌에서만 열고(Ghostty는 떼는 때마다 엽니다), 끌어서 다른 칸에서 떼거나 수식 키를 먼저 떼면 열지 않습니다. 한 칸 안에서 끌어 그 칸이 골라졌으면(칸 너비의 60%를 넘겨 끈 경우) 같은 칸에서 떼도 끈 것이라 열지 않습니다(Ghostty `left_click_dragged`). 마우스 보고 중인 프로그램(vim·tmux) 안에서는 전처럼 누를 때 열고 누름·뗌을 프로그램에 보내지 않습니다.
+- 링크 열기(⌘-클릭, macOS가 아니면 Ctrl-클릭):
+  - Ghostty처럼 누를 때가 아니라 같은 칸에서 뗄 때 엽니다. 누름은 평소처럼 고르기로 가므로 출력 속 URL 위에서도 ⌘+세 번 누르기로 명령 출력을 고를 수 있습니다.
+  - 연속 누르기(앞 누름과의 간격이 안이고 처음 누른 자리에서 픽셀 거리가 칸 너비 이하인 누름. 네 번째부터는 세 번째에 머뭅니다)에서는 그 첫 번째 뗌에서만 엽니다(Ghostty는 떼는 때마다 엽니다).
+  - 끌어서 다른 칸에서 떼거나 수식 키를 먼저 떼면 열지 않습니다. 한 칸 안에서 끌어 그 칸이 골라졌으면(칸 너비의 60%를 넘겨 끈 경우) 같은 칸에서 떼도 끈 것이라 열지 않습니다(Ghostty `left_click_dragged`).
+  - 마우스 보고 중인 프로그램(vim·tmux) 안에서는 전처럼 누를 때 열고 누름·뗌을 프로그램에 보내지 않습니다.
 
 ## 사각 고르기
 
@@ -583,9 +659,18 @@ macOS 앱 메뉴의 `b-terminal을 기본 터미널로 지정`(`보안 키보드
 
 - 수식 키: macOS는 Option 하나, 그 밖에는 Ctrl(또는 Super)과 Alt를 함께 누릅니다(Ghostty `surface_mouse.zig`의 `isRectangleSelectState`). 누르는 동안 포인터는 십자입니다([마우스 포인터 모양](#마우스-포인터-모양osc-22)).
 - 같은 자리를 빠르게 이어 누르면 두 번은 낱말, 세 번은 줄을 고르고 네 번째 이후에도 줄 그대로입니다(한 번으로 돌아가지 않음). 이어지는 누름인지는 `click-repeat-interval` 안이고 처음 누른 자리에서 픽셀 거리가 칸 너비(그 칸의 글자 너비) 이하인지로 가르며, 칸이 다르더라도 그 거리 안이면 이어집니다(Ghostty `Surface.zig`의 `max_distance`).
-- macOS 트랙패드를 강하게 누르면(force click) 왼쪽 단추를 누른 채일 때 처음 누른 칸의 낱말을 고르고 그 끌기는 끝납니다. 단추를 놓을 때까지 더 움직여도 고르기를 늘리지 않습니다(Ghostty `mousePressureCallback`). 마우스 보고 중인 프로그램 안에서는 누름이 프로그램에 가므로 하지 않습니다. 이어서 시스템 사전 말풍선을 마우스 아래 낱말(낱말 시작 칸의 글자 기준선)에 띄웁니다(Ghostty `quickLook`). 시스템 설정의 "힘주어 클릭"(`com.apple.trackpad.forceClick`)이 꺼져 있거나 보안 입력 중이거나 암호 입력 중으로 보이는 칸이거나 낱말이 비어 있으면 띄우지 않습니다. 말풍선 글자는 터미널 글꼴이 아니라 시스템 기본입니다(Ghostty는 터미널 글꼴). 세 손가락 탭 조회는 winit이 이벤트를 주지 않아 없습니다. 실제 트랙패드로 확인하지는 못했습니다.
+- macOS 트랙패드를 강하게 누르면(force click) 왼쪽 단추를 누른 채일 때 처음 누른 칸의 낱말을 고르고 그 끌기는 끝납니다(Ghostty `mousePressureCallback`).
+  - 단추를 놓을 때까지 더 움직여도 고르기를 늘리지 않습니다. 마우스 보고 중인 프로그램 안에서는 누름이 프로그램에 가므로 하지 않습니다.
+  - 이어서 시스템 사전 말풍선을 마우스 아래 낱말(낱말 시작 칸의 글자 기준선)에 띄웁니다(Ghostty `quickLook`). 시스템 설정의 "힘주어 클릭"(`com.apple.trackpad.forceClick`)이 꺼져 있거나 보안 입력 중이거나 암호 입력 중으로 보이는 칸이거나 낱말이 비어 있으면 띄우지 않습니다.
+  - 말풍선 글자는 터미널 글꼴이 아니라 시스템 기본입니다(Ghostty는 터미널 글꼴).
+  - 세 손가락 탭 조회는 winit이 이벤트를 주지 않아 없습니다. 실제 트랙패드로 확인하지는 못했습니다.
 - 끌 때마다 그 순간의 수식 키로 사각 여부를 정합니다. 끄는 도중에 수식 키를 누르거나 떼면 다음 움직임부터 사각과 글자 고르기가 바뀝니다. 두 번(낱말)·세 번(줄) 누르기는 사각을 보지 않습니다.
-- 누른 칸과 끝 칸을 넣을지는 칸 안의 자리가 정합니다(글자 고르기와 같고 Ghostty `SelectionGesture.zig`의 `dragSelection`과 같은 규칙입니다). 칸 너비의 60% 왼쪽이 칸의 왼쪽, 나머지가 오른쪽이고, 오른쪽으로 끌면 누른 칸은 왼쪽을 눌러야, 끝 칸은 오른쪽에서 끌어야 들어갑니다(왼쪽으로 끌면 반대). 한 칸 안에서 끌 때는 그 경계를 가로지르면 그 칸 하나를 고르고, 가로지르지 않거나 붙은 두 칸 사이 경계만 지나면 고른 것이 없습니다. 사각은 열만 봅니다. 한 번 누르고 끌지 않으면 고른 것이 없는 것은 그대로입니다. 끌 때 포인터가 칸의 위·아래 가장자리 밖(위 끝 1픽셀 안이거나 그 위, 아래 끝 1픽셀 안이거나 그 아래)에 있으면 15ms마다 한 줄씩 스크롤하며 그 자리의 칸까지 고르기를 늘리고(Ghostty `autoscrollTick`과 같음, 포인터가 멈춰 있어도 계속), 칸 안으로 돌아오거나 단추를 놓으면 멈춥니다. 왼쪽·오른쪽 밖은 가장자리 칸에 붙습니다. 마우스 보고 중인 프로그램 안에서는 누름이 프로그램에 가므로 고르지 않아 해당이 없고, 대체 화면은 스크롤백이 없어 스크롤하지 않습니다. 실제 창에서 사람이 끌어 본 것은 아닙니다.
+- 누른 칸과 끝 칸을 넣을지는 칸 안의 자리가 정합니다(글자 고르기와 같고 Ghostty `SelectionGesture.zig`의 `dragSelection`과 같은 규칙입니다).
+  - 칸 너비의 60% 왼쪽이 칸의 왼쪽, 나머지가 오른쪽이고, 오른쪽으로 끌면 누른 칸은 왼쪽을 눌러야, 끝 칸은 오른쪽에서 끌어야 들어갑니다(왼쪽으로 끌면 반대).
+  - 한 칸 안에서 끌 때는 그 경계를 가로지르면 그 칸 하나를 고르고, 가로지르지 않거나 붙은 두 칸 사이 경계만 지나면 고른 것이 없습니다. 사각은 열만 봅니다. 한 번 누르고 끌지 않으면 고른 것이 없는 것은 그대로입니다.
+  - 끌 때 포인터가 칸의 위·아래 가장자리 밖(위 끝 1픽셀 안이거나 그 위, 아래 끝 1픽셀 안이거나 그 아래)에 있으면 15ms마다 한 줄씩 스크롤하며 그 자리의 칸까지 고르기를 늘리고(Ghostty `autoscrollTick`과 같음, 포인터가 멈춰 있어도 계속), 칸 안으로 돌아오거나 단추를 놓으면 멈춥니다. 왼쪽·오른쪽 밖은 가장자리 칸에 붙습니다.
+  - 마우스 보고 중인 프로그램 안에서는 누름이 프로그램에 가므로 고르지 않아 해당이 없고, 대체 화면은 스크롤백이 없어 스크롤하지 않습니다.
+  - 실제 창에서 사람이 끌어 본 것은 아닙니다.
 - 사각 가장자리에 넓은 글자(한글·이모지)가 걸치면 그 글자를 통째로 가져옵니다. 줄마다 직접 친 줄 끝 공백은 남기고(`clipboard-trim-trailing-spaces`가 켜져 있으면 복사하는 글에서 지웁니다), 끝의 빈 줄은 내지 않습니다.
 - 마우스 보고 중인 프로그램에서는 지금처럼 Shift로 보고를 끊어야 고르기가 됩니다. 사각으로 고르려면 Option+Shift입니다.
 - `macos-option-as-alt`와 상관없습니다. 마우스를 누르거나 끌 때의 Option은 늘 사각 수식 키이고, 그 설정은 키 입력에서 Option이 Alt로 가는지만 정합니다.
@@ -621,7 +706,14 @@ keybind = global:ctrl+alt+p=toggle_panel
 launch --type=os-panel --os-panel edge=bottom --os-panel lines=2 --os-panel margin-left=8 htop -d 10
 ```
 
-kitty 문법 그대로 `--os-panel 이름=값`을 되풀이하고(`--os-panel=이름=값`도 됨), 값은 위 `panel-*`와 같은 이름·뜻입니다(`edge`·`layer`·`lines`·`columns`·`margin-top|left|bottom|right`, `_`도 받음). 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 인자 배열입니다(셸 문자열로 잇지 않음, `$변수`는 옵션 쪽에서만 풀림). `--title`·`--cwd`·`--env`는 칸에 적용됩니다. 세션 파일 하나에 패널은 4개까지입니다. 패널은 탭·창 배치(`layout`)에 들지 않고, 창이 하나라도 열렸을 때 포커스를 가져오지 않고 열립니다. **옵션 하나라도 읽지 못하거나 이 앱이 하지 않는 것이면 그 줄 전체를 경고하고 버립니다**(반쯤 된 패널을 열지 않음).
+kitty 문법 그대로 `--os-panel 이름=값`을 되풀이합니다(`--os-panel=이름=값`도 됨).
+
+- 값은 위 `panel-*`와 같은 이름·뜻입니다(`edge`·`layer`·`lines`·`columns`·`margin-top|left|bottom|right`, `_`도 받음).
+- 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 인자 배열입니다(셸 문자열로 잇지 않음, `$변수`는 옵션 쪽에서만 풀림).
+- `--title`·`--cwd`·`--env`는 칸에 적용됩니다.
+- 세션 파일 하나에 패널은 4개까지입니다.
+- 패널은 탭·창 배치(`layout`)에 들지 않고, 창이 하나라도 열렸을 때 포커스를 가져오지 않고 열립니다.
+- **옵션 하나라도 읽지 못하거나 이 앱이 하지 않는 것이면 그 줄 전체를 경고하고 버립니다**(반쯤 된 패널을 열지 않음).
 
 ### kitty 옵션과 macOS
 
@@ -646,11 +738,20 @@ kitty v0.51.1의 `kittens/panel/main.py`·`simple_cli_definitions.py`(옵션 문
 | macOS의 `hide_from_tasks`(Dock·앱 전환 목록에서 숨김), 창 크기 조절 불가 | 패널 kitten이 켬 | 하지 않음(활성화 방식은 앱 전체의 것) |
 | 모든 Space에 두기·창 순환 제외(`CanJoinAllSpaces`·`Stationary`·`IgnoresCycle`) | kitty가 켬 | 함: 패널이 키 창이 된 직후 달립니다(퀵 터미널의 Space 동작과 같은 방법). **포커스를 한 번도 받지 않은 패널에는 달리지 않습니다** |
 
-**실제 창에서 확인하지 못했습니다.** 위 동작은 코드와 kitty 원본을 읽고 정한 것이고, 순수 계산(자리·크기·옵션 읽기)은 시험이 지킵니다. 전체 화면 앱의 Space 위에 뜨는지, 여러 모니터에서 고른 화면이 맞는지, 배율이 다른 화면으로 옮기면 크기가 맞는지, 층 `top`에서 다른 앱 창과의 앞뒤, `bottom` 층 패널이 포커스를 받는지는 확인하지 않았습니다. 패널의 줄·칸 수는 패널 창의 글꼴 크기(설정 `font-size`)·패딩·탭 줄 높이를 더해 점으로 환산합니다. 환산한 크기가 실제 창에서 정확히 그 줄 수가 되는지는 확인하지 않았습니다.
+**실제 창에서 확인하지 못했습니다.** 위 동작은 코드와 kitty 원본을 읽고 정한 것이고, 순수 계산(자리·크기·옵션 읽기)은 시험이 지킵니다.
+
+확인하지 않은 것:
+
+- 전체 화면 앱의 Space 위에 뜨는지
+- 여러 모니터에서 고른 화면이 맞는지
+- 배율이 다른 화면으로 옮기면 크기가 맞는지
+- 층 `top`에서 다른 앱 창과의 앞뒤
+- `bottom` 층 패널이 포커스를 받는지
+- 패널의 줄·칸 수는 패널 창의 글꼴 크기(설정 `font-size`)·패딩·탭 줄 높이를 더해 점으로 환산하는데, 환산한 크기가 실제 창에서 정확히 그 줄 수가 되는지
 
 ## kitty 세션 파일
 
-kitty처럼 탭·칸·작업 폴더·실행할 명령을 **손으로 써 둔 파일**로 시작할 수 있습니다(#934). 창 상태 복원(`window-save-state`)이 지난번 창을 자동으로 되살리는 것이라면, 이것은 늘 같은 배치(예: 에이전트 CLI 여러 칸)로 여는 사람이 쓰는 파일입니다.
+kitty처럼 탭·칸·작업 폴더·실행할 명령을 **손으로 써 둔 파일**로 시작합니다(#934). 창 상태 복원(`window-save-state`)은 지난번 창을 자동으로 되살리고, 세션 파일은 늘 같은 배치(예: 에이전트 CLI 여러 칸)로 열 때 씁니다.
 
 ```
 # ~/dev/myproject/launch.session
@@ -686,7 +787,16 @@ launch --title "Log" /usr/bin/tail -f /path/to/project/log/file
 | `focus_matching_window var:이름=값` | `launch --var 이름=값`을 단 첫 칸을 "지금 칸"으로(다음 `launch --location`의 붙일 곳). 다른 매치식은 무시 |
 | `os_window_title 글` | 그 창의 제목(`set_window_title`과 같은 상태) |
 
-**`launch` 옵션:** `--title 글`(`--window-title`도 같음), `--cwd 경로`(`~`·상대 경로는 세션 파일 폴더 기준. `current`·`last_reported`·`oldest`·`root`는 지원하지 않음), `--env 이름=값`(여러 번), `--var 이름=값`, `--location=vsplit|hsplit|split|before|first|after|neighbor|last|default`와 `--bias 숫자`(둘은 `splits` 레이아웃에서만 뜻이 있고 아래에), `--type=window`(탭·창은 `new_tab`·`new_os_window`로 만들므로 다른 값은 그 줄을 무시. 단 `--type=os-panel`은 화면 가장자리 패널로 열립니다: 위 "화면 가장자리 패널" 절). 그 밖의 옵션(`--hold`·`--keep-focus`·`--copy-env` 등)은 경고하고 무시합니다. 값을 받는 옵션으로 아는 이름은 kitty `launch.py`의 옵션 목록(30개와 `-w`)이고, 목록에 없는 `--옵션`은 값 없는 깃발로 봅니다. 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 그 프로그램의 인자입니다(`--` 뒤도).
+**`launch` 옵션:**
+
+- `--title 글`(`--window-title`도 같음)
+- `--cwd 경로`(`~`·상대 경로는 세션 파일 폴더 기준. `current`·`last_reported`·`oldest`·`root`는 지원하지 않음)
+- `--env 이름=값`(여러 번), `--var 이름=값`
+- `--location=vsplit|hsplit|split|before|first|after|neighbor|last|default`와 `--bias 숫자`(둘은 `splits` 레이아웃에서만 뜻이 있고 아래에)
+- `--type=window`(탭·창은 `new_tab`·`new_os_window`로 만들므로 다른 값은 그 줄을 무시. 단 `--type=os-panel`은 화면 가장자리 패널로 열립니다: 위 "화면 가장자리 패널" 절)
+- 그 밖의 옵션(`--hold`·`--keep-focus`·`--copy-env` 등)은 경고하고 무시합니다.
+- 값을 받는 옵션으로 아는 이름은 kitty `launch.py`의 옵션 목록(30개와 `-w`)이고, 목록에 없는 `--옵션`은 값 없는 깃발로 봅니다.
+- 옵션 뒤 첫 낱말이 프로그램이고 그 뒤는 모두 그 프로그램의 인자입니다(`--` 뒤도).
 
 **명령은 인자 배열로 갑니다.** 낱말은 셸처럼 나눕니다(`'…'`, `"…"`, 따옴표 밖의 `\글자`, ANSI-C `$'…'`). 나눈 낱말은 프로그램과 인자 배열 그대로 칸에 넘기고, 셸 명령 문자열로 이어 붙이지 않습니다(설정 `command`가 `/bin/sh -c`를 거치는 것과 다릅니다). 그래서 `launch sh -c "a; b"`의 `a; b`는 한 인자이고, 파이프·리디렉션을 쓰려면 `sh -c`를 직접 쓰면 됩니다.
 
@@ -721,11 +831,17 @@ b-terminal의 칸 나누기는 이진 분할 트리(좌우·위아래)와 칸 �
 
 ### 창 상태 복원과 같이 켰을 때
 
-`window-save-state`는 기본이 켜져 있어서 둘이 부딪칩니다. **세션 파일(`startup-session`·`--session`)을 정했으면 그 실행에서는 세션 파일이 이기고 지난 창 상태는 불러오지 않습니다.** 끌 때 창 상태를 적는 것은 그대로라 다음 켤 때 세션을 쓰지 않으면 이 실행의 창이 되살아납니다. 세션 파일을 못 읽었을 때만 평소처럼 복원합니다. 근거: kitty는 `restore_session_after_logout`(기본 끔, 로그아웃 때 저장한 것)이 `startup_session`보다 앞서고 명령줄 `--session`이 있으면 복원을 건너뜁니다(`main.py`의 `logout_snapshot_to_restore`·`_run_app`). Ghostty에는 세션 파일이 없습니다. b-terminal은 복원이 기본으로 켜져 있어 kitty처럼 복원이 이기면 `startup-session`이 두 번째 실행부터 쓸모없어지므로 설정한 사람의 뜻을 앞세웠습니다([ADR-104](decisions.md#adr-104-세션-파일은-설정과-같은-신뢰로-사용자가-쓴-파일에서만-읽고-프로그램-출력이나-소켓으로는-불러오지-않는다)). 설정 `startup-session`은 `-e`·`--cwd`가 있으면 쓰지 않지만 `--session`은 `-e`보다 앞서 `-e`의 프로그램을 무시합니다(kitty `--session` 설명과 같음).
+`window-save-state`는 기본이 켜져 있어서 둘이 부딪칩니다.
+
+- **세션 파일(`startup-session`·`--session`)을 정했으면 그 실행에서는 세션 파일이 이기고 지난 창 상태는 불러오지 않습니다.**
+- 끌 때 창 상태를 적는 것은 그대로라 다음 켤 때 세션을 쓰지 않으면 이 실행의 창이 되살아납니다.
+- 세션 파일을 못 읽었을 때만 평소처럼 복원합니다.
+- 근거: kitty는 `restore_session_after_logout`(기본 끔, 로그아웃 때 저장한 것)이 `startup_session`보다 앞서고 명령줄 `--session`이 있으면 복원을 건너뜁니다(`main.py`의 `logout_snapshot_to_restore`·`_run_app`). Ghostty에는 세션 파일이 없습니다. b-terminal은 복원이 기본으로 켜져 있어 kitty처럼 복원이 이기면 `startup-session`이 두 번째 실행부터 쓸모없어지므로 설정한 사람의 뜻을 앞세웠습니다([ADR-104](decisions.md#adr-104-세션-파일은-설정과-같은-신뢰로-사용자가-쓴-파일에서만-읽고-프로그램-출력이나-소켓으로는-불러오지-않는다)).
+- 설정 `startup-session`은 `-e`·`--cwd`가 있으면 쓰지 않지만 `--session`은 `-e`보다 앞서 `-e`의 프로그램을 무시합니다(kitty `--session` 설명과 같음).
 
 ### 쓰기와 불러오기(`save_as_session`·`goto_session`)
 
-kitty처럼 지금 배치를 세션 파일로 쓰고(#958), 키로 세션 파일을 열 수 있습니다. 쓴 파일은 위 "읽는 규칙"으로 다시 읽으면 같은 배치가 열립니다(왕복 시험이 있습니다). 원본은 kitty `session.py`의 `save_as_session`·`goto_session`입니다.
+kitty처럼 지금 배치를 세션 파일로 쓰고(#958), 키로 세션 파일을 엽니다. 쓴 파일은 위 "읽는 규칙"으로 다시 읽으면 같은 배치가 열립니다(왕복 시험이 있습니다). 원본은 kitty `session.py`의 `save_as_session`·`goto_session`입니다.
 
 ```
 keybind = ctrl+shift+s=save_as_session
@@ -733,7 +849,11 @@ keybind = ctrl+shift+o=goto_session:~/dev/myproject/launch.session
 ```
 
 - **`save_as_session`** (메뉴 "셸 › 세션 파일로 저장…", 팔레트 "세션 파일로 저장…"): 경로가 없으면 입력 막대(`세션 파일 ›`)로 묻고, `save_as_session:경로`처럼 경로를 주면 묻지 않습니다. `~`를 풀고 **상대 경로는 설정 폴더(`~/.config/b-terminal`) 기준**입니다(`goto_session`과 같은 기준). 입력 막대에 친 이름에 점이 없으면 kitty처럼 `.kitty-session`을 붙입니다. 폴더면 거절하고, 이미 있는 파일이면 확인 막대로 묻고 덮습니다. 폴더가 없으면 만듭니다.
-- **쓰는 것:** 모든 창의 탭 제목·창 제목, 탭마다 분할 배치(`layout splits`와 `launch --location=vsplit|hsplit`·`--bias`), 칸마다 작업 폴더(칸을 띄운 프로세스, 곧 셸의 폴더. 셸이 OSC 7로 알린 폴더는 프롬프트에 있거나 셸이 아무것도 돌리지 않을 때만 씁니다. 셸이 돌리는 프로그램의 폴더는 쓰지 않습니다. kitty와 같음)와 사람이 붙인 칸 제목, 그리고 **칸을 띄운 명령(프로그램과 인자 배열)**. 칸을 띄운 명령은 `-e`나 세션 파일의 `launch`처럼 부른 쪽이 정한 것만이고, 설정 `command`로 뜬 기본 칸은 적지 않습니다(다시 열 때 설정 `command`가 쓰이게). 앞 칸이 아닌 칸을 나누는 배치는 `--var=bt_slot=번호`와 `focus_matching_window var:bt_slot=번호`로 씁니다.
+- **쓰는 것:**
+  - 모든 창의 탭 제목·창 제목
+  - 탭마다 분할 배치(`layout splits`와 `launch --location=vsplit|hsplit`·`--bias`). 앞 칸이 아닌 칸을 나누는 배치는 `--var=bt_slot=번호`와 `focus_matching_window var:bt_slot=번호`로 씁니다.
+  - 칸마다 작업 폴더(칸을 띄운 프로세스, 곧 셸의 폴더. 셸이 OSC 7로 알린 폴더는 프롬프트에 있거나 셸이 아무것도 돌리지 않을 때만 씁니다. 셸이 돌리는 프로그램의 폴더는 쓰지 않습니다. kitty와 같음)와 사람이 붙인 칸 제목
+  - **칸을 띄운 명령(프로그램과 인자 배열)**: `-e`나 세션 파일의 `launch`처럼 부른 쪽이 정한 것만이고, 설정 `command`로 뜬 기본 칸은 적지 않습니다(다시 열 때 설정 `command`가 쓰이게).
 - **쓰지 않는 것:** 칸 안의 셸이 띄운 프로그램(전경 프로세스)의 명령줄(kitty `--use-foreground-process`는 하지 않습니다. 지우던 `rm` 같은 명령이 열 때마다 다시 돌 수 있어서), 환경 변수 값(kitty는 `--env`로 씁니다. 비밀이 들어 있을 수 있어 쓰지 않습니다), 화면 글·스크롤백, 창 크기·자리(kitty `--os-window-geometry`), 칸 확대 상태, `--match`·`--relocatable`·`--base-dir`·`--save-only`.
 - **줄바꿈 글자 막기:** 제목은 줄바꿈 글자(`\r`·`\v`·`\f`·U+2028 등 kitty와 같은 줄 경계)를 공백으로 바꾸고, 명령 인자는 줄바꿈이 있으면 `$'…'`로 써서 칸 제목이나 인자가 새 줄(`launch …`)을 끼워 넣지 못하게 합니다. `$`는 `$$`로 써서 읽을 때 풀리지 않습니다.
 - **파일:** 권한 0600으로 같은 폴더에 임시 파일을 만들어 쓰고 `rename`으로 바꿉니다(쓰다 멈춰도 있던 파일이 반쯤 잘리지 않습니다). 있던 파일의 권한은 이어받지 않고, 심볼릭 링크를 따라가 쓰지 않고 링크 자리를 바꿉니다.

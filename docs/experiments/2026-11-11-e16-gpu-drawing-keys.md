@@ -52,7 +52,8 @@
 
 ### 방법
 
-- 에이전트가 구현했다. 보정 식은 Ghostty `src/renderer/shaders/shaders.metal`의 `cell_text_fragment` 회색조 분기를 옮겼다(main a622196). Ghostty는 곱한 알파 색에 곱하고, b-terminal은 곱하지 않은 알파를 쓰므로 알파에만 적용했다.
+- 에이전트가 구현했다. 보정 식은 Ghostty `src/renderer/shaders/shaders.metal`의 `cell_text_fragment` 회색조 분기를 옮겼다(main a622196).
+  - Ghostty는 곱한 알파 색에 곱하고, b-terminal은 곱하지 않은 알파를 쓰므로 알파에만 적용했다.
 - 창 없는 시험(`tests/alpha_blending.rs`)이 덮음 정도 0.2~0.8인 가장자리 595픽셀을 기대한 섞기 값과 견준다.
 - 주 세션이 실제 창에서 쟀다.
   - 색 짝 글자 장면(빨강/초록, 초록/빨강, 검정/회색, 흰/검정 등 여덟 줄)을 기준 빌드, 설정 없음, `native`, `linear`, `linear-corrected`로 찍었다.

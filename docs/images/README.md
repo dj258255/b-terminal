@@ -50,5 +50,8 @@ README에 쓰는 그림과 다시 찍는 법입니다. 화면이 크게 바뀐 �
    btctl focus 1
    ```
 
-3. 가려진 창은 그리기를 건너뛰므로 앱을 잠깐 앞으로 가져와(`tell application "<묶음 경로>" to activate`) 창만 찍고(`screencapture -o -l<창 번호>`), 원래 앞 앱으로 되돌립니다. 창 번호는 `CGWindowListCopyWindowInfo`에서 그 pid의 층 0 창입니다. 프로그램 상태는 `working`만 씁니다. `blocked`·`done`은 보고 있지 않은 탭이면 데스크톱 알림을 띄웁니다.
+3. 가려진 창은 그리기를 건너뛰므로 앱을 잠깐 앞으로 가져와(`tell application "<묶음 경로>" to activate`) 창만 찍고(`screencapture -o -l<창 번호>`), 원래 앞 앱으로 되돌립니다.
+   - 창 번호는 `CGWindowListCopyWindowInfo`에서 그 pid의 층 0 창입니다.
+   - 프로그램 상태는 `working`만 씁니다.
+   - `blocked`·`done`은 보고 있지 않은 탭이면 데스크톱 알림을 띄웁니다.
 4. 가로 1520픽셀로 줄여 넣습니다(`sips --resampleWidth 1520`). README는 760픽셀 폭으로 보입니다.

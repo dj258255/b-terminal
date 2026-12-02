@@ -63,23 +63,33 @@ E18 B절에서 출력 중 입력 지연의 "그리기 시작까지"는 약 8.5ms
 
 ### H1. 앱의 `FramePacer`가 원인이다: 배제(측정으로 확정)
 - 미룸을 끈 실험 빌드에서도 그림판은 16.6ms마다 돌아왔다(위 표).
-- E16 A절은 `window-vsync = false`(`Immediate`)에서도 얻기가 프레임마다 약 15ms 막혔다. `Immediate`면 미룸을 끈다(`crates/bt-gpu/src/renderer/window.rs`의 `pacing_applies`). 미룸이 없어도 같은 값이므로 미룸이 만든 간격이 아니다.
+- E16 A절은 `window-vsync = false`(`Immediate`)에서도 얻기가 프레임마다 약 15ms 막혔다.
+  - `Immediate`면 미룸을 끈다(`crates/bt-gpu/src/renderer/window.rs`의 `pacing_applies`).
+  - 미룸이 없어도 같은 값이므로 미룸이 만든 간격이 아니다.
 - 미룸은 오히려 이 현상에 맞춰 `learned` 간격을 배운다(`crates/bt-gpu/src/pacing.rs`).
 
 ### H2. 그림판 수(`maximumDrawableCount`)가 모자라다: 배제(같은 일로 확정)
 - 같은 `seq` 일에서 그림판 2·3·4장의 걸린 시간과 프레임 수가 같았다(위 표).
 - wgpu-hal은 `setMaximumDrawableCount(maximum_frame_latency + 1)`을 부른다(`wgpu-hal-30.0.1/src/metal/surface.rs`, `configure` 끝).
-- E11은 그림판을 2장으로 줄인 #395(E14 A절) 앞의 빌드였다. 그때 기본 지연은 2(그림판 3장)였고 얻기가 12.1~19.4ms(가운데 90%는 15.4~16.6ms)였다. E16은 2장일 때 약 15ms였다. 3장과 2장에서 비슷하므로 장 수가 원인이라는 설명과 맞지 않는다. 다만 두 실험은 하는 일(셰이더 움직임 대 `seq`)이 다르다. 이번에 같은 일로 견줬다.
+- E11은 그림판을 2장으로 줄인 #395(E14 A절) 앞의 빌드였다.
+  - 그때 기본 지연은 2(그림판 3장)였고 얻기가 12.1~19.4ms(가운데 90%는 15.4~16.6ms)였다. E16은 2장일 때 약 15ms였다.
+  - 3장과 2장에서 비슷하므로 장 수가 원인이라는 설명과 맞지 않는다.
+  - 다만 두 실험은 하는 일(셰이더 움직임 대 `seq`)이 다르다. 이번에 같은 일로 견줬다.
 
 ### H3. `displaySyncEnabled` 같은 layer 설정이 원인이다: 근거 없음, 배제하지 못함
 - wgpu-hal은 `present_mode == Fifo`일 때 `setDisplaySyncEnabled(true)`, `Immediate`일 때 `false`로 둔다. `Immediate`에서도 막혔으므로(E16) 이 값 하나로는 설명되지 않는다.
-- `presentsWithTransaction`은 wgpu-hal이 layer에서 읽을 뿐 기본값(`false`)이면 `presentDrawable`로 올린다(`metal/mod.rs`의 `present`). 이 저장소는 바꾸지 않는다. 합성기가 창 합성을 한 주기 늦게 되돌려준다는 설명(IOSurface 크기, 창 크기)은 확인하지 못했다.
+- `presentsWithTransaction`은 wgpu-hal이 layer에서 읽을 뿐 기본값(`false`)이면 `presentDrawable`로 올린다(`metal/mod.rs`의 `present`). 이 저장소는 바꾸지 않는다.
+  - 합성기가 창 합성을 한 주기 늦게 되돌려준다는 설명(IOSurface 크기, 창 크기)은 확인하지 못했다.
 
 ### H4. ProMotion이 60Hz로 낮춘다: 저전력 모드에서는 맞음, 끈 상태는 확정하지 못함
 - 저전력 모드에서 앱은 120Hz를 듣지만 화면은 16.6ms마다 돌려줬다(위 측정). 낮춘 까닭이 저전력 모드인지, 앱이 높은 주사율을 바라지 않아서인지는 저전력 모드를 끈 측정이 있어야 가린다.
-- 앱이 화면에 알려 주는 높은 주사율 요청은 `CAFrameRateRange`(`preferredFrameRateRange`)다. 이 판 바인딩에서 그 속성이 있는 클래스는 `CADisplayLink`, `CAMetalDisplayLink`, `CAAnimation`뿐이다. `CAMetalLayer`·`CALayer`에는 없다(`objc2-quartz-core-0.3.2/src/generated/`의 `CADisplayLink.rs`, `CAMetalDisplayLink.rs`, `CAAnimation.rs` 113~121줄. `CAMetalLayer.rs`·`CALayer.rs`는 해당 이름이 없다).
+- 앱이 화면에 알려 주는 높은 주사율 요청은 `CAFrameRateRange`(`preferredFrameRateRange`)다.
+  - 이 판 바인딩에서 그 속성이 있는 클래스는 `CADisplayLink`, `CAMetalDisplayLink`, `CAAnimation`뿐이다.
+  - `CAMetalLayer`·`CALayer`에는 없다(`objc2-quartz-core-0.3.2/src/generated/`의 `CADisplayLink.rs`, `CAMetalDisplayLink.rs`, `CAAnimation.rs` 113~121줄. `CAMetalLayer.rs`·`CALayer.rs`는 해당 이름이 없다).
 - Info.plist 키 `CADisableMinimumFrameDurationOnPhone`은 iPhone용이다. 이 저장소에는 Info.plist가 없고 macOS용 대응 키도 찾지 못했다.
-- 앱이 아는 주사율: `winit`의 `refresh_rate_millihertz`는 `CGDisplayModeGetRefreshRate`(0이면 CVDisplayLink 공칭 주기)에서 온다(`vendor/winit/src/platform_impl/macos/monitor.rs` 260~283줄). `gpu_frame.rs` 63줄이 이를 `interval_from_millihertz`에 넘긴다. 이번에 더한 로그로 120000(8.33ms)임을 봤다.
+- 앱이 아는 주사율: `winit`의 `refresh_rate_millihertz`는 `CGDisplayModeGetRefreshRate`(0이면 CVDisplayLink 공칭 주기)에서 온다(`vendor/winit/src/platform_impl/macos/monitor.rs` 260~283줄).
+  - `gpu_frame.rs` 63줄이 이를 `interval_from_millihertz`에 넘긴다.
+  - 이번에 더한 로그로 120000(8.33ms)임을 봤다.
 
 ## safe로 쓸 수 있는 길: 찾지 못함
 
@@ -102,7 +112,13 @@ E18 B절에서 출력 중 입력 지연의 "그리기 시작까지"는 약 8.5ms
 
 ## 다음에 확인할 것
 
-1. 저전력 모드를 끄고(범수 님이 시스템 설정에서) 같은 `seq` 일을 `RUST_LOG=b_terminal=debug,bt_gpu=info`로 돌린다. "다시 그리기" 줄의 `얻기`와 미룬 프레임 수를 본다. 미룬 프레임이 거의 없고 프레임 수가 두 배쯤 되면 저전력 모드가 원인이다.
-2. 끈 상태에서도 16.6ms면 ProMotion이 앱을 60Hz로 둔 것(H4)이거나 합성기(H3)다. 그때 길은 `CADisplayLink`(`unsafe` 필요)나 `CAMetalDisplayLink`(구조 변경)뿐이고, `unsafe_code = "deny"`를 풀지는 범수 님이 정한다.
+1. 저전력 모드를 끄고(범수 님이 시스템 설정에서) 같은 `seq` 일을 `RUST_LOG=b_terminal=debug,bt_gpu=info`로 돌린다.
+   - "다시 그리기" 줄의 `얻기`와 미룬 프레임 수를 본다.
+   - 미룬 프레임이 거의 없고 프레임 수가 두 배쯤 되면 저전력 모드가 원인이다.
+2. 끈 상태에서도 16.6ms면 ProMotion이 앱을 60Hz로 둔 것(H4)이거나 합성기(H3)다.
+   - 그때 길은 `CADisplayLink`(`unsafe` 필요)나 `CAMetalDisplayLink`(구조 변경)뿐이고, `unsafe_code = "deny"`를 풀지는 범수 님이 정한다.
 3. E18 B절(분할 창, 출력 중 입력)을 저전력 모드를 끄고 다시 재면, "그리기 시작까지"가 약 4ms로 줄어드는지 본다.
-4. (2026-11-18, 실험 [E27](2026-11-18-e27-display-link.md)) 저전력 모드가 여전히 켜진 채로 `CADisplayLink`(120Hz 요청)를 돌려 봤다. 링크는 120Hz로 틱했지만 그림판 간격은 16.6ms 그대로였다. 끈 상태는 2026-11-19에 쟀다: 미룸을 끈 간격 8.32ms, 지금 main 꼴 약 8.8ms. 16.6ms는 저전력 모드 탓이었다(E27 2차 측정).
+4. (2026-11-18, 실험 [E27](2026-11-18-e27-display-link.md)) 저전력 모드가 여전히 켜진 채로 `CADisplayLink`(120Hz 요청)를 돌려 봤다.
+   - 링크는 120Hz로 틱했지만 그림판 간격은 16.6ms 그대로였다.
+   - 끈 상태는 2026-11-19에 쟀다: 미룸을 끈 간격 8.32ms, 지금 main 꼴 약 8.8ms.
+   - 16.6ms는 저전력 모드 탓이었다(E27 2차 측정).

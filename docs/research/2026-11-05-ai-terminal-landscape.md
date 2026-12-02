@@ -44,7 +44,8 @@ b-terminal을 시작하기 전에 비슷한 도구가 무엇을 하고 무엇으
 
 ### Codex
 
-- `~/.codex/config.toml`의 최상위 `notify = ["프로그램", ...]`가 턴이 끝날 때(`agent-turn-complete`) JSON 인자 하나로 프로그램을 부른다. 승인 요청(`approval-requested`)은 `notify`로 오지 않는다(openai/codex#19921, 2026-08 기준 열림. [블로그](https://codex.danielvaughan.com/2026/04/13/codex-cli-notification-pipeline-osc9-hooks-alerts/) 정리).
+- `~/.codex/config.toml`의 최상위 `notify = ["프로그램", ...]`가 턴이 끝날 때(`agent-turn-complete`) JSON 인자 하나로 프로그램을 부른다.
+  - 승인 요청(`approval-requested`)은 `notify`로 오지 않는다(openai/codex#19921, 2026-08 기준 열림. [블로그](https://codex.danielvaughan.com/2026/04/13/codex-cli-notification-pipeline-osc9-hooks-alerts/) 정리).
 - `[tui] notifications`는 TUI가 데스크톱 알림을 직접 띄우는 설정이다. 터미널에는 OSC 9로 온다.
 - 사용량은 `codex app-server`의 `account/rateLimits/read`(b-studio ADR-186).
 
