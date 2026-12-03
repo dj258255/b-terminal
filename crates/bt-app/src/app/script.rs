@@ -1540,7 +1540,7 @@ mod tests {
         assert_eq!(w.title, "split", "창 제목은 보고 있는 탭의 제목");
     }
 
-    const SDEF: &str = include_str!("../../../../assets/macos/b-terminal.sdef");
+    const SDEF: &str = include_str!("../../../../assets/macos/Kkaebi.sdef");
 
     /// sdef의 application 클래스 부분
     fn sdef_application_class() -> &'static str {

@@ -407,7 +407,7 @@ fn write_file_creates_missing_parent_folders() {
 #[test]
 fn save_path_resolution() {
     let home = Path::new("/home/u");
-    let base = Path::new("/home/u/.config/b-terminal");
+    let base = Path::new("/home/u/.config/kkaebi");
     let r = |s: &str, typed: bool| resolve_save_path(s, typed, home, base);
     assert_eq!(
         r("~/s/work.kitty-session", true),
@@ -420,17 +420,17 @@ fn save_path_resolution() {
     );
     assert_eq!(
         r("rel.session", true),
-        Ok(PathBuf::from("/home/u/.config/b-terminal/rel.session")),
+        Ok(PathBuf::from("/home/u/.config/kkaebi/rel.session")),
         "상대 경로는 설정 폴더 기준(goto_session과 같다)"
     );
     assert_eq!(
         r("work", true),
-        Ok(PathBuf::from("/home/u/.config/b-terminal/work.kitty-session")),
+        Ok(PathBuf::from("/home/u/.config/kkaebi/work.kitty-session")),
         "사람이 친 이름에 점이 없으면 .kitty-session(kitty와 같다)"
     );
     assert_eq!(
         r("work", false),
-        Ok(PathBuf::from("/home/u/.config/b-terminal/work")),
+        Ok(PathBuf::from("/home/u/.config/kkaebi/work")),
         "키 묶음에 쓴 경로는 그대로"
     );
     assert!(r("", true).is_err());

@@ -11,26 +11,26 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../assets/shell-integration/zsh/.zshenv"),
     ),
     (
-        "zsh/b-terminal.zsh",
-        include_str!("../../../assets/shell-integration/zsh/b-terminal.zsh"),
+        "zsh/kkaebi.zsh",
+        include_str!("../../../assets/shell-integration/zsh/kkaebi.zsh"),
     ),
     ("bash/rc", include_str!("../../../assets/shell-integration/bash/rc")),
     // fish·nushell·elvish는 XDG_DATA_DIRS 아래에서 찾는 이름 그대로 둔다(fish/vendor_conf.d, nushell/vendor/autoload, elvish/lib)
     (
-        "fish/vendor_conf.d/b-terminal-shell-integration.fish",
-        include_str!("../../../assets/shell-integration/fish/vendor_conf.d/b-terminal-shell-integration.fish"),
+        "fish/vendor_conf.d/kkaebi-shell-integration.fish",
+        include_str!("../../../assets/shell-integration/fish/vendor_conf.d/kkaebi-shell-integration.fish"),
     ),
     (
-        "nushell/vendor/autoload/b-terminal.nu",
-        include_str!("../../../assets/shell-integration/nushell/vendor/autoload/b-terminal.nu"),
+        "nushell/vendor/autoload/kkaebi.nu",
+        include_str!("../../../assets/shell-integration/nushell/vendor/autoload/kkaebi.nu"),
     ),
     (
-        "elvish/lib/b-terminal-integration.elv",
-        include_str!("../../../assets/shell-integration/elvish/lib/b-terminal-integration.elv"),
+        "elvish/lib/kkaebi-integration.elv",
+        include_str!("../../../assets/shell-integration/elvish/lib/kkaebi-integration.elv"),
     ),
     (
-        "bash/b-terminal.bash",
-        include_str!("../../../assets/shell-integration/bash/b-terminal.bash"),
+        "bash/kkaebi.bash",
+        include_str!("../../../assets/shell-integration/bash/kkaebi.bash"),
     ),
 ];
 
@@ -73,7 +73,7 @@ pub fn install() -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// b-terminal 실행 파일이 있는 폴더. `btctl`이 함께 있고, PATH 구분자(`:`)나 제어 문자가 없는
+/// Kkaebi 실행 파일이 있는 폴더. `btctl`이 함께 있고, PATH 구분자(`:`)나 제어 문자가 없는
 /// 절대 경로일 때만 쓴다(`path` 기능이 PATH에 더할 폴더)
 pub fn bin_dir_of(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?;
@@ -222,7 +222,7 @@ mod tests {
         let base = std::env::temp_dir().join(format!("bt-bindir-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
-        let exe = base.join("b-terminal");
+        let exe = base.join("kkaebi");
         assert_eq!(bin_dir_of(&exe), None, "btctl이 없으면 더하지 않는다");
         std::fs::write(base.join("btctl"), "").unwrap();
         assert_eq!(bin_dir_of(&exe).as_deref(), Some(base.as_path()));
@@ -230,7 +230,7 @@ mod tests {
         let odd = base.join("a:b");
         std::fs::create_dir_all(&odd).unwrap();
         std::fs::write(odd.join("btctl"), "").unwrap();
-        assert_eq!(bin_dir_of(&odd.join("b-terminal")), None);
+        assert_eq!(bin_dir_of(&odd.join("kkaebi")), None);
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -272,8 +272,8 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/shell-integration");
         let bash = bash_prog();
         let (prog, args, script): (&str, &[&str], &str) = match shell {
-            Shell::Zsh => ("zsh", &["-f", "-c"], "zsh/b-terminal.zsh"),
-            _ => (&bash, &["--norc", "--noprofile", "-c"], "bash/b-terminal.bash"),
+            Shell::Zsh => ("zsh", &["-f", "-c"], "zsh/kkaebi.zsh"),
+            _ => (&bash, &["--norc", "--noprofile", "-c"], "bash/kkaebi.bash"),
         };
         let code = format!(". '{}'\n{body}", root.join(script).canonicalize().unwrap().display());
         let mut cmd = std::process::Command::new(prog);
@@ -653,7 +653,7 @@ mod tests {
     fn run_bash_interactive(lines: &str) -> String {
         use std::io::Write;
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/shell-integration");
-        let script = root.join("bash/b-terminal.bash").canonicalize().unwrap();
+        let script = root.join("bash/kkaebi.bash").canonicalize().unwrap();
         let mut child = std::process::Command::new(bash_prog())
             .args(["--norc", "--noprofile", "-i"])
             .env_clear()
@@ -820,9 +820,9 @@ mod tests {
     #[test]
     fn fish_nushell_elvish_scripts_sit_where_the_shells_look() {
         for rel in [
-            "fish/vendor_conf.d/b-terminal-shell-integration.fish",
-            "nushell/vendor/autoload/b-terminal.nu",
-            "elvish/lib/b-terminal-integration.elv",
+            "fish/vendor_conf.d/kkaebi-shell-integration.fish",
+            "nushell/vendor/autoload/kkaebi.nu",
+            "elvish/lib/kkaebi-integration.elv",
         ] {
             assert!(FILES.iter().any(|(r, t)| *r == rel && !t.is_empty()), "{rel}");
         }

@@ -20,7 +20,7 @@ pub enum ClientError {
 impl std::fmt::Display for ClientError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ClientError::NoTerminal(why) => write!(f, "b-terminal을 찾지 못했습니다: {why}"),
+            ClientError::NoTerminal(why) => write!(f, "Kkaebi를 찾지 못했습니다: {why}"),
             ClientError::Io(e) => write!(f, "소켓 오류: {e}"),
             ClientError::Remote(e) => write!(f, "{e}"),
         }

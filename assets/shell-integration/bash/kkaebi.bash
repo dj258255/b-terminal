@@ -1,4 +1,4 @@
-# b-terminal 셸 통합(bash): OSC 133 명령 경계, OSC 633;E 명령 글, OSC 7 폴더.
+# Kkaebi 셸 통합(bash): OSC 133 명령 경계, OSC 633;E 명령 글, OSC 7 폴더.
 # 기능별 켜고 끄기(설정 shell-integration-features)는 환경 변수 BT_SHELL_FEATURES(켜진 이름을 쉼표로 이은 글)로 온다.
 # 그 값은 이름과 맞는지 비교만 한다(eval하지 않는다). 변수가 없으면 모두 꺼진 것으로 본다
 [ -n "$_BT_INTEGRATED" ] && return

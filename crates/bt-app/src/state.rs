@@ -171,23 +171,61 @@ impl SavedNode {
     }
 }
 
-/// 상태 파일 자리: macOS는 ~/Library/Application Support/b-terminal, 그 밖에는 $XDG_STATE_HOME(없으면 ~/.local/state)/b-terminal
-pub fn path() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").map(PathBuf::from)?;
-    let dir = if cfg!(target_os = "macos") {
-        home.join("Library/Application Support/b-terminal")
+/// 앱 자료 폴더(`name` 이름). macOS는 `~/Library/Application Support/<name>`, 그 밖에는 `$XDG_STATE_HOME`(없으면 `~/.local/state`)/`<name>`
+pub fn app_dir_in(home: &Path, xdg_state: Option<&Path>, macos: bool, name: &str) -> PathBuf {
+    if macos {
+        home.join("Library/Application Support").join(name)
     } else {
-        std::env::var_os("XDG_STATE_HOME")
-            .map(PathBuf::from)
+        xdg_state
+            .map(Path::to_path_buf)
             .unwrap_or_else(|| home.join(".local/state"))
-            .join("b-terminal")
-    };
-    Some(dir.join("state.json"))
+            .join(name)
+    }
 }
 
-/// 적는다. 창이 없으면 파일을 지운다(마지막 창을 닫고 끈 것은 되살리지 않는다)
+fn app_dir(name: &str) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let xdg = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
+    Some(app_dir_in(&home, xdg.as_deref(), cfg!(target_os = "macos"), name))
+}
+
+/// 상태 파일 자리(쓰는 곳): macOS는 ~/Library/Application Support/kkaebi, 그 밖에는 $XDG_STATE_HOME(없으면 ~/.local/state)/kkaebi
+pub fn path() -> Option<PathBuf> {
+    Some(app_dir("kkaebi")?.join("state.json"))
+}
+
+/// 이름을 깨비로 바꾸기 전(b-terminal)의 상태 파일 자리. 읽기에만 쓴다(쓰거나 옮기지 않는다)
+pub fn legacy_path() -> Option<PathBuf> {
+    Some(app_dir("b-terminal")?.join("state.json"))
+}
+
+/// 읽을 파일: 새 자리에 파일이 있으면 새 것, 없고 옛 자리에 있으면 옛 것, 둘 다 없으면 새 자리
+pub fn pick_read(new: PathBuf, legacy: Option<PathBuf>) -> PathBuf {
+    match legacy {
+        Some(l) if !new.is_file() && l.is_file() => l,
+        _ => new,
+    }
+}
+
+/// 상태 파일을 읽을 자리(위 `pick_read`). 쓰기는 늘 `path()`
+pub fn read_path() -> Option<PathBuf> {
+    Some(pick_read(path()?, legacy_path()))
+}
+
+/// 옛 자리의 파일이 남아 있는가(새 자리에 "비었다"는 표시를 남겨야 옛 것이 되살아나지 않는다)
+fn legacy_alive() -> bool {
+    legacy_path().is_some_and(|l| l.is_file())
+}
+
+/// 적는다. 창이 없으면 파일을 지운다(마지막 창을 닫고 끈 것은 되살리지 않는다).
+/// 옛 자리 파일이 남아 있으면 지우는 대신 창 없는 상태를 적는다(지우면 다음 실행이 옛 것을 읽어 되살린다)
 pub fn save(path: &Path, state: &SavedState) -> std::io::Result<()> {
-    if state.windows.is_empty() {
+    let keep_empty = Some(path) == self::path().as_deref() && legacy_alive();
+    save_with(path, state, keep_empty)
+}
+
+fn save_with(path: &Path, state: &SavedState, keep_empty: bool) -> std::io::Result<()> {
+    if state.windows.is_empty() && !keep_empty {
         return match std::fs::remove_file(path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -250,6 +288,48 @@ mod tests {
             saved.pane_scrollback_keys(),
             vec![Some("a".to_string()), None, Some("c".to_string())]
         );
+    }
+
+    /// #1057: 옛 b-terminal 앱 자료 폴더를 이어 읽되 쓰기는 새 폴더에만 한다
+    #[test]
+    fn app_dir_is_kkaebi_and_old_state_is_read_only_fallback() {
+        let h = Path::new("/h");
+        assert_eq!(
+            app_dir_in(h, None, true, "kkaebi"),
+            PathBuf::from("/h/Library/Application Support/kkaebi")
+        );
+        assert_eq!(
+            app_dir_in(h, None, false, "kkaebi"),
+            PathBuf::from("/h/.local/state/kkaebi")
+        );
+        assert_eq!(
+            app_dir_in(h, Some(Path::new("/x")), false, "b-terminal"),
+            PathBuf::from("/x/b-terminal")
+        );
+        let dir = std::env::temp_dir().join(format!("bt-rename-state-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("new")).unwrap();
+        std::fs::create_dir_all(dir.join("old")).unwrap();
+        let (new, old) = (dir.join("new/state.json"), dir.join("old/state.json"));
+        // 둘 다 없으면 새 자리
+        assert_eq!(pick_read(new.clone(), Some(old.clone())), new);
+        // 옛 것만 있으면 옛 것
+        std::fs::write(&old, "{}").unwrap();
+        assert_eq!(pick_read(new.clone(), Some(old.clone())), old);
+        // 새 것이 있으면 새 것
+        std::fs::write(&new, "{}").unwrap();
+        assert_eq!(pick_read(new.clone(), Some(old.clone())), new);
+        // 옛 자리 파일이 남은 채 창 없이 끄면 새 자리에 빈 상태를 적어 옛 것이 되살아나지 않게 한다
+        let empty = SavedState {
+            version: VERSION,
+            windows: vec![],
+        };
+        save_with(&new, &empty, true).unwrap();
+        assert_eq!(load(&new), Some(empty.clone()));
+        assert_eq!(pick_read(new.clone(), Some(old.clone())), new);
+        // 옛 파일은 건드리지 않았다
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "{}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

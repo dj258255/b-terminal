@@ -30,7 +30,7 @@ pub struct WindowLook {
 
 /// 설정에서 새 창의 모양을 정한다. `quick`이면 퀵 터미널 창(처음부터 테두리 없음).
 /// `window-decoration = none`만 어느 OS에서나 듣고, 제목 막대 모양은 macOS에서만 뜻이 있다.
-/// `tabs`는 b-terminal이 탭 막대를 직접 그리므로 `transparent`와 같다
+/// `tabs`는 Kkaebi가 탭 막대를 직접 그리므로 `transparent`와 같다
 pub fn window_look(
     quick: bool,
     macos: bool,

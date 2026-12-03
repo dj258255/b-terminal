@@ -3,9 +3,9 @@
 //! 읽는 순서(뒤가 앞을 덮는다):
 //! 1. 기본값(JetBrains Mono 13, 바탕 #282c34, 글자 #ffffff, Tomorrow Night 팔레트)
 //! 2. Ghostty 설정 파일 — `import-ghostty = true`일 때만(옮겨 오는 사람을 위한 선택, 기본 끔, ADR-006)
-//! 3. b-terminal 설정 파일 `~/.config/b-terminal/config`
+//! 3. Kkaebi 설정 파일 `~/.config/kkaebi/config`
 //!
-//! 모르는 키는 버리고 경고로 모은다(`b-terminal --show-config`가 보여 준다)
+//! 모르는 키는 버리고 경고로 모은다(`kkaebi --show-config`가 보여 준다)
 
 use std::path::{Path, PathBuf};
 
@@ -114,7 +114,7 @@ impl CommandMarks {
 }
 
 /// `copy-on-select`(Ghostty 1.4.0 이후). `Primary`는 선택 클립보드만, `Clipboard`는 시스템 클립보드만, `Both`는 둘 다.
-/// macOS의 선택 클립보드는 b-terminal 앱 안 저장소다(`paste_from_selection`이 읽는다)
+/// macOS의 선택 클립보드는 Kkaebi 앱 안 저장소다(`paste_from_selection`이 읽는다)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CopyOnSelect {
     None,
@@ -135,7 +135,7 @@ impl CopyOnSelect {
     }
 }
 
-/// `right-click-action`(Ghostty). `ContextMenu`는 받기만 하고 하는 일이 없다(b-terminal에는 오른쪽 클릭 메뉴가 없다)
+/// `right-click-action`(Ghostty). `ContextMenu`는 받기만 하고 하는 일이 없다(Kkaebi에는 오른쪽 클릭 메뉴가 없다)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RightClickAction {
     ContextMenu,
@@ -493,7 +493,7 @@ pub enum MacTitlebarStyle {
     /// Ghostty 릴리스 판의 기본
     #[default]
     Transparent,
-    /// b-terminal은 탭 막대를 직접 그리므로 `transparent`와 같게 동작한다
+    /// Kkaebi는 탭 막대를 직접 그리므로 `transparent`와 같게 동작한다
     Tabs,
     Hidden,
 }
@@ -783,7 +783,7 @@ pub struct Config {
     pub desktop_notifications: bool,
     /// OSC 9;4 진행 표시를 그린다(Ghostty `progress-style`, 기본 켬). 끄면 조용히 버린다
     pub progress_style: bool,
-    /// OSC 9;4 진행을 Dock 아이콘에도 그린다(kitty처럼, macOS 전용 b-terminal 키, 기본 켬). 끄면 Dock 아이콘은 그대로다
+    /// OSC 9;4 진행을 Dock 아이콘에도 그린다(kitty처럼, macOS 전용 Kkaebi 키, 기본 켬). 끄면 Dock 아이콘은 그대로다
     pub macos_dock_progress: bool,
     /// 스크롤 막대(Ghostty `scrollbar`, 기본 system)
     pub scrollbar: Scrollbar,
@@ -829,7 +829,7 @@ pub struct Config {
     pub background_glass: Option<GlassStyle>,
     /// 끌 때 창·탭·분할·폴더를 적어 두고 켤 때 되살린다(Ghostty `window-save-state`, #94). never면 끔
     pub window_save_state: bool,
-    /// `window-save-state`로 되살릴 때 칸마다 화면·스크롤백의 글과 색도 적어 두고 되살린다(b-terminal 키, kitty `restore_session_after_logout`·Windows Terminal 버퍼 복원처럼, #861). 기본 끔
+    /// `window-save-state`로 되살릴 때 칸마다 화면·스크롤백의 글과 색도 적어 두고 되살린다(Kkaebi 키, kitty `restore_session_after_logout`·Windows Terminal 버퍼 복원처럼, #861). 기본 끔
     pub window_save_state_scrollback: bool,
     /// 칸마다 적는 줄 수의 상한(끝에서부터). 0이면 적지 않는다
     pub window_save_state_scrollback_lines: usize,
@@ -1102,7 +1102,7 @@ impl ScrollbarColor {
 }
 
 /// 스크롤 막대 모양(kitty `scrollbar_*`). 길이는 칸 너비(높이) 배수, 투명도는 0~1.
-/// `None`은 "정하지 않음"이고, 그때는 kitty 기본값이 아니라 b-terminal이 처음부터 그리던 막대
+/// `None`은 "정하지 않음"이고, 그때는 kitty 기본값이 아니라 Kkaebi가 처음부터 그리던 막대
 /// (폭 6px×배율, 가장자리 간격 1px×배율, 손잡이 최소 20px, 직각, 트랙 없음, 투명도 0.43·마우스 올리면 0.67)를 그린다
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ScrollbarStyle {
@@ -1370,7 +1370,7 @@ impl XtChecksumExtension {
 pub struct ShellFeatures {
     /// 프롬프트에서 커서를 막대로, 명령이 도는 동안은 원래대로
     pub cursor: bool,
-    /// 받기만 한다. b-terminal은 TERM이 xterm-256color라 지킬 terminfo가 없다
+    /// 받기만 한다. Kkaebi는 TERM이 xterm-256color라 지킬 terminfo가 없다
     pub sudo: bool,
     /// 셸이 창 제목을 정한다(프롬프트에서는 폴더, 명령이 도는 동안은 명령)
     pub title: bool,
@@ -1378,7 +1378,7 @@ pub struct ShellFeatures {
     pub ssh_env: bool,
     /// 받기만 한다. 원격 호스트에 아무것도 설치하지 않는다
     pub ssh_terminfo: bool,
-    /// b-terminal 실행 파일 폴더(btctl이 있는 곳)를 PATH 끝에 더한다
+    /// Kkaebi 실행 파일 폴더(btctl이 있는 곳)를 PATH 끝에 더한다
     pub path: bool,
 }
 
@@ -1839,7 +1839,7 @@ pub fn apply_key_remap(remaps: &[KeyRemap], pressed: SidedMods) -> SidedMods {
     SidedMods(out | add)
 }
 
-/// `macos-icon` 값(Ghostty). 이름 그림은 b-terminal에 없어 `custom`만 그림을 바꾼다
+/// `macos-icon` 값(Ghostty). 이름 그림은 Kkaebi에 없어 `custom`만 그림을 바꾼다
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MacosIcon {
     /// `official`: 앱에 들어 있는 그림(기본)
@@ -2315,10 +2315,10 @@ fn render_palette_entry(p: &PaletteEntryConf) -> String {
     )
 }
 
-/// `term`의 기본. Ghostty는 `xterm-ghostty`지만 b-terminal에는 그 terminfo가 없어 지금 값을 지킨다(ADR-016)
+/// `term`의 기본. Ghostty는 `xterm-ghostty`지만 Kkaebi에는 그 terminfo가 없어 지금 값을 지킨다(ADR-016)
 pub const DEFAULT_TERM: &str = "xterm-256color";
 
-/// `input` 전체 크기 상한(바이트). Ghostty는 `path:` 파일 하나를 10MB까지 읽는다. b-terminal은 `raw:`와 파일을 합친
+/// `input` 전체 크기 상한(바이트). Ghostty는 `path:` 파일 하나를 10MB까지 읽는다. Kkaebi는 `raw:`와 파일을 합친
 /// 전체에 같은 값을 건다(ADR-016)
 pub const INPUT_LIMIT_BYTES: usize = 10 * 1024 * 1024;
 
@@ -2935,24 +2935,48 @@ pub fn ghostty_config_paths() -> Vec<PathBuf> {
     candidates.into_iter().filter(|p| p.is_file()).collect()
 }
 
-pub fn bterminal_config_path() -> PathBuf {
-    let xdg = std::env::var_os("XDG_CONFIG_HOME")
+/// 설정 폴더의 바탕: `$XDG_CONFIG_HOME`(없으면 `~/.config`)
+fn xdg_config_home() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| home().join(".config"));
-    xdg.join("b-terminal/config")
+        .unwrap_or_else(|| home().join(".config"))
+}
+
+/// 실제로 읽을 설정 폴더(`xdg` 아래). 새 `kkaebi/config`가 있으면 새 폴더, 없고 옛 `kkaebi/config`만 있으면 옛 폴더,
+/// 둘 다 없으면 새 폴더다. 옛 폴더는 읽기만 하고 지우거나 옮기거나 쓰지 않는다(이름을 깨비로 바꾼 뒤에도 옛 사용자가 이어 쓰게)
+pub fn config_dir_in(xdg: &Path) -> PathBuf {
+    let new = xdg.join("kkaebi");
+    let old = xdg.join("b-terminal");
+    if !new.join("config").is_file() && old.join("config").is_file() {
+        old
+    } else {
+        new
+    }
+}
+
+/// 실제로 읽을 설정 파일 자리(`config_dir_in`의 `config`)
+pub fn kkaebi_config_path_in(xdg: &Path) -> PathBuf {
+    config_dir_in(xdg).join("config")
+}
+
+/// 지금 환경의 설정 파일 자리. 메뉴 "설정…"이 파일을 새로 만들 때(둘 다 없을 때)는 새 경로가, 옛 파일만 있으면 옛 파일이 나온다
+pub fn kkaebi_config_path() -> PathBuf {
+    kkaebi_config_path_in(&xdg_config_home())
 }
 
 include!(concat!(env!("OUT_DIR"), "/themes.rs"));
 
-/// 사용자 테마 폴더. 넣어 둔 테마보다 먼저 본다(같은 이름이면 사용자 것이 이긴다)
-pub fn theme_dirs() -> Vec<PathBuf> {
-    let xdg = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home().join(".config"));
-    vec![xdg.join("b-terminal/themes")]
+/// 사용자 테마 폴더(`xdg` 아래). 새 폴더가 앞이라 같은 이름이면 새 것이 이긴다. 옛 폴더도 찾는다
+pub fn theme_dirs_in(xdg: &Path) -> Vec<PathBuf> {
+    vec![xdg.join("kkaebi/themes"), xdg.join("b-terminal/themes")]
 }
 
-/// 넣어 둔 테마 이름 목록(`b-terminal --list-themes`)
+/// 사용자 테마 폴더. 넣어 둔 테마보다 먼저 본다(같은 이름이면 사용자 것이 이긴다)
+pub fn theme_dirs() -> Vec<PathBuf> {
+    theme_dirs_in(&xdg_config_home())
+}
+
+/// 넣어 둔 테마 이름 목록(`kkaebi --list-themes`)
 pub fn bundled_theme_names() -> impl Iterator<Item = &'static str> {
     BUNDLED_THEMES.iter().map(|(n, _)| *n)
 }
@@ -3001,7 +3025,7 @@ pub fn font_size_after_reload(old_config: f32, new_config: f32, current: f32) ->
 }
 
 /// `scrollback-limit-bytes` 기본. 릴리스된 Ghostty(1.3까지)의 10MB를 따른다.
-/// 1.4 소스는 50MB로 올렸지만 스크롤백 압축과 함께이고, b-terminal에는 압축이 없다
+/// 1.4 소스는 50MB로 올렸지만 스크롤백 압축과 함께이고, Kkaebi에는 압축이 없다
 pub const SCROLLBACK_BYTES_DEFAULT: u64 = 10_000_000;
 /// 스크롤백 줄 수의 맨 위(두 상한이 모두 `unlimited`여도 이만큼에서 멈춘다)
 pub const SCROLLBACK_ROWS_MAX: usize = 1_000_000;
@@ -3029,12 +3053,12 @@ fn parse_limit<T: std::str::FromStr>(v: &str, default: Option<T>) -> Option<Opti
 }
 
 impl Config {
-    /// 기본값 → Ghostty 설정 → b-terminal 설정 → 덧붙인 파일 순서로 읽는다. `dark`는 `theme = light:…,dark:…`에서 고를 쪽
+    /// 기본값 → Ghostty 설정 → Kkaebi 설정 → 덧붙인 파일 순서로 읽는다. `dark`는 `theme = light:…,dark:…`에서 고를 쪽
     pub fn load(extra: Option<&Path>, dark: bool) -> Self {
         Self::load_with(extra, dark, true)
     }
 
-    /// `load`와 같고, `default_files`가 거짓이면 기본 설정 파일(b-terminal·Ghostty 사용자 설정)을 읽지 않는다.
+    /// `load`와 같고, `default_files`가 거짓이면 기본 설정 파일(Kkaebi·Ghostty 사용자 설정)을 읽지 않는다.
     /// `--config-default-files=false`(명령줄 전용). `extra`(`--config-file`)는 그래도 읽는다
     pub fn load_with(extra: Option<&Path>, dark: bool, default_files: bool) -> Self {
         Self::load_full(extra, dark, default_files, &[])
@@ -3047,7 +3071,7 @@ impl Config {
         let mut warnings = Vec::new();
         let mut sources = Vec::new();
         let own = if default_files {
-            read_entries(&bterminal_config_path(), 0, &mut warnings, &mut sources)
+            read_entries(&kkaebi_config_path(), 0, &mut warnings, &mut sources)
         } else {
             Vec::new()
         };
@@ -3660,7 +3684,7 @@ impl Config {
                 Some(n) => self.scrollback_limit_lines = n,
                 None => bad(warnings),
             },
-            // b-terminal 옛 키: 정확히 그 줄 수(바이트 상한은 푼다)
+            // Kkaebi 옛 키: 정확히 그 줄 수(바이트 상한은 푼다)
             "scrollback-lines" => match v.parse::<usize>() {
                 Ok(n) => {
                     self.scrollback_limit_lines = Some(n);
@@ -3869,7 +3893,7 @@ impl Config {
             "initial-command" => self.initial_command = Some(v.to_string()).filter(|s| !s.is_empty()),
             // kitty `startup_session`: 빈 값·`none`은 없음. `~`·`$변수`를 풀고 상대 경로는 설정 폴더 기준(#934)
             "startup-session" => {
-                let cfg_dir = bterminal_config_path().parent().map(Path::to_path_buf).unwrap_or_default();
+                let cfg_dir = kkaebi_config_path().parent().map(Path::to_path_buf).unwrap_or_default();
                 self.startup_session = crate::session_path::resolve_session_arg(v, &home(), &cfg_dir, &|k| {
                     std::env::var(k).ok()
                 });
@@ -4483,7 +4507,7 @@ impl Config {
                 // Ghostty에만 있는 키는 조용히 넘기지 않고 알린다
                 if !KNOWN_IGNORED.contains(&other) {
                     warnings.push(format!(
-                        "{}:{}: b-terminal이 아직 모르는 설정입니다: {other}",
+                        "{}:{}: Kkaebi가 아직 모르는 설정입니다: {other}",
                         e.file.display(),
                         e.line
                     ));
@@ -5017,7 +5041,7 @@ impl Config {
     }
 }
 
-/// Ghostty에 있지만 b-terminal이 일부러 쓰지 않는 키(경고하지 않는다). 화면 모양·창 장식처럼 지금 그릴 수 없는 것
+/// Ghostty에 있지만 Kkaebi가 일부러 쓰지 않는 키(경고하지 않는다). 화면 모양·창 장식처럼 지금 그릴 수 없는 것
 const KNOWN_IGNORED: &[&str] = &[
     // 명령줄 전용(`--config-default-files`). 파일 안에서는 Ghostty처럼 오류도 경고도 없이 아무 일도 하지 않는다(#211)
     "config-default-files",
@@ -5055,7 +5079,7 @@ const KNOWN_IGNORED: &[&str] = &[
     "linux-cgroup-hard-fail",
     "async-backend",
     "quick-terminal-keyboard-interactivity",
-    // 그리기·엔진 쪽(b-terminal의 그리기와 VT 엔진이 다르다)
+    // 그리기·엔진 쪽(Kkaebi의 그리기와 VT 엔진이 다르다)
     "freetype-load-flags",
     "scrollback-compression",
     // 단축어(App Intents)는 시스템 연동이 필요하다
@@ -6254,12 +6278,12 @@ mod tests {
     #[test]
     fn vt_limit_keys_parse() {
         let c = Config::from_text(
-            "enquiry-response = \"b-terminal\"\nvt-kam-allowed = true\nvt-window-resize-allowed = true\n\
+            "enquiry-response = \"Kkaebi\"\nvt-kam-allowed = true\nvt-window-resize-allowed = true\n\
              image-storage-limit = 1000\nclipboard-write-limit-bytes = 1234\n",
             true,
         );
         assert!(c.warnings.is_empty(), "{:?}", c.warnings);
-        assert_eq!(c.enquiry_response, "b-terminal");
+        assert_eq!(c.enquiry_response, "Kkaebi");
         assert!(c.vt_kam_allowed && c.vt_window_resize_allowed);
         assert_eq!(c.image_storage_limit, 1000);
         assert_eq!(c.clipboard_write_limit_bytes, Some(1234));
@@ -7673,7 +7697,7 @@ mod tests {
         assert_eq!(c.scrollback_lines, 10_000, "잘못된 값은 기본 그대로");
     }
 
-    /// #177: 옛 이름 scrollback-limit(Ghostty 1.4가 -bytes로 바꿈)과 b-terminal 키 scrollback-lines는 그대로 동작한다
+    /// #177: 옛 이름 scrollback-limit(Ghostty 1.4가 -bytes로 바꿈)과 Kkaebi 키 scrollback-lines는 그대로 동작한다
     #[test]
     fn scrollback_old_keys_still_work() {
         let c = Config::from_text("scrollback-limit = 10000000\n", true);
@@ -8498,7 +8522,9 @@ startup-session = {v}
         let c = Config::from_text("startup-session = sessions/dev.session\n", true);
         let p = c.startup_session.expect("상대 경로도 읽힌다");
         assert!(p.is_absolute(), "{p:?}");
-        assert!(p.ends_with("b-terminal/sessions/dev.session"), "{p:?}");
+        // 실제로 읽는 설정 폴더가 기준이다(새 폴더 또는 옛 폴더). 그 폴더는 지금 환경에 따라 다르므로 같은 함수로 구한다
+        let base = kkaebi_config_path().parent().unwrap().to_path_buf();
+        assert_eq!(p, base.join("sessions/dev.session"), "{p:?}");
         // ~는 집 폴더
         let c = Config::from_text("startup-session = ~/s.session\n", true);
         assert_eq!(c.startup_session, Some(home().join("s.session")));
@@ -8921,5 +8947,38 @@ startup-session = {v}
         );
         assert_eq!(c.warnings.len(), 4, "{:?}", c.warnings);
         assert!(c.warnings[0].contains("0~255"), "{:?}", c.warnings);
+    }
+
+    /// #1057: 이름을 깨비로 바꾼 뒤에도 옛 `b-terminal` 설정 폴더 사용자가 이어 쓴다. 홈은 임시 폴더로 바꿔 쓴다
+    #[test]
+    fn config_dir_follows_new_name_and_falls_back_to_old() {
+        let xdg = std::env::temp_dir().join(format!("bt-rename-cfg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&xdg);
+        std::fs::create_dir_all(&xdg).unwrap();
+        // 아무 것도 없으면 새 자리(메뉴 "설정…"이 여기에 새로 만든다)
+        assert_eq!(kkaebi_config_path_in(&xdg), xdg.join("kkaebi/config"));
+        // 옛 파일만 있으면 옛 파일을 읽고, 세션 파일 기준 폴더도 옛 폴더다
+        std::fs::create_dir_all(xdg.join("b-terminal")).unwrap();
+        std::fs::write(xdg.join("b-terminal/config"), "font-size = 17\n").unwrap();
+        assert_eq!(kkaebi_config_path_in(&xdg), xdg.join("b-terminal/config"));
+        assert_eq!(config_dir_in(&xdg), xdg.join("b-terminal"));
+        // 새 파일이 생기면 새 것이 이긴다
+        std::fs::create_dir_all(xdg.join("kkaebi")).unwrap();
+        std::fs::write(xdg.join("kkaebi/config"), "font-size = 19\n").unwrap();
+        assert_eq!(kkaebi_config_path_in(&xdg), xdg.join("kkaebi/config"));
+        // 옛 파일은 건드리지 않았다
+        assert_eq!(
+            std::fs::read_to_string(xdg.join("b-terminal/config")).unwrap(),
+            "font-size = 17\n"
+        );
+        // 새 폴더만 있고 config가 없으면(예: themes만) 옛 config를 계속 쓴다
+        std::fs::remove_file(xdg.join("kkaebi/config")).unwrap();
+        assert_eq!(kkaebi_config_path_in(&xdg), xdg.join("b-terminal/config"));
+        // 테마 폴더는 새 것이 앞, 옛 것도 찾는다
+        assert_eq!(
+            theme_dirs_in(&xdg),
+            vec![xdg.join("kkaebi/themes"), xdg.join("b-terminal/themes")]
+        );
+        let _ = std::fs::remove_dir_all(&xdg);
     }
 }

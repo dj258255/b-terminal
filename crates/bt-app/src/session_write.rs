@@ -244,7 +244,7 @@ fn tab_lines(tab: &TabPlan, out: &mut Vec<String>) {
 
 /// 배치를 세션 파일 글로 만든다. 읽는 쪽(`session_file::parse`)으로 다시 읽으면 같은 배치가 나온다
 pub fn to_text(windows: &[WindowPlan]) -> String {
-    let mut out = vec!["# b-terminal save_as_session으로 저장한 세션 파일".to_string()];
+    let mut out = vec!["# Kkaebi save_as_session으로 저장한 세션 파일".to_string()];
     let mut first = true;
     for w in windows.iter().filter(|w| w.tabs.iter().any(|t| !t.panes.is_empty())) {
         if !first {

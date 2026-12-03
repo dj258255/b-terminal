@@ -1,4 +1,4 @@
-//! 명령줄 동작 `b-terminal +동작 [인자...]` (Ghostty의 `ghostty +동작`)
+//! 명령줄 동작 `kkaebi +동작 [인자...]` (Ghostty의 `ghostty +동작`)
 //!
 //! 이 파일은 `+동작`을 찾고(`detect`), 이름으로 실행하고(`run`), 이 모듈의 여섯 동작을 둔다:
 //! `+version` `+help` `+show-config` `+list-themes` `+validate-config` `+edit-config`.
@@ -31,7 +31,7 @@ pub struct Env {
 impl Env {
     pub fn from_process() -> Env {
         Env {
-            edit_path: bt_core::config::bterminal_config_path(),
+            edit_path: bt_core::config::kkaebi_config_path(),
             visual: std::env::var("VISUAL").ok(),
             editor: std::env::var("EDITOR").ok(),
             dark: crate::system_is_dark(),
@@ -115,7 +115,7 @@ pub fn run(
     }
     match name {
         "version" => {
-            let _ = writeln!(io.out, "b-terminal {}", env!("CARGO_PKG_VERSION"));
+            let _ = writeln!(io.out, "kkaebi {}", env!("CARGO_PKG_VERSION"));
             0
         }
         "help" => help(io),
@@ -132,15 +132,15 @@ fn run_unknown(name: &str, args: &[String], io: &mut Io) -> i32 {
     if let Some(code) = crate::cliinfo::run(name, args) {
         return code;
     }
-    let _ = writeln!(io.err, "모르는 동작: +{name}\n동작 목록은 `b-terminal +help`로 봅니다.");
+    let _ = writeln!(io.err, "모르는 동작: +{name}\n동작 목록은 `kkaebi +help`로 봅니다.");
     1
 }
 
 fn help(io: &mut Io) -> i32 {
-    let _ = writeln!(io.out, "사용: b-terminal [+동작] [옵션]\n");
+    let _ = writeln!(io.out, "사용: kkaebi [+동작] [옵션]\n");
     let _ = writeln!(
         io.out,
-        "+동작 없이 부르면 터미널 창을 엽니다(`b-terminal --help`).\n\n쓸 수 있는 동작:"
+        "+동작 없이 부르면 터미널 창을 엽니다(`kkaebi --help`).\n\n쓸 수 있는 동작:"
     );
     for (n, d) in ACTIONS.iter().chain(INFO_ACTIONS) {
         let _ = writeln!(io.out, "  +{n:<16} {d}");
@@ -151,14 +151,14 @@ fn help(io: &mut Io) -> i32 {
 
 fn action_help(name: &str, io: &mut Io) -> i32 {
     let d = ACTIONS.iter().find(|(n, _)| *n == name).map_or("", |(_, d)| *d);
-    let _ = writeln!(io.out, "b-terminal +{name}: {d}");
+    let _ = writeln!(io.out, "kkaebi +{name}: {d}");
     0
 }
 
 fn unsupported(action: &str, opt: &str, io: &mut Io) -> i32 {
     let _ = writeln!(
         io.err,
-        "+{action}: 지원하지 않는 인자: {opt}\n`b-terminal +{action} --help`를 보세요."
+        "+{action}: 지원하지 않는 인자: {opt}\n`kkaebi +{action} --help`를 보세요."
     );
     1
 }
@@ -602,7 +602,7 @@ pub fn ensure_config_file(path: &Path) -> std::io::Result<bool> {
     }
     match std::fs::OpenOptions::new().write(true).create_new(true).open(path) {
         Ok(mut f) => {
-            f.write_all("# b-terminal 설정 (Ghostty와 같은 문법)\n".as_bytes())?;
+            f.write_all("# Kkaebi 설정 (Ghostty와 같은 문법)\n".as_bytes())?;
             Ok(true)
         }
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
@@ -697,7 +697,7 @@ mod tests {
         let d = tmpdir("vh");
         let (code, out, _, _) = go("version", &[], &env(&d));
         assert_eq!(code, 0);
-        assert_eq!(out, format!("b-terminal {}\n", env!("CARGO_PKG_VERSION")));
+        assert_eq!(out, format!("kkaebi {}\n", env!("CARGO_PKG_VERSION")));
         let (code, out, _, _) = go("help", &[], &env(&d));
         assert_eq!(code, 0);
         for (n, _) in ACTIONS {

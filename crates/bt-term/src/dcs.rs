@@ -166,7 +166,7 @@ enum Val {
     Tn,
 }
 
-/// 답하는 능력 목록. b-terminal이 정말 하는 것만 둔다(ADR-023). Ghostty 목록과의 차이는 ADR에 적었다
+/// 답하는 능력 목록. Kkaebi가 정말 하는 것만 둔다(ADR-023). Ghostty 목록과의 차이는 ADR에 적었다
 const CAPS: &[(&str, Val)] = &[
     ("TN", Val::Tn),
     ("Co", Val::Str("256")),

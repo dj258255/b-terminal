@@ -100,20 +100,20 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
     use muda::{AboutMetadata, CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
     let secure = CheckMenuItem::with_id("secure_input", "보안 키보드 입력", true, secure_on, None);
     let float = CheckMenuItem::with_id("float_on_top", "항상 위에 띄우기", true, false, None);
-    let default_terminal = MenuItem::with_id("default_terminal", "b-terminal을 기본 터미널로 지정", true, None);
+    let default_terminal = MenuItem::with_id("default_terminal", "Kkaebi를 기본 터미널로 지정", true, None);
     let item = |id: &str, text: &str| MenuItem::with_id(id, text, true, None);
     let menu = Menu::new();
     let about = AboutMetadata {
-        name: Some("b-terminal".into()),
+        name: Some("Kkaebi".into()),
         version: Some(env!("CARGO_PKG_VERSION").into()),
         comments: Some("AI 에이전트 시대를 위한 나만의 Rust 터미널".into()),
         ..Default::default()
     };
     let app = Submenu::with_items(
-        "b-terminal",
+        "Kkaebi",
         true,
         &[
-            &PredefinedMenuItem::about(Some("b-terminal에 관하여"), Some(about)),
+            &PredefinedMenuItem::about(Some("Kkaebi에 관하여"), Some(about)),
             &PredefinedMenuItem::separator(),
             &item("settings", "설정…"),
             &item("reload_config", "설정 다시 읽기"),
@@ -122,12 +122,12 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
             &PredefinedMenuItem::separator(),
             &PredefinedMenuItem::services(Some("서비스")),
             &PredefinedMenuItem::separator(),
-            &PredefinedMenuItem::hide(Some("b-terminal 가리기")),
+            &PredefinedMenuItem::hide(Some("Kkaebi 가리기")),
             &PredefinedMenuItem::hide_others(Some("기타 가리기")),
             &PredefinedMenuItem::show_all(Some("모두 보기")),
             &PredefinedMenuItem::separator(),
             // 미리 정한 종료 항목은 NSApp이 바로 끝내 닫기 확인을 건너뛴다. 우리 quit 동작으로(⌘Q는 키 묶음)
-            &item("quit", "b-terminal 종료"),
+            &item("quit", "Kkaebi 종료"),
         ],
     );
     let shell = Submenu::with_items(
@@ -204,7 +204,7 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
 
 /// 설정 파일이 없으면 예시가 담긴 파일을 만들고 그 경로를 돌려준다
 pub fn ensure_config_file() -> std::io::Result<std::path::PathBuf> {
-    let path = bt_core::config::bterminal_config_path();
+    let path = bt_core::config::kkaebi_config_path();
     if !path.exists() {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -214,9 +214,9 @@ pub fn ensure_config_file() -> std::io::Result<std::path::PathBuf> {
     Ok(path)
 }
 
-const TEMPLATE: &str = "# b-terminal 설정(Ghostty와 같은 문법). 고친 뒤 Cmd-Shift-, 로 다시 읽습니다.
+const TEMPLATE: &str = "# Kkaebi 설정(Ghostty와 같은 문법). 고친 뒤 Cmd-Shift-, 로 다시 읽습니다.
 # 지원하는 키: https://github.com/dj258255/b-terminal/blob/main/docs/configuration.md
-# 테마 목록: b-terminal --list-themes
+# 테마 목록: kkaebi --list-themes
 
 # theme = Catppuccin Mocha
 # font-family = JetBrains Mono

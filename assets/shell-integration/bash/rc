@@ -1,4 +1,4 @@
-# b-terminal 셸 통합(bash). b-terminal이 `bash --rcfile 이파일 -i`로 띄운다.
+# Kkaebi 셸 통합(bash). Kkaebi가 `bash --rcfile 이파일 -i`로 띄운다.
 # 로그인 셸처럼 사용자 설정을 읽고 통합을 싣는다
 if [ -n "$BT_BASH_LOGIN" ]; then
   unset BT_BASH_LOGIN
@@ -10,4 +10,4 @@ if [ -n "$BT_BASH_LOGIN" ]; then
 elif [ -r "$HOME/.bashrc" ]; then
   . "$HOME/.bashrc"
 fi
-[ -n "$BT_SHELL_INTEGRATION_DIR" ] && . "$BT_SHELL_INTEGRATION_DIR/bash/b-terminal.bash"
+[ -n "$BT_SHELL_INTEGRATION_DIR" ] && . "$BT_SHELL_INTEGRATION_DIR/bash/kkaebi.bash"

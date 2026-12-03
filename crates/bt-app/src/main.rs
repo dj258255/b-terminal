@@ -1,4 +1,4 @@
-//! b-terminal 창 앱
+//! Kkaebi 창 앱
 
 mod a11y;
 mod app;
@@ -83,9 +83,9 @@ use bt_term::SpawnOptions;
 use winit::event_loop::EventLoop;
 
 const USAGE: &str =
-    "사용: b-terminal [--config-file <파일>] [--config-default-files=false] [--show-config] [--list-themes] [--cwd <폴더>] [-e <프로그램> [인자...]]
+    "사용: kkaebi [--config-file <파일>] [--config-default-files=false] [--show-config] [--list-themes] [--cwd <폴더>] [-e <프로그램> [인자...]]
 
-설정: ~/.config/b-terminal/config (Ghostty와 같은 문법). 테마 913개를 넣어 두었습니다(--list-themes).
+설정: ~/.config/kkaebi/config (Ghostty와 같은 문법). 테마 913개를 넣어 두었습니다(--list-themes).
 --config-default-files=false: 위 기본 설정 파일을 읽지 않습니다(--config-file로 준 파일은 읽습니다).
 --session <파일>: kitty 세션 파일(탭·칸·폴더·명령)로 시작합니다. none이면 설정의 startup-session도 쓰지 않습니다. 상대 경로는 설정 폴더 기준입니다.
 --<설정 키>=<값>: 설정 파일의 그 키를 덮어씁니다(예: --font-size=20). 기본 설정 파일 다음, --config-file 앞에 적용합니다.";
@@ -141,7 +141,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Cli, String> {
                 return Err(bt_core::config::bundled_theme_names().collect::<Vec<_>>().join("\n"));
             }
             "-h" | "--help" => return Err(USAGE.into()),
-            "--version" => return Err(format!("b-terminal {}", env!("CARGO_PKG_VERSION"))),
+            "--version" => return Err(format!("kkaebi {}", env!("CARGO_PKG_VERSION"))),
             // 그 밖의 `--키=값`·`--키`는 설정 덮어쓰기(Ghostty `loadCliArgs`). 모르는 키는 설정이 경고로 적는다
             v if v.starts_with("--") && v.len() > 2 => {
                 let (k, val) = v[2..].split_once('=').unwrap_or((&v[2..], "true"));
@@ -267,7 +267,7 @@ fn main() -> anyhow::Result<()> {
             }
             let _ = proxy.send_event(app::UserEvent::OpenFile(path));
         }));
-        // Finder 서비스 "New b-terminal Tab/Window Here"(#631). 앱 묶음이 아니면 달지 않는다
+        // Finder 서비스 "New Kkaebi Tab/Window Here"(#631). 앱 묶음이 아니면 달지 않는다
         let proxy = event_loop.create_proxy();
         winit::platform::macos::set_services_handler(Box::new(move |target, paths| {
             let want_tab = target == winit::platform::macos::ServiceTarget::Tab;

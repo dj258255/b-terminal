@@ -113,7 +113,7 @@ impl App {
         let home = std::env::var_os("HOME")
             .map(std::path::PathBuf::from)
             .unwrap_or_default();
-        let base = bt_core::config::bterminal_config_path()
+        let base = bt_core::config::kkaebi_config_path()
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_default();
@@ -157,7 +157,7 @@ impl App {
         let home = std::env::var_os("HOME")
             .map(std::path::PathBuf::from)
             .unwrap_or_default();
-        let base = bt_core::config::bterminal_config_path()
+        let base = bt_core::config::kkaebi_config_path()
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_default();

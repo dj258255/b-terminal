@@ -1,4 +1,4 @@
-# b-terminal 셸 통합(nushell). b-terminal이 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 nu를 띄우면
+# Kkaebi 셸 통합(nushell). Kkaebi가 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 nu를 띄우면
 # nushell이 vendor/autoload의 이 파일을 시작 때 읽는다(Ghostty와 같은 방식). 사용자의 config.nu·env.nu는 건드리지 않는다.
 # 명령 경계(OSC 133)와 폴더(OSC 7)는 nushell이 `$env.config.shell_integration`으로 스스로 보내므로 여기서 다시 보내지 않는다.
 # 여기서는 cursor·path 기능만 한다. 기능은 환경 변수 BT_SHELL_FEATURES(켜진 이름을 쉼표로 이은 글)에 이름이 정확히 있을 때만 켠다

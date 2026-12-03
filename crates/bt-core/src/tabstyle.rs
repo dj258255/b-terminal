@@ -4,7 +4,7 @@
 
 use crate::theme::Rgb;
 
-/// `tab-bar-style`. `default`는 b-terminal의 지금 모양이고 나머지는 kitty의 이름이다(`custom`은 받지 않는다)
+/// `tab-bar-style`. `default`는 Kkaebi의 지금 모양이고 나머지는 kitty의 이름이다(`custom`은 받지 않는다)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TabBarStyle {
     #[default]

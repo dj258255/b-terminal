@@ -3,7 +3,7 @@
 //! winit `KeyEvent`는 밖에서 만들 수 없어 그 아래 단계부터 부른다. 기대 바이트는 Ghostty 시험의 값 그대로다.
 //!
 //! 옮기지 않은 시험(IME 길이라 이 인코더를 지나지 않는다): Ghostty는 macOS에서 IME 조합 중인 글을 키 이벤트에 `utf8`로 실어 보내
-//! Backspace·Enter·Escape를 그 글과 함께 다루지만, b-terminal은 조합 중인 키 이벤트를 winit이 올려 주지 않고 확정 글자만 `Ime::Commit`으로
+//! Backspace·Enter·Escape를 그 글과 함께 다루지만, Kkaebi는 조합 중인 키 이벤트를 winit이 올려 주지 않고 확정 글자만 `Ime::Commit`으로
 //! PTY에 직접 보낸다(AGENTS.md).
 //! - 1990줄 `legacy: backspace with utf8 (dead key state)`
 //! - 2038줄 `legacy: enter with utf8 (dead key state)`

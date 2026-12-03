@@ -257,7 +257,7 @@ impl SpawnOverrides {
         }
     }
 
-    /// 환경 변수를 덧붙인다. 설정 `env` 뒤에 불러야 이긴다(b-terminal이 넣는 변수와의 순서는 설정 `env`와 같다)
+    /// 환경 변수를 덧붙인다. 설정 `env` 뒤에 불러야 이긴다(Kkaebi가 넣는 변수와의 순서는 설정 `env`와 같다)
     pub fn apply_env(&self, o: &mut SpawnOptions) {
         o.env.extend(self.env.iter().cloned());
     }

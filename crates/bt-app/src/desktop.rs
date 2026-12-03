@@ -58,7 +58,7 @@ pub fn notify_pane(pane: u64, title: &str, body: &str) -> Option<String> {
 }
 
 fn queue(id: String, title: &str, body: &str) -> Option<String> {
-    let title = if title.is_empty() { "b-terminal" } else { title };
+    let title = if title.is_empty() { "Kkaebi" } else { title };
     match worker().try_send((id.clone(), defang(title), defang(body))) {
         Ok(()) => Some(id),
         Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) => None,
@@ -154,7 +154,7 @@ fn command(title: &str, body: &str) -> Command {
 #[cfg(not(target_os = "macos"))]
 fn command(title: &str, body: &str) -> Command {
     let mut c = Command::new("notify-send");
-    c.args(["--app-name=b-terminal", "--", title, body]);
+    c.args(["--app-name=Kkaebi", "--", title, body]);
     c
 }
 

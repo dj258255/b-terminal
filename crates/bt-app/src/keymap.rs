@@ -621,7 +621,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
         "new_tab" => Action::NewTab,
         "new_window" => Action::NewWindow,
         "close_surface" => Action::CloseSurface,
-        // Ghostty는 this·other·right를 받는다. b-terminal은 지금 탭 닫기(this)만 있고 나머지는 틀린 값으로 알린다
+        // Ghostty는 this·other·right를 받는다. Kkaebi는 지금 탭 닫기(this)만 있고 나머지는 틀린 값으로 알린다
         "close_tab" => match arg.map(str::trim) {
             None | Some("this") => Action::CloseTab,
             _ => return Err("close_tab:this(other·right는 아직 없습니다)".into()),
@@ -897,7 +897,7 @@ pub fn parse_action(s: &str) -> Result<Option<Action>, String> {
             None | Some("os_open") | Some("new_window") => Action::OpenConfig,
             _ => return Err("open_config:os_open·new_window".into()),
         },
-        other => return Err(format!("b-terminal에 없는 동작입니다: {other}")),
+        other => return Err(format!("Kkaebi에 없는 동작입니다: {other}")),
     }))
 }
 
@@ -977,7 +977,7 @@ pub struct Keymap {
     next_order: u64,
 }
 
-/// 기본 묶음(Ghostty macOS 기본에서 b-terminal에 있는 것). 다른 OS는 super 대신 ctrl+shift
+/// 기본 묶음(Ghostty macOS 기본에서 Kkaebi에 있는 것). 다른 OS는 super 대신 ctrl+shift
 pub(crate) fn defaults() -> Vec<(&'static str, &'static str)> {
     let mut v = vec![
         ("super+c", "copy_to_clipboard"),
@@ -1937,7 +1937,7 @@ mod tests {
     }
 
     /// Ghostty macOS 기본 묶음 전체 대조(#573, Config.zig 6680~7440줄). 묶음 하나와 performable 여부를 줄 번호와 함께 견준다.
-    /// 앞쪽 줄은 b-terminal에 이미 있던 것, 뒤쪽 줄이 이번에 더한 것이다
+    /// 앞쪽 줄은 Kkaebi에 이미 있던 것, 뒤쪽 줄이 이번에 더한 것이다
     #[cfg(target_os = "macos")]
     #[test]
     fn default_binds_match_ghostty_macos_table() {

@@ -12,7 +12,7 @@ pub const DA2: &str = "\x1b[>1;10;0c";
 
 /// XTVERSION 답: `DCS > | 이름 버전 ST`. 버전은 빌드 때 정해진 값이다
 pub fn xtversion() -> String {
-    format!("\x1bP>|b-terminal {}\x1b\\", env!("CARGO_PKG_VERSION"))
+    format!("\x1bP>|kkaebi {}\x1b\\", env!("CARGO_PKG_VERSION"))
 }
 
 /// 크기 보고의 꼴(Ghostty `size_report.zig`)
@@ -390,7 +390,7 @@ mod tests {
         assert_eq!(DA2, "\x1b[>1;10;0c");
         assert_eq!(
             xtversion(),
-            format!("\x1bP>|b-terminal {}\x1b\\", env!("CARGO_PKG_VERSION"))
+            format!("\x1bP>|kkaebi {}\x1b\\", env!("CARGO_PKG_VERSION"))
         );
         assert_eq!(mode_2048_report(true), "\x1b[?2048;1$y");
         assert_eq!(mode_2048_report(false), "\x1b[?2048;2$y");

@@ -1469,7 +1469,7 @@ impl App {
             reported_dark: crate::system_is_dark(),
             secure: crate::secure_input::SecureInput::new(
                 Box::new(crate::secure_input::system_call),
-                crate::secure_input::global_path().is_some_and(|p| crate::secure_input::load_global(&p)),
+                crate::secure_input::global_read_path().is_some_and(|p| crate::secure_input::load_global(&p)),
             ),
             next_secure_poll: Instant::now(),
             #[cfg(target_os = "macos")]
@@ -2463,7 +2463,7 @@ impl App {
             );
         }
         options.term = self.config.term.clone();
-        // 설정의 env는 b-terminal이 넣은 변수(BT_SOCKET·BT_TAB_ID·셸 통합) 뒤에 붙여 이긴다(Ghostty처럼, ADR-016)
+        // 설정의 env는 Kkaebi가 넣은 변수(BT_SOCKET·BT_TAB_ID·셸 통합) 뒤에 붙여 이긴다(Ghostty처럼, ADR-016)
         options.env.extend(self.config.env.iter().cloned());
         // 스크립트의 환경 변수는 설정 env 뒤에 붙여 그 위에 덮어쓴다(#666)
         if let Some(ov) = &script_overrides {
@@ -2745,7 +2745,7 @@ impl App {
             }
         };
         match req.call {
-            Call::Ping => Response::ok(id, json!({ "app": "b-terminal", "version": env!("CARGO_PKG_VERSION") })),
+            Call::Ping => Response::ok(id, json!({ "app": "kkaebi", "version": env!("CARGO_PKG_VERSION") })),
             Call::QuickTerminal => {
                 self.toggle_quick(event_loop);
                 Response::ok(id, json!({}))
@@ -3258,7 +3258,7 @@ impl App {
         ok
     }
 
-    /// 선택 클립보드에 쓴다. macOS는 이름 붙은 pasteboard에도 써서 다른 b-terminal과 나눈다(실패해도 앱 안 저장소는 남는다).
+    /// 선택 클립보드에 쓴다. macOS는 이름 붙은 pasteboard에도 써서 다른 Kkaebi와 나눈다(실패해도 앱 안 저장소는 남는다).
     /// 암호 입력 중인 칸(붙여넣기처럼 termios를 다시 읽음)이나 보안 입력이 켜져 있으면 나누지 않는다. 어느 쪽이든 그때의
     /// 바뀜 번호를 적어 두어, 읽을 때 그 뒤에 바뀐 경우에만 공유된 글을 쓴다(`pick_selection`)
     fn set_selection_clipboard(&mut self, text: String) {
@@ -3287,7 +3287,7 @@ impl App {
         (password, secure)
     }
 
-    /// 선택 클립보드의 글(macOS는 다른 b-terminal이 나중에 고른 것 포함)
+    /// 선택 클립보드의 글(macOS는 다른 Kkaebi가 나중에 고른 것 포함)
     fn selection_clipboard_text(&self) -> Option<String> {
         #[cfg(target_os = "macos")]
         let (shared, count) = {
@@ -6250,7 +6250,7 @@ impl App {
             self.config.macos_window_shadow,
         );
         let attrs = Window::default_attributes()
-            .with_title("b-terminal")
+            .with_title("Kkaebi")
             .with_inner_size(LogicalSize::new(DEFAULT_WINDOW_LOGICAL.0, DEFAULT_WINDOW_LOGICAL.1))
             .with_min_inner_size(LogicalSize::new(320.0, 200.0))
             .with_transparent(transparent)
@@ -7042,7 +7042,9 @@ impl App {
 
     /// 지난번 창 상태를 되살린다. 되살린 탭이 하나라도 있으면 참(#94)
     fn restore_state(&mut self, event_loop: &ActiveEventLoop) -> bool {
-        let Some(state) = crate::state::path().and_then(|p| crate::state::load(&p)) else {
+        // 새 자리에 없고 옛(b-terminal) 자리에 있으면 옛 것을 읽는다. 쓰기는 새 자리에만 한다
+        let read_path = crate::state::read_path();
+        let Some(state) = read_path.as_deref().and_then(crate::state::load) else {
             return false;
         };
         let mut restored = false;
@@ -7072,7 +7074,7 @@ impl App {
                 self.ensure_font_size(font_size);
                 let size = self.grid_size_for(self.content_rect(), font_size);
                 let mut ids = Vec::new();
-                let sb_dir = crate::state::path().map(|p| crate::scrollback_store::dir_for(&p));
+                let sb_dir = read_path.as_deref().map(crate::scrollback_store::dir_for);
                 let sb_keys = st.layout.pane_scrollback_keys();
                 for (pi, cwd) in st.layout.panes().into_iter().enumerate() {
                     let mut opts = self.default_spawn();
@@ -7137,7 +7139,11 @@ impl App {
             self.resize_all();
         }
         // 읽은 지난 화면 파일은 지운다(디스크에 오래 남기지 않는다). 끈 설정으로 남은 것도 함께 지운다
-        if let Some(p) = crate::state::path() {
+        // 옛 자리에서 읽었으면 그쪽 지난 화면 파일도 지운다(옛 앱도 읽은 뒤 지웠다)
+        for p in [crate::state::path(), crate::state::legacy_path()]
+            .into_iter()
+            .flatten()
+        {
             crate::scrollback_store::remove_all(&crate::scrollback_store::dir_for(&p));
         }
         if restored {
@@ -7356,7 +7362,7 @@ impl App {
         #[cfg(target_os = "macos")]
         {
             let Some(bundle) = Self::own_bundle() else {
-                self.toast("앱 묶음으로 실행한 b-terminal만 기본 터미널로 지정할 수 있습니다".into());
+                self.toast("앱 묶음으로 실행한 Kkaebi만 기본 터미널로 지정할 수 있습니다".into());
                 return;
             };
             let proxy = self.proxy.clone();
@@ -7373,7 +7379,7 @@ impl App {
     fn on_default_terminal_done(&mut self, ok: bool) {
         self.refresh_default_terminal_item();
         if ok {
-            self.toast("b-terminal을 기본 터미널로 지정했습니다".into());
+            self.toast("Kkaebi를 기본 터미널로 지정했습니다".into());
         } else {
             self.toast("기본 터미널로 지정하지 못했습니다. 서명하지 않은 앱이면 시스템이 거부할 수 있습니다".into());
         }
@@ -7936,7 +7942,7 @@ impl App {
         let tab_title = self
             .active_pane()
             .map(|t| t.display_title_in(self.w.tabs.get(self.w.active).and_then(|g| g.title.as_deref())))
-            .unwrap_or_else(|| "b-terminal".into());
+            .unwrap_or_else(|| "Kkaebi".into());
         let title = window_title_of(self.config.title.as_deref(), self.w.window_title.as_deref(), &tab_title);
         // 접근성(#560): 이미 뜬 화면으로 접근성 트리를 맞춘다(클라이언트가 없으면 아무것도 하지 않는다)
         self.a11y_observe(&views, &title, focus);
@@ -8844,9 +8850,9 @@ fn ime_commits_on_focus_loss(source: Option<&str>) -> bool {
     source.is_some_and(|s| s.starts_with("com.apple.inputmethod.Korean"))
 }
 
-/// macOS에서 선택 클립보드를 b-terminal 프로세스끼리 나누는 pasteboard 이름(Ghostty는 `com.mitchellh.ghostty.selection`, #629)
+/// macOS에서 선택 클립보드를 Kkaebi 프로세스끼리 나누는 pasteboard 이름(Ghostty는 `com.mitchellh.ghostty.selection`, #629)
 #[cfg(target_os = "macos")]
-const SELECTION_PASTEBOARD: &str = "com.dj258255.b-terminal.selection";
+const SELECTION_PASTEBOARD: &str = "com.dj258255.kkaebi.selection";
 
 /// 다른 프로세스가 쓴 선택 클립보드 글을 읽는 상한(UTF-16 단위, OSC 52와 같은 1MiB 꼴). 넘으면 없다고 본다
 #[cfg(target_os = "macos")]
@@ -8867,7 +8873,7 @@ fn share_selection(password: bool, secure: bool) -> bool {
 }
 
 /// 선택 클립보드에서 읽을 글. 이름 붙은 pasteboard의 바뀜 번호(`count`)가 이 앱이 마지막으로 고를 때 적어 둔 번호(`seen`)와
-/// 다르면 다른 b-terminal이 나중에 고른 것이니 그 글이 먼저다. 같으면(그 뒤 아무도 쓰지 않음) 앱 안 저장소가 먼저다. 그래서
+/// 다르면 다른 Kkaebi가 나중에 고른 것이니 그 글이 먼저다. 같으면(그 뒤 아무도 쓰지 않음) 앱 안 저장소가 먼저다. 그래서
 /// 공유하지 않은 글(암호 칸)을 고른 뒤에도 예전 공유 글이 붙지 않는다. 먼저 고른 쪽이 비었으면 다른 쪽, 둘 다 없으면 없다
 fn pick_selection(
     shared: Option<String>,
@@ -9115,7 +9121,7 @@ impl ApplicationHandler<UserEvent> for App {
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         // 켜 둔 보안 입력은 풀고 나간다(#258)
         self.secure.shutdown();
-        // 선택 클립보드 pasteboard는 비우고 나간다(다른 b-terminal이 떠 있으면 그 선택도 사라진다, #629)
+        // 선택 클립보드 pasteboard는 비우고 나간다(다른 Kkaebi가 떠 있으면 그 선택도 사라진다, #629)
         #[cfg(target_os = "macos")]
         winit::platform::macos::release_named_pasteboard(SELECTION_PASTEBOARD);
         // 남긴 데스크톱 알림은 칸이 없어지므로 지운다(Ghostty `applicationWillTerminate`, #625)
@@ -9127,9 +9133,14 @@ impl ApplicationHandler<UserEvent> for App {
         // 끌 때 창 상태를 적는다(#94). 마지막 창을 닫고 꺼진 것이면 창이 없어 파일을 지운다
         if self.config.window_save_state {
             self.save_state();
-        } else if let Some(p) = crate::state::path() {
-            // 복원을 끈 채 끌 때는 앞서 남은 지난 화면 파일도 두지 않는다(#861)
-            crate::scrollback_store::remove_all(&crate::scrollback_store::dir_for(&p));
+        } else {
+            // 복원을 끈 채 끌 때는 앞서 남은 지난 화면 파일도 두지 않는다(#861). 옛(b-terminal) 자리 것도
+            for p in [crate::state::path(), crate::state::legacy_path()]
+                .into_iter()
+                .flatten()
+            {
+                crate::scrollback_store::remove_all(&crate::scrollback_store::dir_for(&p));
+            }
         }
     }
 
@@ -10097,7 +10108,7 @@ mod tests {
             named_pasteboard_change_count, named_pasteboard_string, release_named_pasteboard,
             set_named_pasteboard_string,
         };
-        let name = format!("com.dj258255.b-terminal.test-{}", std::process::id());
+        let name = format!("com.dj258255.kkaebi.test-{}", std::process::id());
         let c1 = set_named_pasteboard_string(&name, "고른 글 abc");
         assert!(c1.is_some());
         assert_eq!(named_pasteboard_string(&name, 1024).as_deref(), Some("고른 글 abc"));
@@ -10138,7 +10149,7 @@ mod tests {
         assert!(share_selection(paste_hidden(false, None), false));
     }
 
-    /// 선택 클립보드(#629): 이 앱이 마지막으로 고른 뒤 pasteboard가 바뀌었으면(다른 b-terminal이 나중에 골랐다) 그 글,
+    /// 선택 클립보드(#629): 이 앱이 마지막으로 고른 뒤 pasteboard가 바뀌었으면(다른 Kkaebi가 나중에 골랐다) 그 글,
     /// 아니면 앱 안 저장소. 암호 칸에서 방금 고른 글(공유하지 않음)이 예전에 공유된 글에 밀리지 않는다(PR #637 보안 검토)
     #[test]
     fn selection_prefers_what_changed_last() {
