@@ -1,6 +1,6 @@
 # macOS 배포: 서명과 공증
 
-다른 Mac에서 b-terminal.app을 열 수 있으려면 Apple Developer ID로 서명하고 Apple에 공증을 받아야 합니다. 그렇지 않으면 Gatekeeper가 막습니다. 계정과 인증서는 범수 님 몫이고, 나머지는 `scripts/bundle-macos.sh`가 합니다(#88).
+다른 Mac에서 Kkaebi.app을 열 수 있으려면 Apple Developer ID로 서명하고 Apple에 공증을 받아야 합니다. 그렇지 않으면 Gatekeeper가 막습니다. 계정과 인증서는 범수 님 몫이고, 나머지는 `scripts/bundle-macos.sh`가 합니다(#88).
 
 ## 한 번만 준비
 
@@ -12,17 +12,17 @@
    ```
 3. 공증용 키체인 프로필을 만듭니다. 비밀번호는 appleid.apple.com에서 만든 앱 전용 암호입니다. 저장소에는 아무것도 남지 않습니다.
    ```bash
-   xcrun notarytool store-credentials b-terminal-notary \
+   xcrun notarytool store-credentials kkaebi-notary \
      --apple-id "애플 ID 메일" --team-id TEAMID --password "앱 전용 암호"
    ```
 
 ## 배포판 만들기
 
 ```bash
-scripts/bundle-macos.sh --sign "Developer ID Application: 이름 (TEAMID)" --notarize b-terminal-notary --dmg
+scripts/bundle-macos.sh --sign "Developer ID Application: 이름 (TEAMID)" --notarize kkaebi-notary --dmg
 ```
 
-순서: release 빌드 → 앱 묶음 → `btctl`과 앱을 하드닝 런타임·타임스탬프로 서명(`scripts/b-terminal.entitlements`) → zip으로 공증 제출과 기다림 → 스테이플 → `spctl` 검사 → DMG 만들기·서명·공증·스테이플. 결과는 `dist/b-terminal.app`과 `dist/b-terminal-판.dmg`입니다.
+순서: release 빌드 → 앱 묶음 → `btctl`과 앱을 하드닝 런타임·타임스탬프로 서명(`scripts/kkaebi.entitlements`) → zip으로 공증 제출과 기다림 → 스테이플 → `spctl` 검사 → DMG 만들기·서명·공증·스테이플. 결과는 `dist/Kkaebi.app`과 `dist/Kkaebi-판.dmg`입니다.
 
 환경 변수 `BT_SIGN_IDENTITY`, `BT_NOTARY_PROFILE`로도 줄 수 있습니다.
 
@@ -32,7 +32,7 @@ scripts/bundle-macos.sh --sign "Developer ID Application: 이름 (TEAMID)" --not
 
 ## 권한(entitlements)
 
-지금은 비어 있습니다. b-terminal이 띄우는 셸과 그 안의 프로그램은 각자의 서명으로 돌기 때문에 앱에 따로 권한이 필요 없습니다. 더할 것이 생기면 이유와 함께 이 절에 적습니다.
+지금은 비어 있습니다. Kkaebi가 띄우는 셸과 그 안의 프로그램은 각자의 서명으로 돌기 때문에 앱에 따로 권한이 필요 없습니다. 더할 것이 생기면 이유와 함께 이 절에 적습니다.
 
 ## 확인한 것과 하지 않은 것
 

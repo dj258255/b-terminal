@@ -19,14 +19,14 @@ README에 쓰는 그림과 다시 찍는 법입니다. 화면이 크게 바뀐 �
 1. 앱 묶음을 만들고(`scripts/bundle-macos.sh`) 사용자 설정과 섞이지 않게 빈 `HOME`과 짧은 `TMPDIR`로 띄웁니다. 빈 `HOME`에는 사용자 글꼴이 없으므로 D2Coding 그림은 `HOME/Library/Fonts`에 그 글꼴 파일을 이어 둡니다.
 
    ```sh
-   # HOME/.config/b-terminal/config (window-demo)
+   # HOME/.config/kkaebi/config (window-demo)
    initial-command = /bin/sh <저장소>/scripts/demo-screen.sh main
    window-width = 136
    window-height = 19
    ```
 
    ```sh
-   # HOME/.config/b-terminal/config (config-dracula-d2coding)
+   # HOME/.config/kkaebi/config (config-dracula-d2coding)
    theme = Dracula
    font-family = D2Coding
    font-size = 15
@@ -38,7 +38,7 @@ README에 쓰는 그림과 다시 찍는 법입니다. 화면이 크게 바뀐 �
    ```
 
    ```sh
-   open -n -g --env HOME=$H --env SHELL=/bin/sh --env TMPDIR=/tmp/짧은폴더/ dist/b-terminal.app
+   open -n -g --env HOME=$H --env SHELL=/bin/sh --env TMPDIR=/tmp/짧은폴더/ dist/Kkaebi.app
    ```
 
 2. `window-demo`는 같은 `HOME`·`TMPDIR`의 `btctl`로 장면을 더합니다.

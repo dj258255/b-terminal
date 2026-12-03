@@ -6,7 +6,7 @@
 
 | 문서 | 내용 |
 |---|---|
-| [overview.md](overview.md) | b-terminal 한눈에: 무엇인가, Ghostty와 같은 점·다른 점, 구조, 보안 모델, 지금 상태와 한계 |
+| [overview.md](overview.md) | Kkaebi 한눈에: 무엇인가, Ghostty와 같은 점·다른 점, 구조, 보안 모델, 지금 상태와 한계 |
 | [configuration.md](configuration.md) | 설정 파일(Ghostty 문법), 지원하는 키와 기본값, 키 묶음, 셸 통합 |
 | [troubleshooting.md](troubleshooting.md) | 겪은 증상과 해결 |
 | [../SECURITY.md](../SECURITY.md) | 보안 경계와 취약점 제보 |

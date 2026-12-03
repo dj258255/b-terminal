@@ -1,10 +1,12 @@
-# b-terminal
+# 깨비 (Kkaebi)
 
-<img src="docs/images/icon.png" width="96" alt="b-terminal 아이콘: 어두운 둥근 사각형 위 초록 프롬프트 기호와 밑줄 커서, 왼쪽 위 파란 b">
+<img src="docs/images/icon.png" width="96" alt="Kkaebi 아이콘: 어두운 둥근 사각형 위 초록 프롬프트 기호와 밑줄 커서, 왼쪽 위 파란 b">
 
 > macOS용 Rust 터미널. Ghostty 설정을 그대로 읽고, 한글 입력이 깨지지 않고, kitty의 쓸 만한 기능까지 들어 있습니다.
+>
+> 이름은 도깨비의 준말입니다. Ghostty(유령)를 본보기로 삼은 한국 터미널이라는 뜻입니다. 0.126.0까지는 b-terminal이라는 이름이었고, 그때의 설정(`~/.config/b-terminal/config`)도 그대로 읽습니다.
 
-<img src="docs/images/window-demo.png" width="760" alt="b-terminal 창. 위쪽 탭 줄에 탭 셋이 있고 가운데 cargo build 탭 아래에 일하는 중을 알리는 파란 막대가 있다. 왼쪽 칸에는 한글 문장, 16색·256색·24비트 색, 굵게·기울임·밑줄·물결 밑줄·겹밑줄·반전·취소선 글자, 둥근 상자 선과 막대, 색 이모지와 링크가 있고, 오른쪽으로 나눈 칸에는 cargo test 출력이 있다">
+<img src="docs/images/window-demo.png" width="760" alt="Kkaebi 창. 위쪽 탭 줄에 탭 셋이 있고 가운데 cargo build 탭 아래에 일하는 중을 알리는 파란 막대가 있다. 왼쪽 칸에는 한글 문장, 16색·256색·24비트 색, 굵게·기울임·밑줄·물결 밑줄·겹밑줄·반전·취소선 글자, 둥근 상자 선과 막대, 색 이모지와 링크가 있고, 오른쪽으로 나눈 칸에는 cargo test 출력이 있다">
 
 - 아직 1.0 전입니다. 처음이면 [docs/overview.md](docs/overview.md)부터.
 - 순수 터미널입니다. AI 에이전트 목록·상태 같은 작업 화면은 넣지 않고 [b-studio](https://github.com/dj258255/b-studio)가 맡습니다([ADR-005](docs/decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
@@ -49,7 +51,7 @@
 
 Ghostty 1.4.0 기준. Ghostty·kitty 칸은 각 프로젝트의 문서와 소스로 확인했습니다(실행해 견주지는 않음).
 
-| | b-terminal | Ghostty | kitty |
+| | Kkaebi | Ghostty | kitty |
 |---|---|---|---|
 | Ghostty 설정 문법 | ○ | ○ | ✗ |
 | kitty 그래픽·키보드 | ○ | ○ | ○ |
@@ -68,12 +70,12 @@ Ghostty 1.4.0 기준. Ghostty·kitty 칸은 각 프로젝트의 문서와 소스
 Rust 1.87 이상, Xcode 명령줄 도구가 필요합니다.
 
 ```bash
-scripts/bundle-macos.sh --install   # ~/Applications/b-terminal.app (btctl도 앱 안에)
-open ~/Applications/b-terminal.app
+scripts/bundle-macos.sh --install   # ~/Applications/Kkaebi.app (btctl도 앱 안에)
+open ~/Applications/Kkaebi.app
 ```
 
 - 개발 중에는 `cargo run --release -p bt-app`.
-- Finder에서 폴더를 오른쪽 눌러 "서비스" → "New b-terminal Tab Here"로 그 폴더에서 새 탭을 엽니다.
+- Finder에서 폴더를 오른쪽 눌러 "서비스" → "New Kkaebi Tab Here"로 그 폴더에서 새 탭을 엽니다.
 - 다른 Mac에 나눠 주려면 Developer ID 서명과 공증이 필요합니다. 아직 서명판은 없습니다([docs/release-macos.md](docs/release-macos.md)).
 
 ## 기본 키
@@ -101,7 +103,7 @@ open ~/Applications/b-terminal.app
 
 ## 설정
 
-`~/.config/b-terminal/config`에 Ghostty와 같은 문법으로 씁니다.
+`~/.config/kkaebi/config`에 Ghostty와 같은 문법으로 씁니다.
 
 ```
 theme = Dracula
@@ -111,15 +113,15 @@ cursor-style = bar
 window-padding-x = 12
 ```
 
-<img src="docs/images/config-dracula-d2coding.png" width="760" alt="위 설정으로 띄운 b-terminal. Dracula 색, D2Coding 글꼴로 한글이 두 칸에 꼭 맞게 놓이고, 맨 아래 줄에 막대 커서가 있다">
+<img src="docs/images/config-dracula-d2coding.png" width="760" alt="위 설정으로 띄운 Kkaebi. Dracula 색, D2Coding 글꼴로 한글이 두 칸에 꼭 맞게 놓이고, 맨 아래 줄에 막대 커서가 있다">
 
 - 키 목록과 기본값: [docs/configuration.md](docs/configuration.md)
-- 테마 목록: `b-terminal --list-themes`
-- 지금 적용된 값: `b-terminal --show-config`
+- 테마 목록: `kkaebi --list-themes`
+- 지금 적용된 값: `kkaebi --show-config`
 
 ### 프롬프트 꾸미기
 
-- 프롬프트는 셸이 그립니다. b-terminal에는 프롬프트 테마를 넣지 않았습니다(Ghostty·kitty도 같음).
+- 프롬프트는 셸이 그립니다. Kkaebi에는 프롬프트 테마를 넣지 않았습니다(Ghostty·kitty도 같음).
 - Nerd Font 기호가 앱에 들어 있어 아이콘용 글꼴을 따로 깔지 않아도 됩니다.
 - zsh + [Powerlevel10k](https://github.com/romkatv/powerlevel10k):
 
@@ -129,7 +131,7 @@ echo 'source "$(brew --prefix)/share/powerlevel10k/powerlevel10k.zsh-theme"' >> 
 exec zsh   # 처음 띄우면 모양을 묻습니다. 다시 고르려면 p10k configure
 ```
 
-<img src="docs/images/prompt-p10k.png" width="760" alt="b-terminal에서 띄운 Powerlevel10k 프롬프트. 왼쪽에 사과·폴더·git 아이콘과 ~/my-project, main 브랜치, 오른쪽 끝에 시각과 시계 아이콘이 있고 한글과 16색 팔레트가 보인다">
+<img src="docs/images/prompt-p10k.png" width="760" alt="Kkaebi에서 띄운 Powerlevel10k 프롬프트. 왼쪽에 사과·폴더·git 아이콘과 ~/my-project, main 브랜치, 오른쪽 끝에 시각과 시계 아이콘이 있고 한글과 16색 팔레트가 보인다">
 
 - 테마는 바탕색과 기본 16색만 바꿉니다. 아래는 기본·Catppuccin Mocha·TokyoNight·Dracula.
 - Powerlevel10k 기본 설정은 256색 번호를 직접 써서 테마를 바꿔도 프롬프트 색은 그대로입니다. 따라가게 하려면 `p10k configure`에서 "8 colors".
@@ -151,14 +153,14 @@ exec zsh   # 처음 띄우면 모양을 묻습니다. 다시 고르려면 p10k c
 | [btop](https://github.com/aristocratos/btop) | 1.4.8 | CPU 점자 그래프와 색, `q`로 끄면 셸 프롬프트로 돌아옴 |
 | [yazi](https://github.com/sxyazi/yazi) | 26.9.1 | 파일 아이콘, 그림 미리보기(kitty 그래픽의 유니코드 자리표시) |
 
-<img src="docs/images/tools-yazi-fzf.png" width="760" alt="왼쪽은 yazi. 파일 목록에서 icon.png를 고르자 오른쪽 칸에 b-terminal 앱 아이콘 그림이 그려졌다. 오른쪽은 starship 프롬프트에서 seq 1 100을 fzf로 넘겨 77로 거른 화면">
+<img src="docs/images/tools-yazi-fzf.png" width="760" alt="왼쪽은 yazi. 파일 목록에서 icon.png를 고르자 오른쪽 칸에 Kkaebi 앱 아이콘 그림이 그려졌다. 오른쪽은 starship 프롬프트에서 seq 1 100을 fzf로 넘겨 77로 거른 화면">
 
 ## 원격 조종(btctl)
 
 탭 안의 셸에는 `BT_SOCKET`(제어 소켓)과 `BT_TAB_ID`(탭 번호)가 들어 있습니다.
 
 ```bash
-# 앱 안의 btctl: ~/Applications/b-terminal.app/Contents/MacOS/btctl (또는 cargo install --path crates/bt-ctl)
+# 앱 안의 btctl: ~/Applications/Kkaebi.app/Contents/MacOS/btctl (또는 cargo install --path crates/bt-ctl)
 btctl list                               # 탭 목록
 btctl new --cwd ~/dev -- htop            # 새 탭에서 htop
 btctl new --split right -- tail -f log   # 이 칸을 나눠 오른쪽에서 tail
@@ -177,7 +179,7 @@ btctl watch                              # 상태 바뀜·명령 끝·알림을 
 Ghostty 1.4와 같은 사전입니다. 창·탭·터미널 객체를 읽고, 창·탭·분할을 만들고, 글·키·마우스를 보내고, 키 묶음 동작을 부릅니다.
 
 ```applescript
-tell application "b-terminal"
+tell application "Kkaebi"
     set t to focused terminal of selected tab of front window
     input text "make test" to t
     send key "enter" to t
@@ -194,7 +196,7 @@ end tell
 
 - Claude Code·Codex·Gemini CLI는 설정 없이 돕니다.
 - 탭 상태(OSC 7501)는 Claude Code 2.1.295 이상과 Codex가 설정 없이 보냅니다(tmux 안에서는 안 보냄).
-- 두 CLI 모두 자기 알림은 아는 터미널(iTerm2·kitty·Ghostty 등)에서만 보냅니다. b-terminal에서 받으려면 직접 켭니다.
+- 두 CLI 모두 자기 알림은 아는 터미널(iTerm2·kitty·Ghostty 등)에서만 보냅니다. Kkaebi에서 받으려면 직접 켭니다.
 
 ```bash
 # Claude Code: ~/.claude/settings.json 에 { "preferredNotifChannel": "ghostty" }
@@ -212,14 +214,14 @@ notification_method = "osc9"
 
 ### 터미널 이름을 보는 프로그램
 
-- b-terminal은 다른 터미널인 척하지 않습니다(`TERM_PROGRAM=b-terminal`, XTVERSION `b-terminal <판>`).
+- Kkaebi는 다른 터미널인 척하지 않습니다(`TERM_PROGRAM=kkaebi`, XTVERSION `kkaebi <판>`).
 - 몇몇 프로그램은 이름이 `kitty`·`ghostty`일 때만 그림을 씁니다. 그럴 때 쓰는 우회(소스에서 읽음, 2026-11-26):
 
 | 프로그램 | 우회 |
 |---|---|
 | Claude Code(그림) | `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` |
 | snacks.nvim | `SNACKS_GHOSTTY=1` |
-| tmux | `set -as terminal-features ',b-terminal*:kittygraphics'`(실행해 보지 않음) |
+| tmux | `set -as terminal-features ',kkaebi*:kittygraphics'`(실행해 보지 않음) |
 | Yazi | 필요 없음(kitty 질의로 정함, 0.126.0에서 그림 미리보기 확인) |
 
 ## 문서
