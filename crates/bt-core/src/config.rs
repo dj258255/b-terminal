@@ -2942,7 +2942,7 @@ fn xdg_config_home() -> PathBuf {
         .unwrap_or_else(|| home().join(".config"))
 }
 
-/// 실제로 읽을 설정 폴더(`xdg` 아래). 새 `kkaebi/config`가 있으면 새 폴더, 없고 옛 `kkaebi/config`만 있으면 옛 폴더,
+/// 실제로 읽을 설정 폴더(`xdg` 아래). 새 `kkaebi/config`가 있으면 새 폴더, 없고 옛 `b-terminal/config`만 있으면 옛 폴더,
 /// 둘 다 없으면 새 폴더다. 옛 폴더는 읽기만 하고 지우거나 옮기거나 쓰지 않는다(이름을 깨비로 바꾼 뒤에도 옛 사용자가 이어 쓰게)
 pub fn config_dir_in(xdg: &Path) -> PathBuf {
     let new = xdg.join("kkaebi");
