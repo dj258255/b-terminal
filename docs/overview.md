@@ -1,4 +1,4 @@
-# b-terminal 한눈에
+# Kkaebi 한눈에
 
 처음 보는 분을 위한 안내입니다. 무엇인지, Ghostty와 무엇이 같고 다른지, 구조, 보안 경계를 한 문서에 모았습니다. 설정은 [configuration.md](configuration.md), 이유와 근거는 [decisions.md](decisions.md)에 있습니다.
 
@@ -6,12 +6,12 @@
 
 ## 무엇인가
 
-b-terminal은 Ghostty 같은 순수 Rust 터미널 에뮬레이터입니다. PTY, VT 해석, 그리기, 탭과 분할, 한글 IME, 복사·붙여넣기, 설정을 맡습니다. macOS(14 이상)가 1순위이고, Linux는 CI에서 빌드와 시험만 합니다.
+Kkaebi는 Ghostty 같은 순수 Rust 터미널 에뮬레이터입니다. PTY, VT 해석, 그리기, 탭과 분할, 한글 IME, 복사·붙여넣기, 설정을 맡습니다. macOS(14 이상)가 1순위이고, Linux는 CI에서 빌드와 시험만 합니다.
 
 AI 에이전트 화면(에이전트 목록·상태·훅·구독 사용량)은 이 저장소의 일이 아닙니다.
 
 - [b-studio](https://github.com/dj258255/b-studio)가 맡습니다.
-  - b-terminal 안에서 도는 프로그램 중 하나입니다([ADR-005](decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
+  - Kkaebi 안에서 도는 프로그램 중 하나입니다([ADR-005](decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
 - 기능을 넣기 전에 "Ghostty에도 있을 기능인가"로 가립니다.
 
 Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 이것은 터미널이 할 일입니다([ADR-006](decisions.md#adr-006-ghostty는-본보기일-뿐-기대지-않는다-ai-cli가-가장-잘-도는-우리-터미널), [조사 기록](research/2026-11-06-agentic-terminal.md)).
@@ -36,7 +36,7 @@ Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 
 
 ### 같은 점
 
-- **설정 문법과 키 이름.** `~/.config/b-terminal/config`에 `키 = 값`으로 씁니다.
+- **설정 문법과 키 이름.** `~/.config/kkaebi/config`에 `키 = 값`으로 씁니다.
   - 키 묶음(`keybind`)의 문법, 키 순서(`ctrl+a>n`), 키 테이블, 전역 단축키(`global:`), 한 키에 여러 동작(`chain=`)도 Ghostty와 같습니다.
   - 모르는 키 이름이나 동작 인자는 설정 경고가 됩니다.
   - Ghostty 설정을 옮겨 오려면 `import-ghostty = true`를 씁니다([configuration.md](configuration.md)).
@@ -98,7 +98,7 @@ Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 
   - 가로·세로 탭 줄 모두 됩니다.
 - **트리거가 있습니다(iTerm2 Triggers의 안전한 부분집합).** `trigger = 정규식 => 동작`으로 출력 줄이 맞으면 글을 칠하고(`highlight`), 데스크톱 알림(`notify`)·벨(`bell`)·탭 주의 표시(`attention`)를 합니다.
   - 글 보내기·명령 실행은 영구히 없습니다: 화면에 찍힌 글이 입력이 되는 길을 만들지 않습니다.
-- **kitty 세션 파일로 시작할 수 있습니다.** `b-terminal --session 파일`이나 설정 `startup-session`으로 탭·칸·작업 폴더·실행할 명령을 손으로 쓴 배치(`new_tab`·`cd`·`launch`·`layout`)로 열립니다.
+- **kitty 세션 파일로 시작할 수 있습니다.** `kkaebi --session 파일`이나 설정 `startup-session`으로 탭·칸·작업 폴더·실행할 명령을 손으로 쓴 배치(`new_tab`·`cd`·`launch`·`layout`)로 열립니다.
   - `layout`은 우리 칸 나누기로 옮기고, 모르는 줄은 경고하고 넘어갑니다.
   - 지금 배치를 세션 파일로 쓰는 `save_as_session`(경로는 입력 막대로 묻고 있는 파일은 확인 뒤 덮음, 셸 안에서 돈 프로그램·환경 변수는 쓰지 않음)과 키 묶음으로 여는 `goto_session:경로`도 있습니다(제어 소켓·AppleScript로는 못 부름).
   - 명령은 인자 배열로 넘기며, 정하면 그 실행에서는 창 상태 복원보다 앞섭니다([ADR-104](decisions.md#adr-104-세션-파일은-설정과-같은-신뢰로-사용자가-쓴-파일에서만-읽고-프로그램-출력이나-소켓으로는-불러오지-않는다)).
@@ -136,7 +136,7 @@ Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 
 | `bt-render` | 글꼴, 글리프 캐시, 셀 격자를 CPU 버퍼에 그리기 | 아니오 |
 | `bt-gpu` | wgpu로 셀 격자 그리기, 사용자 셰이더 | 아니오 |
 | `bt-ctl` | `btctl` 실행 파일(제어 소켓 손님) | 아니오 |
-| `bt-app` | `b-terminal` 실행 파일: 창, 입력, 탭·분할, 메뉴, 제어 소켓 서버 | 예(winit) |
+| `bt-app` | `kkaebi` 실행 파일: 창, 입력, 탭·분할, 메뉴, 제어 소켓 서버 | 예(winit) |
 
 창 라이브러리(winit)는 `bt-app`만 씁니다. 그래서 나머지는 창 없이 시험할 수 있습니다([ADR-003](decisions.md#adr-003-크레이트를-여섯으로-나누고-창-라이브러리는-bt-app만-쓴다)).
 
@@ -202,7 +202,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 |---|---|
 | [001](decisions.md#adr-001-vt-엔진은-alacritty_terminal로-시작하고-bt-term-밖으로-엔진-타입을-내보내지-않는다) | VT 엔진은 `alacritty_terminal`이고, 엔진 타입은 `bt-term` 밖으로 내보내지 않습니다 |
 | [004](decisions.md#adr-004-한글-ime를-위해-winit을-vendor로-고쳐-쓴다) | 한글 IME를 위해 winit을 고쳐 씁니다 |
-| [005](decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다) | b-terminal은 순수 터미널이고 AI 작업 화면은 b-studio가 맡습니다 |
+| [005](decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다) | Kkaebi는 순수 터미널이고 AI 작업 화면은 b-studio가 맡습니다 |
 | [006](decisions.md#adr-006-ghostty는-본보기일-뿐-기대지-않는다-ai-cli가-가장-잘-도는-우리-터미널) | Ghostty는 본보기일 뿐이고, 혼자 서며 AI CLI 신호를 빠짐없이 받습니다 |
 | [007](decisions.md#adr-007-링크는-cmd-클릭으로만-열고-웹과-이-컴퓨터의-파일만-연다) | 링크는 Cmd-클릭으로만, 웹과 이 컴퓨터의 파일만 엽니다 |
 | [011](decisions.md#adr-011-줄바꿈이-든-붙여넣기는-괄호-붙여넣기가-아니면-먼저-묻는다) | 줄바꿈이 든 붙여넣기는 괄호 붙여넣기가 아니면 먼저 묻습니다 |

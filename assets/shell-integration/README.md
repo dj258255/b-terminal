@@ -1,10 +1,10 @@
 # 셸 통합
 
-b-terminal이 탭에서 띄우는 셸(zsh·bash·fish·nushell·elvish)에 자동으로 싣는 스크립트입니다(#43). 실행 파일에 묶여 있다가, 앱이 뜰 때 사용자 전용 폴더(`$TMPDIR/b-terminal-<uid>/shell-integration/<판>`, 0700)에 풀어 씁니다.
+Kkaebi가 탭에서 띄우는 셸(zsh·bash·fish·nushell·elvish)에 자동으로 싣는 스크립트입니다(#43). 실행 파일에 묶여 있다가, 앱이 뜰 때 사용자 전용 폴더(`$TMPDIR/kkaebi-<uid>/shell-integration/<판>`, 0700)에 풀어 씁니다.
 
-- zsh: `ZDOTDIR`을 이 `zsh/` 폴더로 바꿔 띄웁니다. `.zshenv`가 원래 `ZDOTDIR`을 돌리고 사용자의 `.zshenv`를 읽은 뒤 `b-terminal.zsh`를 싣습니다. 사용자의 `.zprofile`·`.zshrc`는 zsh가 그대로 읽습니다.
-- bash: `bash --rcfile bash/rc -i`로 띄웁니다. `rc`가 로그인 셸처럼 `/etc/profile`과 `~/.bash_profile`(또는 `~/.bash_login`, `~/.profile`)을 읽은 뒤 `b-terminal.bash`를 싣습니다.
-- fish·nushell·elvish: 셸 프로그램과 인자는 그대로 두고 환경 변수 `XDG_DATA_DIRS` 맨 앞에 이 폴더를 더합니다(`BT_SHELL_INTEGRATION_XDG_DIR`에 폴더를 적어 두고 스크립트가 처음에 이 항목을 뺍니다). 셸이 시작 때 `fish/vendor_conf.d/`·`nushell/vendor/autoload/`를 읽고, elvish는 `elvish/lib/`의 모듈을 `use b-terminal-integration`으로 쓸 수 있게 됩니다(켜려면 사용자의 `rc.elv`에 직접 적습니다). 사용자의 설정 파일은 고치지 않습니다.
+- zsh: `ZDOTDIR`을 이 `zsh/` 폴더로 바꿔 띄웁니다. `.zshenv`가 원래 `ZDOTDIR`을 돌리고 사용자의 `.zshenv`를 읽은 뒤 `kkaebi.zsh`를 싣습니다. 사용자의 `.zprofile`·`.zshrc`는 zsh가 그대로 읽습니다.
+- bash: `bash --rcfile bash/rc -i`로 띄웁니다. `rc`가 로그인 셸처럼 `/etc/profile`과 `~/.bash_profile`(또는 `~/.bash_login`, `~/.profile`)을 읽은 뒤 `kkaebi.bash`를 싣습니다.
+- fish·nushell·elvish: 셸 프로그램과 인자는 그대로 두고 환경 변수 `XDG_DATA_DIRS` 맨 앞에 이 폴더를 더합니다(`BT_SHELL_INTEGRATION_XDG_DIR`에 폴더를 적어 두고 스크립트가 처음에 이 항목을 뺍니다). 셸이 시작 때 `fish/vendor_conf.d/`·`nushell/vendor/autoload/`를 읽고, elvish는 `elvish/lib/`의 모듈을 `use kkaebi-integration`으로 쓸 수 있게 됩니다(켜려면 사용자의 `rc.elv`에 직접 적습니다). 사용자의 설정 파일은 고치지 않습니다.
 
 보내는 것:
 

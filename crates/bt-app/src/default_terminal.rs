@@ -5,7 +5,7 @@
 #[cfg(any(target_os = "macos", test))]
 use std::path::{Path, PathBuf};
 
-/// 실행 파일 경로(`…/b-terminal.app/Contents/MacOS/b-terminal`)에서 앱 묶음 경로를 찾는다. 묶음 밖에서 돌면 없다
+/// 실행 파일 경로(`…/Kkaebi.app/Contents/MacOS/kkaebi`)에서 앱 묶음 경로를 찾는다. 묶음 밖에서 돌면 없다
 #[cfg(any(target_os = "macos", test))]
 pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
     exe.ancestors()
@@ -79,24 +79,24 @@ mod tests {
     #[test]
     fn bundle_found_from_exe_path() {
         let dir = std::env::temp_dir().join(format!("bt-859-{}", std::process::id()));
-        let exe_dir = dir.join("b-terminal.app/Contents/MacOS");
+        let exe_dir = dir.join("Kkaebi.app/Contents/MacOS");
         std::fs::create_dir_all(&exe_dir).unwrap();
-        assert_eq!(bundle_of(&exe_dir.join("b-terminal")), Some(dir.join("b-terminal.app")));
-        assert_eq!(bundle_of(&dir.join("target/debug/b-terminal")), None);
+        assert_eq!(bundle_of(&exe_dir.join("kkaebi")), Some(dir.join("Kkaebi.app")));
+        assert_eq!(bundle_of(&dir.join("target/debug/kkaebi")), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn default_judgement() {
-        let me = Path::new("/Applications/b-terminal.app");
-        assert!(is_default(Some(Path::new("/Applications/b-terminal.app/")), me));
+        let me = Path::new("/Applications/Kkaebi.app");
+        assert!(is_default(Some(Path::new("/Applications/Kkaebi.app/")), me));
         assert!(!is_default(Some(Path::new("/Applications/Ghostty.app")), me));
         assert!(!is_default(None, me));
     }
 
     #[test]
     fn menu_enabled_only_when_bundle_and_not_default() {
-        let me = Path::new("/Applications/b-terminal.app");
+        let me = Path::new("/Applications/Kkaebi.app");
         let other = Path::new("/System/Applications/Utilities/Terminal.app");
         assert!(menu_enabled(Some(me), Some(other)));
         assert!(menu_enabled(Some(me), None));

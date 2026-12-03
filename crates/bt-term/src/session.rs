@@ -481,7 +481,7 @@ pub struct CommandRecord {
 
 impl Inner {
     /// 읽은 바이트를 VT에 먹인다. 마우스 보고 모드(X10·버튼·움직임)를 켜거나 끄면 프로그램이 앞서 OSC 22로 정한 모양을 지운다.
-    /// Ghostty가 모드를 켜고 끌 때 모양을 `default`·`text`로 되돌리는 것(stream_handler.zig)에 해당하고, b-terminal의 기본은
+    /// Ghostty가 모드를 켜고 끌 때 모양을 `default`·`text`로 되돌리는 것(stream_handler.zig)에 해당하고, Kkaebi의 기본은
     /// 화살표라 둘 다 "정한 것 없음"이다(#250). 모드를 바꾼 바이트 뒤에 오는 OSC 22는 신호로 따로 오므로 남는다
     fn advance_tracking_mouse(&mut self, bytes: &[u8], shape: &std::sync::atomic::AtomicU8) {
         let before = self.term.mode().intersects(TermMode::MOUSE_MODE);
@@ -832,7 +832,7 @@ impl Session {
             },
         );
         cmd.env("COLORTERM", "truecolor");
-        cmd.env("TERM_PROGRAM", "b-terminal");
+        cmd.env("TERM_PROGRAM", "kkaebi");
         cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
         // Finder에서 띄운 앱은 LANG이 비어 있어 한글이 깨진다. 비어 있을 때만 채운다
         if std::env::var_os("LANG").is_none() && std::env::var_os("LC_ALL").is_none() {

@@ -1,5 +1,5 @@
-# b-terminal 셸 통합(fish): 명령 경계(OSC 133 A·C·D), 명령 글(OSC 633;E), 폴더(OSC 7)를 알린다.
-# b-terminal이 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 fish를 띄우면 fish가 vendor_conf.d의 이 파일을 읽는다(Ghostty와 같은 방식).
+# Kkaebi 셸 통합(fish): 명령 경계(OSC 133 A·C·D), 명령 글(OSC 633;E), 폴더(OSC 7)를 알린다.
+# Kkaebi가 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 fish를 띄우면 fish가 vendor_conf.d의 이 파일을 읽는다(Ghostty와 같은 방식).
 # 사용자의 config.fish는 건드리지 않는다. 기능별 켜고 끄기는 환경 변수 BT_SHELL_FEATURES(켜진 이름을 쉼표로 이은 글)로 온다.
 # 그 값은 이름과 맞는지 비교만 한다(eval하지 않는다)
 
@@ -42,7 +42,7 @@ __bt_restore_xdg_data_dirs
 status --is-interactive || __bt_exit
 
 # 설정은 첫 프롬프트에서 한다. 다른 셸 통합이 프롬프트를 만든 뒤에 _마지막으로_ 돌기 위해서다
-function __bt_setup --on-event fish_prompt -d "Setup b-terminal integration"
+function __bt_setup --on-event fish_prompt -d "Setup Kkaebi integration"
     functions -e __bt_setup
 
     set --local features (string split , -- "$BT_SHELL_FEATURES")

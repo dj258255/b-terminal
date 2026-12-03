@@ -303,7 +303,7 @@ pub fn build_update(title: &str, panes: &[PaneIn<'_>], focus: Option<u64>) -> Tr
         nodes,
         tree: Some({
             let mut info = TreeInfo::new(ROOT);
-            info.toolkit_name = Some("b-terminal".into());
+            info.toolkit_name = Some("Kkaebi".into());
             info
         }),
         tree_id: TreeId::ROOT,

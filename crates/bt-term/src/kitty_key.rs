@@ -782,7 +782,7 @@ mod tests {
         assert_eq!(enc(ev(KittyKey::NumpadEqual), flags("18")), "\x1b[57415u");
     }
 
-    // ---- 기존 b-terminal 시험(Shift+Enter 등)을 새 인코더로 옮긴 것 ----
+    // ---- 기존 Kkaebi 시험(Shift+Enter 등)을 새 인코더로 옮긴 것 ----
 
     #[test]
     fn shift_enter_and_ctrl_letters_like_before() {

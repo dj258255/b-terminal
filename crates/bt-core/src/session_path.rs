@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn session_arg_resolution() {
         let home = Path::new("/home/u");
-        let cfg = Path::new("/home/u/.config/b-terminal");
+        let cfg = Path::new("/home/u/.config/kkaebi");
         let r = |s: &str| resolve_session_arg(s, home, cfg, &env);
         assert_eq!(r(""), None);
         assert_eq!(r("none"), None);
@@ -115,7 +115,7 @@ mod tests {
         assert_eq!(r("$PROJ/a.session"), Some(PathBuf::from("/work/proj/a.session")));
         assert_eq!(
             r("rel/a.session"),
-            Some(PathBuf::from("/home/u/.config/b-terminal/rel/a.session")),
+            Some(PathBuf::from("/home/u/.config/kkaebi/rel/a.session")),
             "상대 경로는 설정 폴더 기준(kitty와 같음)"
         );
         assert_eq!(r("/abs/a"), Some(PathBuf::from("/abs/a")));

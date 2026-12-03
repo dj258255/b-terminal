@@ -322,7 +322,7 @@ pub fn socket_dir(uid: u32) -> PathBuf {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .unwrap_or_else(|| PathBuf::from("/tmp"));
-    base.join(format!("b-terminal-{uid}"))
+    base.join(format!("kkaebi-{uid}"))
 }
 
 /// 소켓 폴더가 이 사용자 전용인지 본다: 링크가 아닌 폴더, 주인이 `uid`, 그룹·남 권한 없음.
@@ -397,6 +397,13 @@ pub fn socket_path(dir: &Path, pid: u32) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #1057: 소켓 폴더 이름은 새 이름(kkaebi-<uid>)만 쓴다. 앱과 btctl이 같은 함수를 쓴다
+    #[test]
+    fn socket_dir_uses_the_new_name_only() {
+        let d = socket_dir(501);
+        assert_eq!(d.file_name().unwrap(), "kkaebi-501", "{d:?}");
+    }
 
     #[test]
     fn requests_round_trip_as_one_line_json() {

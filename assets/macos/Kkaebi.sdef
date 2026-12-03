@@ -10,15 +10,15 @@
   이유와 남은 일은 docs/decisions.md ADR-062를 보십시오.
   Ghostty 원본의 Standard Suite는 Apple의 /System/Library/ScriptingDefinitions/CocoaStandard.sdef를 줄인 것이라 그 부분도 같습니다.
 -->
-<dictionary title="b-terminal Scripting Dictionary">
-  <suite name="b-terminal Suite" code="Ghst" description="b-terminal scripting support.">
-    <class name="application" code="capp" description="The b-terminal application.">
+<dictionary title="Kkaebi Scripting Dictionary">
+  <suite name="Kkaebi Suite" code="Ghst" description="Kkaebi scripting support.">
+    <class name="application" code="capp" description="The Kkaebi application.">
       <cocoa class="NSApplication"/>
       <property name="name" code="pnam" type="text" access="r" description="The name of the application."/>
       <property name="frontmost" code="pisf" type="boolean" access="r" description="Is this the active application?">
         <cocoa key="isActive"/>
       </property>
-      <property name="front window" code="GFWn" type="window" access="r" description="The frontmost b-terminal window.">
+      <property name="front window" code="GFWn" type="window" access="r" description="The frontmost Kkaebi window.">
         <cocoa key="btFrontWindow"/>
       </property>
       <property name="version" code="vers" type="text" access="r" description="The version number of the application."/>
@@ -41,7 +41,7 @@
       </element>
     </class>
 
-    <class name="window" code="Gwnd" plural="windows" description="A b-terminal window containing one or more tabs.">
+    <class name="window" code="Gwnd" plural="windows" description="A Kkaebi window containing one or more tabs.">
       <cocoa class="BTScriptWindow"/>
       <property name="id" code="ID  " type="text" access="r" description="ID for this window (valid while the window is open)."/>
       <property name="name" code="pnam" type="text" access="r" description="The title of the window.">
@@ -64,7 +64,7 @@
       </element>
     </class>
 
-    <class name="tab" code="Gtab" plural="tabs" description="A tab within a b-terminal window.">
+    <class name="tab" code="Gtab" plural="tabs" description="A tab within a Kkaebi window.">
       <cocoa class="BTScriptTab"/>
       <property name="id" code="ID  " type="text" access="r" description="ID for this tab (the ID of its first terminal when listed)."/>
       <property name="name" code="pnam" type="text" access="r" description="The title of the tab.">
@@ -170,14 +170,14 @@
       <result type="surface configuration" description="The newly created surface configuration."/>
     </command>
 
-    <command name="new window" code="GhstNWin" description="Create a new b-terminal window.">
+    <command name="new window" code="GhstNWin" description="Create a new Kkaebi window.">
       <parameter name="with configuration" code="GNwS" type="surface configuration" optional="yes" description="Base surface configuration for the initial terminal.">
         <cocoa key="configuration"/>
       </parameter>
       <result type="window" description="The newly created window."/>
     </command>
 
-    <command name="new tab" code="GhstNTab" description="Create a new b-terminal tab.">
+    <command name="new tab" code="GhstNTab" description="Create a new Kkaebi tab.">
       <parameter name="in" code="GNtW" type="window" optional="yes" description="Target window for the new tab.">
         <cocoa key="window"/>
       </parameter>
@@ -206,7 +206,7 @@
       <direct-parameter type="specifier" description="The terminal to close."/>
     </command>
 
-    <command name="activate window" code="GhstAcWn" description="Activate a b-terminal window, bringing it to the front.">
+    <command name="activate window" code="GhstAcWn" description="Activate a Kkaebi window, bringing it to the front.">
       <direct-parameter type="specifier" description="The window to activate."/>
     </command>
 

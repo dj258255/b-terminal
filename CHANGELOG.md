@@ -4,6 +4,8 @@
 
 ## [아직 릴리스하지 않음]
 
+- **이름을 깨비(Kkaebi)로 바꿨습니다.** 앱 `Kkaebi.app`, 실행 파일 `kkaebi`, 설정 `~/.config/kkaebi/config`, `TERM_PROGRAM=kkaebi`. 새 설정이 없으면 옛 `~/.config/b-terminal/config`를 그대로 읽습니다. 번들 ID가 바뀌어 macOS가 자동화·알림 허락을 다시 묻습니다(#1057)
+
 ## [0.126.0] - 2026-12-02
 
 kitty가 같은 날 고친 터미널 동작을 b-terminal에서 재현해 보다 찾은 결함 하나를 고친 판입니다.

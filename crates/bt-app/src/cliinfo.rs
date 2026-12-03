@@ -123,7 +123,7 @@ const ACTIONS: &[&str] = &[
     "end_key_sequence",
 ];
 
-/// b-terminal이 받는 키 묶음 동작 이름(이름순)
+/// Kkaebi가 받는 키 묶음 동작 이름(이름순)
 pub fn action_names() -> Vec<&'static str> {
     let mut v = ACTIONS.to_vec();
     v.sort_unstable();
@@ -297,7 +297,7 @@ pub fn parse_codepoint(s: &str) -> Option<u32> {
 pub fn face_report(ch: char, src: &FaceSource) -> String {
     let head = format!("U+{:04X} « {ch} »", ch as u32);
     match src {
-        FaceSource::Sprite => format!("{head} is handled by b-terminal's internal box drawing."),
+        FaceSource::Sprite => format!("{head} is handled by Kkaebi's internal box drawing."),
         FaceSource::NotFound => format!("{head} not found."),
         FaceSource::ColorEmoji(n)
         | FaceSource::Mapped(n)
@@ -553,7 +553,7 @@ pub fn run(action: &str, args: &[String]) -> Option<i32> {
 }
 
 fn help(action: &str, usage: &str) -> i32 {
-    println!("사용법: b-terminal +{action} {usage}");
+    println!("사용법: kkaebi +{action} {usage}");
     0
 }
 
@@ -623,9 +623,9 @@ fn explain_config(args: &[String], out: &mut impl Write) -> i32 {
         }
     }
     let Some(name) = keybind.clone().or(option.clone()).or(positional) else {
-        eprintln!("Usage: b-terminal +explain-config <option>");
-        eprintln!("       b-terminal +explain-config --option=<option>");
-        eprintln!("       b-terminal +explain-config --keybind=<action>");
+        eprintln!("Usage: kkaebi +explain-config <option>");
+        eprintln!("       kkaebi +explain-config --option=<option>");
+        eprintln!("       kkaebi +explain-config --keybind=<action>");
         return 1;
     };
     let text = if keybind.is_some() {
@@ -650,7 +650,9 @@ fn explain_config(args: &[String], out: &mut impl Write) -> i32 {
 /// 동작 이름이면 알려 준다. 동작별 설명 데이터는 없어서 문서 위치만 가리킨다
 fn explain_action(name: &str) -> Option<String> {
     ACTIONS.contains(&name).then(|| {
-        format!("{name}\n  b-terminal이 받는 키 묶음 동작입니다. 쓰는 법은 docs/configuration.md의 \"키 묶음\" 절에 있습니다.\n")
+        format!(
+            "{name}\n  Kkaebi가 받는 키 묶음 동작입니다. 쓰는 법은 docs/configuration.md의 \"키 묶음\" 절에 있습니다.\n"
+        )
     })
 }
 
@@ -852,7 +854,7 @@ mod tests {
         assert_eq!(face_report('\u{e000}', &NotFound), "U+E000 « \u{e000} » not found.");
         assert_eq!(
             face_report('─', &Sprite),
-            "U+2500 « ─ » is handled by b-terminal's internal box drawing."
+            "U+2500 « ─ » is handled by Kkaebi's internal box drawing."
         );
     }
 

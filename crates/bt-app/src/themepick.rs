@@ -1,4 +1,4 @@
-//! `b-terminal +list-themes`의 대화형 화면(Ghostty 1.4.0 `src/cli/list_themes.zig`의 `Preview`)
+//! `kkaebi +list-themes`의 대화형 화면(Ghostty 1.4.0 `src/cli/list_themes.zig`의 `Preview`)
 //!
 //! 표준 입출력이 모두 터미널이고 `--plain`이 아닐 때 목록 대신 이 화면을 띄운다.
 //! 왼쪽에 테마 이름 목록, 오른쪽에 고른 테마의 색 미리보기(팔레트 16색, 예시 코드, 글 모양)를 보인다.
@@ -1172,7 +1172,7 @@ impl Picker {
             g,
             26,
             &[
-                (S::C(6), "b-terminal "),
+                (S::C(6), "kkaebi "),
                 (S::Std, "on "),
                 (S::C(4), "\u{f418} main "),
                 (S::C(1), "[+] "),

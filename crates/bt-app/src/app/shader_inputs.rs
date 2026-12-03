@@ -306,7 +306,7 @@ fn unit(c: Rgb) -> [f32; 3] {
 }
 
 /// 테마와 프로그램이 OSC로 바꾼 색에서 셰이더 색을 만든다(generic.zig 2353~2421줄). 바꾼 값이 있으면 그것이 이긴다.
-/// Ghostty는 커서 글자색·선택색을 설정에 정했을 때만 채우고 아니면 0으로 둔다. b-terminal 테마는 늘 값이 있어 그 값을 쓰고,
+/// Ghostty는 커서 글자색·선택색을 설정에 정했을 때만 채우고 아니면 0으로 둔다. Kkaebi 테마는 늘 값이 있어 그 값을 쓰고,
 /// 선택 글자색만 정하지 않았으면(`None`) 0이다
 pub fn shader_colors(theme: &Theme, ov: &ColorOverrides) -> ShaderColors {
     let mut palette = [[0.0; 3]; 256];
@@ -366,7 +366,7 @@ pub fn shader_animates(has_shaders: bool, setting: CustomShaderAnimation, focuse
         }
 }
 
-/// b-terminal 화면의 커서 모양(터미널 상태)을 셰이더 번호로. Ghostty는 `iCurrentCursorStyle`에 터미널의 모양을 넣는다
+/// Kkaebi 화면의 커서 모양(터미널 상태)을 셰이더 번호로. Ghostty는 `iCurrentCursorStyle`에 터미널의 모양을 넣는다
 /// (`fromTerminal(cursor.visual_style)`, generic.zig 2427줄): 초점이 없을 때의 빈 블록이나 암호 입력의 자물쇠처럼
 /// 렌더러가 바꿔 그리는 모양이 아니다
 pub fn screen_style_code(s: bt_term::CursorShape) -> i32 {

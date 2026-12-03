@@ -1,8 +1,8 @@
-# b-terminal 셸 통합(elvish). b-terminal이 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 elvish를 띄우면
-# elvish가 elvish/lib/*.elv를 모듈로 쓸 수 있게 한다. 사용자의 rc.elv는 b-terminal이 고치지 않으므로(Ghostty와 같음)
+# Kkaebi 셸 통합(elvish). Kkaebi가 XDG_DATA_DIRS 맨 앞에 이 스크립트가 든 폴더를 더해 elvish를 띄우면
+# elvish가 elvish/lib/*.elv를 모듈로 쓸 수 있게 한다. 사용자의 rc.elv는 Kkaebi가 고치지 않으므로(Ghostty와 같음)
 # 켜려면 사용자가 rc.elv에 아래 줄을 적는다:
 #
-#   if (has-env BT_SHELL_INTEGRATION_DIR) { try { use b-terminal-integration } catch { } }
+#   if (has-env BT_SHELL_INTEGRATION_DIR) { try { use kkaebi-integration } catch { } }
 #
 # 기능별 켜고 끄기는 환경 변수 BT_SHELL_FEATURES(켜진 이름을 쉼표로 이은 글)로 온다. 이름과 맞는지만 비교한다.
 # 한계: OSC 133;B(입력 시작)는 elvish의 프롬프트 출력이 이스케이프되고 프롬프트를 다른 스레드가 그려 스크립트로 정확히 낼 수 없다(Ghostty도 같다)

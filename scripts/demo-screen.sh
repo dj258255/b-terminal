@@ -11,7 +11,7 @@ hold() { printf '$ '; exec sleep 86400; }
 
 main() {
 
-  printf '%s[1mb-terminal%s 화면 확인   한글: 안녕하세요, 터미널!\n' "$e" "$r"
+  printf '%s[1mKkaebi%s 화면 확인   한글: 안녕하세요, 터미널!\n' "$e" "$r"
 
   # 16색
   i=0; while [ $i -le 7 ]; do printf '%s[4%dm   ' "$e" $i; i=$((i+1)); done; printf '%s ' "$r"
@@ -75,7 +75,7 @@ ssh_scene() {
 }
 
 case "${1:-main}" in
-  main) title "b-terminal 화면 확인"; main ;;
+  main) title "Kkaebi 화면 확인"; main ;;
   test) test_scene ;;
   build) build_scene ;;
   ssh) ssh_scene ;;

@@ -126,9 +126,15 @@ pub fn system_call(enable: bool) -> bool {
     }
 }
 
-/// 앱 전체 켜짐을 다음 실행에 남기는 파일(상태 파일과 같은 폴더)
+/// 앱 전체 켜짐을 다음 실행에 남기는 파일(상태 파일과 같은 폴더, 쓰는 곳)
 pub fn global_path() -> Option<PathBuf> {
     crate::state::path().map(|p| p.with_file_name("secure-input"))
+}
+
+/// 읽을 파일: 새 자리에 없고 옛(b-terminal) 자리에만 있으면 옛 것(읽기만 한다)
+pub fn global_read_path() -> Option<PathBuf> {
+    let legacy = crate::state::legacy_path().map(|p| p.with_file_name("secure-input"));
+    Some(crate::state::pick_read(global_path()?, legacy))
 }
 
 /// 파일에 `1`이 있으면 켜짐. 없거나 읽지 못하면 꺼짐
@@ -136,9 +142,17 @@ pub fn load_global(path: &Path) -> bool {
     std::fs::read_to_string(path).is_ok_and(|t| t.trim() == "1")
 }
 
-/// 적는다. 끄면 파일을 지운다
+/// 적는다. 끄면 파일을 지운다. 다만 옛 자리 파일이 남아 있으면 지우는 대신 `0`을 적는다(지우면 다음 실행이 옛 `1`을 읽는다)
 pub fn save_global(path: &Path, on: bool) -> std::io::Result<()> {
-    if !on {
+    let legacy_alive = Some(path) == global_path().as_deref()
+        && crate::state::legacy_path()
+            .map(|p| p.with_file_name("secure-input"))
+            .is_some_and(|p| p.is_file());
+    save_global_with(path, on, legacy_alive)
+}
+
+fn save_global_with(path: &Path, on: bool, keep_off: bool) -> std::io::Result<()> {
+    if !on && !keep_off {
         return match std::fs::remove_file(path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -147,7 +161,7 @@ pub fn save_global(path: &Path, on: bool) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(path, "1\n")
+    std::fs::write(path, if on { "1\n" } else { "0\n" })
 }
 
 /// 한 번 살핀 뒤 칸의 암호 입력 상태. 프로세스가 끝난 칸은 더 칠 암호가 없으므로 꺼짐(끝난 칸에 보안 입력이 남지
@@ -350,6 +364,25 @@ mod tests {
         assert!(load_global(&path));
         save_global(&path, false).unwrap();
         assert!(!load_global(&path));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// #1057: 옛 자리에 `1`이 남은 채 끄면 새 자리에 `0`을 적어 다음 실행이 옛 값을 읽지 않게 한다
+    #[test]
+    fn turning_off_with_old_file_left_keeps_a_zero_in_new_place() {
+        let dir = std::env::temp_dir().join(format!("bt-rename-secure-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("new")).unwrap();
+        std::fs::create_dir_all(dir.join("old")).unwrap();
+        let (new, old) = (dir.join("new/secure-input"), dir.join("old/secure-input"));
+        std::fs::write(&old, "1\n").unwrap();
+        save_global_with(&new, true, true).unwrap();
+        save_global_with(&new, false, true).unwrap();
+        let read = crate::state::pick_read(new.clone(), Some(old.clone()));
+        assert!(new.is_file(), "끈 표시가 새 자리에 남아야 한다");
+        assert_eq!(read, new);
+        assert!(!load_global(&read));
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "1\n", "옛 파일은 그대로");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

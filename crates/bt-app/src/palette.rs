@@ -213,7 +213,7 @@ const ENTRIES: &[(&str, &str)] = &[
         "toggle_broadcast_group:2",
     ),
     ("입력 함께 보내기: 모든 묶음 풀기", "clear_broadcast_groups"),
-    ("b-terminal 종료", "quit"),
+    ("Kkaebi 종료", "quit"),
 ];
 
 /// 팔레트의 모든 항목: 기본 항목(`keep_defaults`가 참일 때) 뒤에 사용자 항목(`command-palette-entry`, #150)

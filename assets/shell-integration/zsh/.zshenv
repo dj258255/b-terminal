@@ -1,4 +1,4 @@
-# b-terminal 셸 통합(zsh). b-terminal이 ZDOTDIR을 이 폴더로 바꿔 zsh를 띄운다.
+# Kkaebi 셸 통합(zsh). Kkaebi가 ZDOTDIR을 이 폴더로 바꿔 zsh를 띄운다.
 # 여기서 ZDOTDIR을 원래대로 돌리고 사용자의 .zshenv를 읽은 뒤 통합을 싣는다.
 # 그 뒤 zsh는 원래 ZDOTDIR에서 .zprofile·.zshrc·.zlogin을 그대로 읽는다(Ghostty와 같은 방식)
 if [[ -n "${BT_ORIG_ZDOTDIR+x}" ]]; then
@@ -13,5 +13,5 @@ fi
   builtin unset _bt_f
 }
 if [[ -o interactive && -n "$BT_SHELL_INTEGRATION_DIR" ]]; then
-  builtin source "$BT_SHELL_INTEGRATION_DIR/zsh/b-terminal.zsh"
+  builtin source "$BT_SHELL_INTEGRATION_DIR/zsh/kkaebi.zsh"
 fi

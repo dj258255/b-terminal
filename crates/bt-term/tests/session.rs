@@ -82,7 +82,7 @@ fn input_is_written_to_the_pty() {
 fn environment_identifies_the_terminal() {
     let (s, rx) = sh("printf '%s %s\\n' \"$TERM_PROGRAM\" \"$TERM\"", GridSize::new(40, 5));
     wait_exit(&rx);
-    assert_eq!(s.snapshot().row_text(0), "b-terminal xterm-256color");
+    assert_eq!(s.snapshot().row_text(0), "kkaebi xterm-256color");
 }
 
 #[test]
@@ -1185,7 +1185,7 @@ fn session_reset_clears_the_mouse_shape() {
 #[test]
 fn toggling_mouse_reporting_resets_the_program_shape_like_ghostty() {
     use bt_term::MouseShape as M;
-    // Ghostty는 모드를 켜고 끌 때 모양을 default·text로 되돌린다(stream_handler.zig). b-terminal의 기본은 화살표라 둘 다 "정한 것 없음"
+    // Ghostty는 모드를 켜고 끌 때 모양을 default·text로 되돌린다(stream_handler.zig). Kkaebi의 기본은 화살표라 둘 다 "정한 것 없음"
     let (s, _rx) = sh(
         "printf '\\033]22;crosshair\\007'; printf A; sleep 1; \
          printf '\\033[?1000h'; printf B; sleep 1; \
@@ -1511,7 +1511,7 @@ fn checksum_reply_reaches_a_readonly_pane() {
 fn xtversion_answers_with_the_name_and_version() {
     assert_eq!(
         reply_to("\\033[>q", |_| {}),
-        hex_of(&format!("\x1bP>|b-terminal {}\x1b\\", env!("CARGO_PKG_VERSION")))
+        hex_of(&format!("\x1bP>|kkaebi {}\x1b\\", env!("CARGO_PKG_VERSION")))
     );
 }
 

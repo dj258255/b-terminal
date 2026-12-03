@@ -1,7 +1,7 @@
 //! 벨 테두리(`bell-features = border`, #687). 벨이 울린 칸의 바깥 사각형 안쪽 둘레에 노란 띠를 두른다.
 //!
 //! 모양은 Ghostty macOS 소스(`SurfaceView.swift`의 `BellBorderOverlay`)를 따른다: 두께 3pt, 색 (1.0, 0.8, 0.0)에 알파 0.5,
-//! 칸 전체 위에 겹치고 마우스를 막지 않는다. Ghostty는 켜고 끌 때 0.3초 부드럽게 바꾸지만 b-terminal은 바로 켜고 끈다.
+//! 칸 전체 위에 겹치고 마우스를 막지 않는다. Ghostty는 켜고 끌 때 0.3초 부드럽게 바꾸지만 Kkaebi는 바로 켜고 끈다.
 //! 본 것은 소스 글뿐이고 Ghostty 창은 띄워 보지 않았다
 
 use bt_core::Rgb;

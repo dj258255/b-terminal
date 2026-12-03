@@ -1,4 +1,4 @@
-# b-terminal 셸 통합(zsh): 명령 경계를 OSC 133으로, 명령 글을 OSC 633;E로, 폴더를 OSC 7로 알린다.
+# Kkaebi 셸 통합(zsh): 명령 경계를 OSC 133으로, 명령 글을 OSC 633;E로, 폴더를 OSC 7로 알린다.
 # 터미널은 이것으로 프롬프트 사이 이동, 오래 걸린 명령이 끝나면 알림, btctl run을 한다.
 # 기능별 켜고 끄기(설정 shell-integration-features)는 환경 변수 BT_SHELL_FEATURES(켜진 이름을 쉼표로 이은 글)로 온다.
 # 그 값은 이름과 맞는지 비교만 한다(eval하지 않는다). 변수가 없으면 모두 꺼진 것으로 본다

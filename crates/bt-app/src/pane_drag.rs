@@ -80,7 +80,7 @@ pub fn look(i: HandleInput) -> Look {
             }
         }
         DragHandle::Auto => {
-            // Ghostty macOS는 칸 하나여도 보인다(끌어서 새 창을 만든다). b-terminal은 그 기능이 없어
+            // Ghostty macOS는 칸 하나여도 보인다(끌어서 새 창을 만든다). Kkaebi는 그 기능이 없어
             // 칸 하나의 손잡이는 눌러도 하는 일이 없으므로 모든 OS에서 칸이 둘 이상일 때만 보인다
             // 포인터가 숨었으면(입력 중) 손잡이 위·끄는 중이어도 보이지 않는다(Ghostty `ellipsisVisible`의 `cursorVisible`, #731)
             let allowed = i.panes > 1;

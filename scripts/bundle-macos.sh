@@ -1,11 +1,11 @@
 #!/bin/bash
-# b-terminal.app을 만든다: release 빌드 → dist/b-terminal.app (실행 파일 b-terminal·btctl, 아이콘, Info.plist).
+# Kkaebi.app을 만든다: release 빌드 → dist/Kkaebi.app (실행 파일 kkaebi·btctl, 아이콘, Info.plist).
 #
 # 사용: scripts/bundle-macos.sh [--install] [--sign "Developer ID Application: 이름 (TEAMID)"] [--notarize 프로필] [--dmg]
 #   --install       ~/Applications에 복사
 #   --sign 이름     Developer ID로 서명(하드닝 런타임, 타임스탬프). 없으면 하드닝 런타임으로 임시 서명(이 컴퓨터용)
 #   --notarize 프로필  notarytool 키체인 프로필로 공증하고 스테이플(--sign 필요). 프로필 만들기는 docs/release-macos.md
-#   --dmg           dist/b-terminal-판.dmg도 만든다(서명·공증이 있으면 DMG도)
+#   --dmg           dist/Kkaebi-판.dmg도 만든다(서명·공증이 있으면 DMG도)
 # 환경 변수 BT_SIGN_IDENTITY·BT_NOTARY_PROFILE로도 줄 수 있다. 비밀 값은 저장소에 두지 않는다(#88)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,23 +32,23 @@ fi
 VERSION=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
 cargo build --release -p bt-app -p bt-ctl
 
-APP=dist/b-terminal.app
+APP=dist/Kkaebi.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp target/release/b-terminal target/release/btctl "$APP/Contents/MacOS/"
+cp target/release/kkaebi target/release/btctl "$APP/Contents/MacOS/"
 cp assets/icon/b-terminal.icns "$APP/Contents/Resources/"
 # AppleScript 사전(#634): Info.plist의 OSAScriptingDefinition이 이 파일을 가리킨다
-cp assets/macos/b-terminal.sdef "$APP/Contents/Resources/"
+cp assets/macos/Kkaebi.sdef "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>b-terminal</string>
-  <key>CFBundleDisplayName</key><string>b-terminal</string>
-  <key>CFBundleIdentifier</key><string>com.dj258255.b-terminal</string>
-  <key>CFBundleExecutable</key><string>b-terminal</string>
+  <key>CFBundleName</key><string>Kkaebi</string>
+  <key>CFBundleDisplayName</key><string>Kkaebi</string>
+  <key>CFBundleIdentifier</key><string>com.dj258255.kkaebi</string>
+  <key>CFBundleExecutable</key><string>kkaebi</string>
   <key>CFBundleIconFile</key><string>b-terminal</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
@@ -59,7 +59,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <!-- AppleScript 사전(#634). 끄려면 설정 macos-applescript = false (사전은 남고 명령이 오류를 돌려준다) -->
   <key>NSAppleScriptEnabled</key><true/>
-  <key>OSAScriptingDefinition</key><string>b-terminal.sdef</string>
+  <key>OSAScriptingDefinition</key><string>Kkaebi.sdef</string>
   <!-- Dock 아이콘에 끌어놓기와 Finder의 "다음으로 열기"(#279). Ghostty의 Info.plist와 같은 세 유형: 스크립트, 폴더, 실행 파일 -->
   <key>CFBundleDocumentTypes</key>
   <array>
@@ -94,12 +94,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
       </array>
     </dict>
   </array>
-  <!-- Finder 서비스(#631): 폴더나 경로를 골라 "New b-terminal Tab Here"·"New b-terminal Window Here". Ghostty의 NSServices와 같은 구조(NSMessage는 openTab·openWindow) -->
+  <!-- Finder 서비스(#631): 폴더나 경로를 골라 "New Kkaebi Tab Here"·"New Kkaebi Window Here". Ghostty의 NSServices와 같은 구조(NSMessage는 openTab·openWindow) -->
   <key>NSServices</key>
   <array>
     <dict>
       <key>NSMenuItem</key>
-      <dict><key>default</key><string>New b-terminal Tab Here</string></dict>
+      <dict><key>default</key><string>New Kkaebi Tab Here</string></dict>
       <key>NSMessage</key><string>openTab</string>
       <key>NSRequiredContext</key>
       <dict><key>NSTextContent</key><string>FilePath</string></dict>
@@ -111,7 +111,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     </dict>
     <dict>
       <key>NSMenuItem</key>
-      <dict><key>default</key><string>New b-terminal Window Here</string></dict>
+      <dict><key>default</key><string>New Kkaebi Window Here</string></dict>
       <key>NSMessage</key><string>openWindow</string>
       <key>NSRequiredContext</key>
       <dict><key>NSTextContent</key><string>FilePath</string></dict>
@@ -126,7 +126,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-ENT=scripts/b-terminal.entitlements
+ENT=scripts/kkaebi.entitlements
 if [ -n "$IDENTITY" ]; then
   # 안쪽 실행 파일부터, 하드닝 런타임과 타임스탬프로(공증 조건)
   SIGN=(codesign --force --options runtime --timestamp --entitlements "$ENT" --sign "$IDENTITY")
@@ -140,7 +140,7 @@ codesign --verify --strict --verbose=2 "$APP" 2>&1 | tail -1
 echo "만들었습니다: $APP ($VERSION, 서명: ${IDENTITY:-임시})"
 
 if [ -n "$PROFILE" ]; then
-  ZIP=dist/b-terminal-$VERSION.zip
+  ZIP=dist/Kkaebi-$VERSION.zip
   ditto -c -k --keepParent "$APP" "$ZIP"
   echo "공증에 냅니다(몇 분 걸릴 수 있습니다): $ZIP"
   xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
@@ -150,9 +150,9 @@ if [ -n "$PROFILE" ]; then
 fi
 
 if [ "$DMG" = 1 ]; then
-  OUT=dist/b-terminal-$VERSION.dmg
+  OUT=dist/Kkaebi-$VERSION.dmg
   rm -f "$OUT"
-  hdiutil create -volname b-terminal -srcfolder "$APP" -ov -format UDZO "$OUT" >/dev/null
+  hdiutil create -volname Kkaebi -srcfolder "$APP" -ov -format UDZO "$OUT" >/dev/null
   if [ -n "$IDENTITY" ]; then
     codesign --force --timestamp --sign "$IDENTITY" "$OUT"
   fi
@@ -165,7 +165,7 @@ fi
 
 if [ "$INSTALL" = 1 ]; then
   mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/b-terminal.app"
+  rm -rf "$HOME/Applications/Kkaebi.app"
   cp -R "$APP" "$HOME/Applications/"
-  echo "설치했습니다: $HOME/Applications/b-terminal.app"
+  echo "설치했습니다: $HOME/Applications/Kkaebi.app"
 fi
