@@ -1,5 +1,5 @@
 // 깨비(Kkaebi) 앱 아이콘을 코드로 그린다(재현할 수 있게). 사용: swift scripts/make-icon.swift assets/icon
-// 어두운 둥근 사각형(터미널 창) 안에 프롬프트 색으로 빛나는 도깨비 얼굴(뿔 둘, 눈, 송곳니 웃음)과 아래쪽 작은 프롬프트 >_
+// 어두운 둥근 사각형(터미널 화면) 왼쪽 위에 프롬프트 색으로 빛나는 도깨비 얼굴(뿔 둘, 눈, 송곳니 웃음)
 import AppKit
 
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "assets/icon"
@@ -67,11 +67,13 @@ func draw(_ px: Int, _ look: Look = official) -> Data {
     look.edge.setStroke()
     bg.lineWidth = max(1, s * 0.006)
     bg.stroke()
-    // 창 단추 점 셋(터미널 창이라는 표시, 흐리게)
-    for (i, dot) in [c(0.93, 0.42, 0.38), c(0.96, 0.75, 0.32), c(0.45, 0.80, 0.42)].enumerated() {
-        dot.withAlphaComponent(0.85).setFill()
-        NSBezierPath(ovalIn: NSRect(x: s * (0.145 + CGFloat(i) * 0.045), y: s * 0.805, width: s * 0.03, height: s * 0.03)).fill()
-    }
+    // 도깨비는 화면 왼쪽 위에 첫 글자처럼 작게 둔다(Ghostty 아이콘의 배치를 따름). 아래 좌표는 가운데 기준으로 그리고 옮겨 줄인다
+    let k: CGFloat = 0.70
+    NSGraphicsContext.saveGraphicsState()
+    let move = NSAffineTransform()
+    move.translateX(by: s * (0.19 - 0.285 * k), yBy: s * (0.81 - 0.835 * k))
+    move.scale(by: k)
+    move.concat()
     // 뿔 둘(얼굴 뒤에 먼저 그려 밑동이 가려지게): 바깥으로 휘며 끝이 뾰족한 뿔. 안쪽·바깥쪽 선이 끝에서 각지게 만난다
     look.cursor.setFill()
     for side in [-1.0, 1.0] as [CGFloat] {
@@ -121,19 +123,7 @@ func draw(_ px: Int, _ look: Look = official) -> Data {
         f.close()
         f.fill()
     }
-    // 아래쪽 작은 프롬프트 >_ (터미널이라는 표시)
-    let p = NSBezierPath()
-    p.lineWidth = s * 0.03
-    p.lineCapStyle = .round
-    p.lineJoinStyle = .round
-    p.move(to: NSPoint(x: s * 0.205, y: s * 0.235))
-    p.line(to: NSPoint(x: s * 0.255, y: s * 0.200))
-    p.line(to: NSPoint(x: s * 0.205, y: s * 0.165))
-    look.letter.setStroke()
-    p.stroke()
-    look.letter.setFill()
-    NSBezierPath(roundedRect: NSRect(x: s * 0.28, y: s * 0.155, width: s * 0.075, height: s * 0.028),
-                 xRadius: s * 0.01, yRadius: s * 0.01).fill()
+    NSGraphicsContext.restoreGraphicsState()
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }
