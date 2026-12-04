@@ -2,7 +2,7 @@
 
 처음 보는 분을 위한 안내입니다. 무엇인지, Ghostty와 무엇이 같고 다른지, 구조, 보안 경계를 한 문서에 모았습니다. 설정은 [configuration.md](configuration.md), 이유와 근거는 [decisions.md](decisions.md)에 있습니다.
 
-이 문서는 0.126.0 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
+이 문서는 0.127.0 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
 
 ## 무엇인가
 
@@ -222,7 +222,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 
 ## 지금 상태와 한계
 
-- **판.** 0.126.0입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
+- **판.** 0.127.0입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
 - **macOS가 1순위입니다.** 실제 창에서 확인한 것은 macOS(Apple M2 Pro 한 기기)가 거의 전부입니다.
 - **Linux는 CPU 길입니다.** Linux GPU 길은 재지도 실제 창으로 보지도 않았습니다. CI는 Linux에서 전체를 빌드하고 시험하지만 GPU는 없습니다.
 - **다른 Mac에 나눠 줄 수 없습니다.** Developer ID 서명과 공증 없이는 배포하지 않습니다.
