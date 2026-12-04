@@ -4,6 +4,8 @@
 
 ## [아직 릴리스하지 않음]
 
+- Homebrew로 설치할 수 있습니다: `brew tap dj258255/tap`, `brew trust --tap dj258255/tap`, `brew install kkaebi`(소스에서 빌드, #1063)
+
 ## [0.127.0] - 2026-12-04
 
 이름을 깨비(Kkaebi)로 바꾸고 아이콘을 도깨비로 바꾼 판입니다. 0.126.0의 설정(`~/.config/b-terminal/config`)은 그대로 읽습니다.

@@ -67,7 +67,20 @@ Ghostty 1.4.0 기준. Ghostty·kitty 칸은 각 프로젝트의 문서와 소스
 
 ## 설치
 
-Rust 1.87 이상, Xcode 명령줄 도구가 필요합니다.
+**Homebrew**(소스에서 빌드, 몇 분 걸림):
+
+```sh
+brew tap dj258255/tap
+brew trust --tap dj258255/tap   # Homebrew 7부터 바깥 tap은 신뢰 등록이 필요합니다
+brew install kkaebi
+ln -sfn "$(brew --prefix)/opt/kkaebi/Kkaebi.app" ~/Applications/Kkaebi.app
+```
+
+- 이 Mac에서 빌드하므로 서명·공증이 없어도 Gatekeeper에 막히지 않습니다.
+- 처음 설치할 때 brew가 빌드용 Rust와 llvm을 받습니다(이 Mac에서 약 2.2GB, 한 번 잼). 깨비를 실행할 때는 필요 없습니다.
+- 올리기: `brew upgrade kkaebi`
+
+**소스에서 직접**(Rust 1.87 이상, Xcode 명령줄 도구):
 
 ```bash
 scripts/bundle-macos.sh --install   # ~/Applications/Kkaebi.app (btctl도 앱 안에)
@@ -76,7 +89,7 @@ open ~/Applications/Kkaebi.app
 
 - 개발 중에는 `cargo run --release -p bt-app`.
 - Finder에서 폴더를 오른쪽 눌러 "서비스" → "New Kkaebi Tab Here"로 그 폴더에서 새 탭을 엽니다.
-- 다른 Mac에 나눠 주려면 Developer ID 서명과 공증이 필요합니다. 아직 서명판은 없습니다([docs/release-macos.md](docs/release-macos.md)).
+- 내려받아 바로 여는 DMG는 Developer ID 서명과 공증이 필요해 아직 없습니다([docs/release-macos.md](docs/release-macos.md)).
 
 ## 기본 키
 
