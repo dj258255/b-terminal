@@ -192,7 +192,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 - **읽기 전용 칸.** 사람의 입력 길은 PTY 쓰기 한 곳에서 막습니다([ADR-018](decisions.md#adr-018-읽기-전용-칸은-pty-쓰기-한-곳에서-막고-btctl-send도-막으며-프로그램이-물은-것에-대한-터미널의-답은-막지-않는다)).
 - **`unsafe` 금지.** 작업 공간에서 `unsafe_code = "deny"`입니다.
 
-취약점은 공개 이슈가 아니라 [비공개 취약점 제보](https://github.com/dj258255/b-terminal/security/advisories/new)로 보냅니다.
+취약점은 공개 이슈가 아니라 [비공개 취약점 제보](https://github.com/dj258255/kkaebi/security/advisories/new)로 보냅니다.
 
 ## 핵심 결정
 
