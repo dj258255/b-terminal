@@ -2700,6 +2700,27 @@ v0.120.0을 격리한 시험 앱으로 직접 시험한 판입니다("손으로 
 |---|---|---|---|---|
 | 0.126 | [#1047](https://github.com/dj258255/b-terminal/issues/1047) | 줄 끝에서 저장한 커서가 창 폭을 넓혔다 줄여도 줄바꿈 대기를 지킴 | [#1048](https://github.com/dj258255/b-terminal/pull/1048) | 12-02 12:01 |
 
+## 0.127.0 (2026-12-04)
+
+이름을 b-terminal에서 깨비(Kkaebi, 도깨비의 준말)로 바꾼 판입니다. Ghostty(유령)를 본보기로 삼은 한국 터미널이라는 뜻으로 범수 님이 골랐습니다.
+
+- 판의 내용
+  - 이름(#1057): 앱 `Kkaebi.app`, 실행 파일 `kkaebi`, 번들 ID `com.dj258255.kkaebi`, 설정 `~/.config/kkaebi/`, 소켓 폴더 `kkaebi-<uid>`, `TERM_PROGRAM=kkaebi`, XTVERSION `kkaebi <판>`.
+    - 새 설정이 없으면 옛 `~/.config/b-terminal/config`를, 새 앱 자료가 없으면 옛 창 상태를 읽습니다. 옛 파일은 옮기거나 지우지 않습니다(ADR-112).
+    - `btctl`과 `BT_*` 환경 변수는 스크립트 호환을 위해 그대로 둡니다.
+  - 아이콘(#1059): 어두운 터미널 창 안에 초록 도깨비 얼굴(뿔 둘, 송곳니 웃음), 왼쪽 위 창 단추 점 셋, 왼쪽 아래 `>_`. `macos-icon` 색 변형 여덟 개도 같은 그림입니다.
+  - 저장소 이름을 `dj258255/kkaebi`로 바꿨습니다(옛 주소는 GitHub가 넘겨 줌).
+  - 문서 정리(#1055): README를 장점과 비교표 중심으로 다시 쓰고, 긴 줄글을 개조식으로 나눴습니다.
+- 전체 시험: `cargo test --workspace` 통과 3584, 실패 0(로컬 macOS 26). CI의 ubuntu 24.04, macOS 15, bash 일곱 판에서도 통과했습니다.
+- 실제 창에서 확인한 것: 옛 자리에만 둔 설정을 읽음, `TERM_PROGRAM`·XTVERSION·소켓 폴더·AppleScript 앱 이름(격리한 HOME).
+- 확인하지 못한 것: Dock·Finder의 새 아이콘(아이콘 캐시), `--install`, macOS가 자동화·알림 허락을 다시 묻는 것.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.127 | [#1055](https://github.com/dj258255/kkaebi/issues/1055) | 문서 정리: README를 장점·비교 중심으로, 긴 줄글을 개조식으로 | [#1056](https://github.com/dj258255/kkaebi/pull/1056) | 12-02 14:40 |
+| 0.127 | [#1057](https://github.com/dj258255/kkaebi/issues/1057) | 이름을 깨비(Kkaebi)로, 옛 설정은 이어 읽음 | [#1058](https://github.com/dj258255/kkaebi/pull/1058) | 12-03 08:25 |
+| 0.127 | [#1059](https://github.com/dj258255/kkaebi/issues/1059) | 아이콘을 터미널 창 안의 도깨비로, 저장소 주소를 kkaebi로 | [#1060](https://github.com/dj258255/kkaebi/pull/1060) | 12-04 00:33 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
