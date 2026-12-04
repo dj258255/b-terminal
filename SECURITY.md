@@ -2,7 +2,7 @@
 
 ## 제보
 
-취약점은 공개 이슈에 올리지 말고 GitHub의 [비공개 취약점 제보](https://github.com/dj258255/b-terminal/security/advisories/new)로 보냅니다. 재현 절차, 영향 범위, 확인한 버전(커밋)을 적어 주세요.
+취약점은 공개 이슈에 올리지 말고 GitHub의 [비공개 취약점 제보](https://github.com/dj258255/kkaebi/security/advisories/new)로 보냅니다. 재현 절차, 영향 범위, 확인한 버전(커밋)을 적어 주세요.
 
 ## 요약
 

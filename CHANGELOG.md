@@ -4,6 +4,7 @@
 
 ## [아직 릴리스하지 않음]
 
+- 앱 아이콘을 터미널 창 안의 도깨비 얼굴로 바꿨습니다. `macos-icon`의 내장 색 변형 여덟 개도 같은 그림입니다. 저장소 주소는 `github.com/dj258255/kkaebi`입니다(옛 주소는 넘겨 줌, #1059)
 - **이름을 깨비(Kkaebi)로 바꿨습니다.** 앱 `Kkaebi.app`, 실행 파일 `kkaebi`, 설정 `~/.config/kkaebi/config`, `TERM_PROGRAM=kkaebi`. 새 설정이 없으면 옛 `~/.config/b-terminal/config`를 그대로 읽습니다. 번들 ID가 바뀌어 macOS가 자동화·알림 허락을 다시 묻습니다(#1057)
 
 ## [0.126.0] - 2026-12-02

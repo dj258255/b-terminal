@@ -1,6 +1,6 @@
 # 깨비 (Kkaebi)
 
-<img src="docs/images/icon.png" width="96" alt="Kkaebi 아이콘: 어두운 둥근 사각형 위 초록 프롬프트 기호와 밑줄 커서, 왼쪽 위 파란 b">
+<img src="docs/images/icon.png" width="96" alt="깨비 아이콘: 어두운 터미널 창 안에 흰 뿔 둘과 송곳니를 드러내고 웃는 초록 도깨비 얼굴, 왼쪽 위 창 단추 점 셋, 왼쪽 아래 파란 프롬프트 >_">
 
 > macOS용 Rust 터미널. Ghostty 설정을 그대로 읽고, 한글 입력이 깨지지 않고, kitty의 쓸 만한 기능까지 들어 있습니다.
 >

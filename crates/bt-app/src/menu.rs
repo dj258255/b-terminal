@@ -215,7 +215,7 @@ pub fn ensure_config_file() -> std::io::Result<std::path::PathBuf> {
 }
 
 const TEMPLATE: &str = "# Kkaebi 설정(Ghostty와 같은 문법). 고친 뒤 Cmd-Shift-, 로 다시 읽습니다.
-# 지원하는 키: https://github.com/dj258255/b-terminal/blob/main/docs/configuration.md
+# 지원하는 키: https://github.com/dj258255/kkaebi/blob/main/docs/configuration.md
 # 테마 목록: kkaebi --list-themes
 
 # theme = Catppuccin Mocha

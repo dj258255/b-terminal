@@ -38,7 +38,7 @@ main() {
   printf ' ▁▂▃▄▅▆▇█  ░▒▓█  ┼┤├┬┴\n\n'
 
   # 이모지(두 칸), 링크(OSC 8)
-  printf '이모지: 😀 🚀 ✅ 🇰🇷 👩‍💻   링크: %s]8;;https://github.com/dj258255/b-terminal%s저장소 열기%s]8;;%s\n' "$e" "$b" "$e" "$b"
+  printf '이모지: 😀 🚀 ✅ 🇰🇷 👩‍💻   링크: %s]8;;https://github.com/dj258255/kkaebi%s저장소 열기%s]8;;%s\n' "$e" "$b" "$e" "$b"
 }
 
 test_scene() {

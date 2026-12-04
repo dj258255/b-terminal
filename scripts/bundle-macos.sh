@@ -36,7 +36,7 @@ APP=dist/Kkaebi.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp target/release/kkaebi target/release/btctl "$APP/Contents/MacOS/"
-cp assets/icon/b-terminal.icns "$APP/Contents/Resources/"
+cp assets/icon/kkaebi.icns "$APP/Contents/Resources/"
 # AppleScript 사전(#634): Info.plist의 OSAScriptingDefinition이 이 파일을 가리킨다
 cp assets/macos/Kkaebi.sdef "$APP/Contents/Resources/"
 
@@ -49,7 +49,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>Kkaebi</string>
   <key>CFBundleIdentifier</key><string>com.dj258255.kkaebi</string>
   <key>CFBundleExecutable</key><string>kkaebi</string>
-  <key>CFBundleIconFile</key><string>b-terminal</string>
+  <key>CFBundleIconFile</key><string>kkaebi</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
@@ -73,7 +73,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         <string>csh</string>
         <string>pl</string>
       </array>
-      <key>CFBundleTypeIconFile</key><string>b-terminal.icns</string>
+      <key>CFBundleTypeIconFile</key><string>kkaebi.icns</string>
       <key>CFBundleTypeName</key><string>Terminal scripts</string>
       <key>CFBundleTypeRole</key><string>Editor</string>
     </dict>

@@ -760,8 +760,8 @@ mod tests {
             vec!["https://en.wikipedia.org/wiki/Rust_(language)"]
         );
         assert_eq!(
-            urls("링크: https://github.com/dj258255/b-terminal에 올렸다"),
-            vec!["https://github.com/dj258255/b-terminal"]
+            urls("링크: https://github.com/dj258255/kkaebi에 올렸다"),
+            vec!["https://github.com/dj258255/kkaebi"]
         );
         assert_eq!(
             urls("<http://x.y/z>, file:///tmp/a%20b"),
