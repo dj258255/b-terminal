@@ -2539,3 +2539,70 @@ fn text_composition_platform_changes_dark_on_light_like_kitty() {
     let got = Rgb::from_u32(row[100]).r as i32;
     assert!((got - 130).abs() <= 1, "{got}");
 }
+
+/// #1075: 색을 정하지 않은 설정에서 앱은 커서색·고름 바탕을 모두 지금 글자색으로 넘긴다(Ghostty 1.4.0 기본값).
+/// 그때도 조합 중인 글자가 보여야 한다: Ghostty `addPreeditCell`처럼 바탕은 기본 바탕색, 글자와 밑줄은 글자색
+#[test]
+fn preedit_is_visible_when_cursor_and_selection_default_to_foreground() {
+    let Some(mut f) = fonts(1.0) else { return };
+    if f.glyph('한', bt_render::FontStyle::Regular).is_none() {
+        eprintln!("건너뜀: 한글 글꼴이 없다");
+        return;
+    }
+    let t = Theme::default();
+    let (fg, bg) = (t.foreground, t.background);
+    let m = f.metrics();
+    let (cols, rows) = (6usize, 1usize);
+    let (w, h) = (m.width * cols as u32, m.height * rows as u32);
+    let mut buf = vec![0u32; (w * h) as usize];
+    let mut emu = Emulator::new(GridSize::new(cols as u16, rows as u16), Theme::default());
+    let dc = cells(&emu.snapshot());
+    let view = GridView {
+        cols,
+        rows,
+        cells: &dc,
+        cursor: Some(DrawCursor {
+            col: 1,
+            row: 0,
+            style: CursorStyle::Block,
+            wide: false,
+            color: fg,
+            text_color: bg,
+            opacity: 1.0,
+        }),
+        selection_bg: fg,
+        selection_fg: Some(bg),
+        selection_bg_cell: Default::default(),
+        selection_fg_cell: Default::default(),
+        preedit: Some(bt_render::Preedit { text: "한", fg, bg }),
+        min_contrast: 1.0,
+        trail: None,
+    };
+    let mut canvas = Canvas::new(&mut buf, w, h);
+    canvas.clear(bg);
+    draw_grid(&mut canvas, &mut f, 0, 0, &view);
+    let fr = Frame {
+        buf,
+        w,
+        h,
+        cw: m.width,
+        ch: m.height,
+    };
+    // 조합 칸(1~2번 칸)의 픽셀이 모두 글자색이면 글자가 안 보인다. 바탕색 픽셀이 대부분이고 글자색 잉크가 있어야 한다
+    let total = (2 * m.width * m.height) as usize;
+    let on_fg = ink(&fr, 1, 0, 2, bg);
+    let on_bg = ink(&fr, 1, 0, 2, fg);
+    assert!(on_fg > 10, "조합 칸에 글자 잉크가 없다: {on_fg}/{total}");
+    assert!(
+        on_bg > total / 2,
+        "조합 칸이 글자색으로 덮였다(글자가 안 보임): 바탕과 다른 픽셀 {on_fg}/{total}, 글자색과 다른 픽셀 {on_bg}/{total}"
+    );
+    // 밑줄: 칸 맨 아랫줄은 글자색
+    let y = m.height - 1;
+    let x = m.width + m.width / 2;
+    assert_eq!(
+        Rgb::from_u32(fr.buf[(y * w + x) as usize]),
+        fg,
+        "밑줄이 글자색이 아니다"
+    );
+}

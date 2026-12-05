@@ -408,9 +408,9 @@ impl Scene {
             if cur.row < view.rows && cur.col < view.cols {
                 let px = cur.col as i32 * cw;
                 let py = cur.row as i32 * ch;
-                if let Some(pre) = view.preedit.filter(|p| !p.is_empty()) {
-                    self.glyph_bg = [view.selection_bg.r, view.selection_bg.g, view.selection_bg.b];
-                    self.preedit(cache, fonts, m, px, py, pre, cur.color, view.selection_bg);
+                if let Some(pre) = view.preedit.filter(|p| !p.text.is_empty()) {
+                    self.glyph_bg = [pre.bg.r, pre.bg.g, pre.bg.b];
+                    self.preedit(cache, fonts, m, px, py, pre.text, pre.fg, pre.bg);
                 } else {
                     self.cursor(
                         cache,
@@ -433,7 +433,7 @@ impl Scene {
         }
     }
 
-    /// 조합 중 글(CPU `draw_preedit`): 글자마다 `selection_bg` 칸, 글자, 아래 줄(커서색)
+    /// 조합 중 글(CPU `draw_preedit`): 글자마다 기본 바탕색 칸, 글자, 아래 줄(글자색, #1075)
     #[allow(clippy::too_many_arguments)]
     fn preedit(
         &mut self,

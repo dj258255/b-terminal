@@ -568,7 +568,11 @@ impl App {
                     selection_fg: super::screen_default_colors(&theme, &v.screen).selection_fg,
                     selection_bg_cell: self.config.selection_background_cell,
                     selection_fg_cell: self.config.selection_foreground_cell,
-                    preedit: pre.as_deref(),
+                    preedit: pre.as_deref().map(|text| bt_render::Preedit {
+                        text,
+                        fg: v.screen.foreground,
+                        bg: v.screen.background,
+                    }),
                     min_contrast: self.config.minimum_contrast,
                     // 밀어 그리는 칸은 커서 흔적을 그리지 않는다
                     trail: if v.screen.pixel_shift > 0 { None } else { *paint },
