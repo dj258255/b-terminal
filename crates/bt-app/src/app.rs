@@ -5249,6 +5249,29 @@ impl App {
         });
     }
 
+    /// "설정…"(Cmd+,): 설정 창(`kkaebi-settings`)을 띄운다. 실행 파일이 없거나 띄우지 못하면 설정 파일 열기로 돌아간다(#1081).
+    /// 창은 별도 프로세스라 이미 떠 있는지는 그쪽이 본다(하나만 돈다)
+    fn open_settings_window(&mut self) {
+        let exe = std::env::current_exe().ok();
+        let plan = crate::toggles::settings_open_plan(cfg!(target_os = "macos"), exe.as_deref(), |p| p.is_file());
+        let (crate::toggles::SettingsOpen::Window(bin), Some(exe)) = (plan, exe) else {
+            return self.open_settings();
+        };
+        let env = crate::toggles::settings_env(self.control.as_ref().map(|c| c.path.as_path()), &exe);
+        match std::process::Command::new(&bin).envs(env).spawn() {
+            Ok(mut child) => {
+                // 끝난 프로세스를 거둔다
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                });
+            }
+            Err(e) => {
+                log::warn!("설정 창을 띄우지 못했습니다: {e}");
+                self.open_settings();
+            }
+        }
+    }
+
     /// 설정 파일을 기본 글 편집기로 연다(없으면 예시로 만든다)
     fn open_settings(&mut self) {
         match crate::menu::ensure_config_file() {
@@ -5912,7 +5935,7 @@ impl App {
                 self.theme_override = theme;
                 self.apply_window_look();
             }
-            Action::OpenConfig => self.open_settings(),
+            Action::OpenConfig => self.open_settings_window(),
             Action::ToggleSecureInput => self.toggle_pane_secure_input(),
             Action::Hints(kind, then) => self.start_hints(kind, then),
             _ => {}

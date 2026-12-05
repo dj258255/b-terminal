@@ -1,0 +1,16 @@
+{"version":1,"config_path":"/home/user/.config/kkaebi/config","groups":[
+ {"id":"font","title":"글꼴","symbol":"textformat","items":[
+  {"key":"font-size","title":"글꼴 크기","help":"터미널 글자의 크기(pt)입니다.","type":"number","min":6,"max":72,"step":0.5,"default":"13","value":"15","set":true},
+  {"key":"font-family","title":"글꼴","help":"비우면 기본 글꼴을 씁니다.","type":"font","options":[{"value":"","title":"기본(JetBrains Mono)"},{"value":"JetBrains Mono","title":"JetBrains Mono"},{"value":"Menlo","title":"Menlo"},{"value":"D2Coding","title":"D2Coding"},{"value":"SF Mono","title":"SF Mono"}],"default":"","value":"","set":false},
+  {"key":"font-thicken","title":"글자 굵게","help":"Retina 화면에서 글자를 조금 두껍게 그립니다.","type":"bool","default":"false","value":"false","set":false}
+ ]},
+ {"id":"colors","title":"색","symbol":"paintpalette","items":[
+  {"key":"theme","title":"테마","help":"색 모음을 고릅니다.","type":"theme","options":[{"value":"","title":"기본"},{"value":"dracula","title":"Dracula"},{"value":"nord","title":"Nord"},{"value":"solarized-dark","title":"Solarized Dark"}],"default":"","value":"nord","set":true},
+  {"key":"cursor-color","title":"커서 색","help":"비우면 글자색을 따릅니다.","type":"color","default":"","value":"","set":false},
+  {"key":"background","title":"바탕색","help":"테마의 바탕색을 덮어씁니다.","type":"color","default":"#282c34","value":"#1e1e2e","set":true}
+ ]},
+ {"id":"window","title":"창","symbol":"macwindow","items":[
+  {"key":"window-title","title":"창 제목","help":"비우면 탭 제목을 따릅니다. 시험: fail을 넣고 Enter를 누르면 실패 줄이 보입니다.","type":"string","default":"","value":"","set":false},
+  {"key":"cursor-style","title":"커서 모양","help":"","type":"enum","options":[{"value":"block","title":"블록"},{"value":"bar","title":"막대"},{"value":"underline","title":"밑줄"}],"default":"block","value":"bar","set":true},
+  {"key":"future-thing","title":"모르는 type","help":"앞으로 생길 type은 글 칸으로 보입니다.","type":"hologram","default":"","value":"x","set":false}
+ ]}]}

@@ -197,7 +197,7 @@ pub enum Action {
     ClearBroadcastGroups,
     /// 이번 실행 동안의 창 테마. `None`이면 설정의 `window-theme`으로 돌아간다(Ghostty `set_window_theme`, #209)
     SetWindowTheme(Option<bt_core::config::WindowTheme>),
-    /// 설정 파일을 기본 편집기로 연다(Ghostty `open_config`, #209)
+    /// 설정을 연다(Ghostty `open_config`, #209). macOS 묶음에서는 설정 창, 아니면 설정 파일을 기본 편집기로(#1081)
     OpenConfig,
     /// 초점 칸의 칸 단위 보안 입력을 뒤집는다(Ghostty `toggle_secure_input`, #258). 메뉴 항목(앱 전체)과 다르다
     ToggleSecureInput,

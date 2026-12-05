@@ -2,7 +2,7 @@
 //! 창을 띄우지 않고 테스트하려고 판단을 순수 함수로 뺐다
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use bt_core::config::WindowTheme;
 
@@ -57,9 +57,68 @@ pub fn config_open_argv(path: &Path, macos: bool) -> Vec<OsString> {
     }
 }
 
+/// 설정 실행 파일(SwiftUI 설정 창)의 이름. 앱 묶음의 `Contents/MacOS/`에 `kkaebi`·`btctl`과 나란히 든다(#1081)
+pub const SETTINGS_BIN: &str = "kkaebi-settings";
+
+/// "설정…"이 할 일
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SettingsOpen {
+    /// 설정 창 실행 파일을 띄운다
+    Window(PathBuf),
+    /// 설정 파일을 글 편집기로 연다(창이 없는 곳: Linux, 실행 파일이 없는 개발 빌드)
+    File,
+}
+
+/// "설정…"(Cmd+,)이 설정 창을 띄울지 파일을 열지 정한다. macOS이고 실행 중인 `kkaebi`와 같은 폴더에
+/// `kkaebi-settings`가 있을 때만 창이다. `exists`는 파일이 있는지 묻는 함수(시험에서 바꿔 끼운다)
+pub fn settings_open_plan(macos: bool, exe: Option<&Path>, exists: impl Fn(&Path) -> bool) -> SettingsOpen {
+    if !macos {
+        return SettingsOpen::File;
+    }
+    match exe.and_then(Path::parent).map(|d| d.join(SETTINGS_BIN)) {
+        Some(bin) if exists(&bin) => SettingsOpen::Window(bin),
+        _ => SettingsOpen::File,
+    }
+}
+
+/// 설정 창 프로세스에 넘길 환경 변수: 이 깨비의 제어 소켓(`BT_SOCKET`)과 실행 파일(`KKAEBI_BIN`).
+/// 설정 창은 `KKAEBI_BIN +settings-schema`·`+set-config`를 부르고, 바꾼 뒤 같은 폴더의 `btctl reload-config`로 이 깨비에 알린다
+pub fn settings_env(socket: Option<&Path>, exe: &Path) -> Vec<(&'static str, OsString)> {
+    let mut v = Vec::new();
+    if let Some(s) = socket {
+        v.push((bt_core::proto::ENV_SOCKET, s.as_os_str().to_owned()));
+    }
+    v.push(("KKAEBI_BIN", exe.as_os_str().to_owned()));
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "설정…"은 macOS에서 옆에 설정 창 실행 파일이 있을 때만 창을, 아니면 파일 열기로 돌아간다(#1081)
+    #[test]
+    fn settings_open_plan_picks_window_only_on_macos_with_the_binary_next_to_exe() {
+        let exe = Path::new("/App/Contents/MacOS/kkaebi");
+        let want = PathBuf::from("/App/Contents/MacOS/kkaebi-settings");
+        let has = |p: &Path| p == want;
+        assert_eq!(
+            settings_open_plan(true, Some(exe), has),
+            SettingsOpen::Window(want.clone())
+        );
+        assert_eq!(settings_open_plan(true, Some(exe), |_| false), SettingsOpen::File);
+        assert_eq!(settings_open_plan(true, None, |_| true), SettingsOpen::File);
+        assert_eq!(settings_open_plan(false, Some(exe), |_| true), SettingsOpen::File);
+    }
+
+    #[test]
+    fn settings_env_carries_socket_and_exe() {
+        let env = settings_env(Some(Path::new("/run/s.sock")), Path::new("/App/kkaebi"));
+        assert_eq!(env[0], (bt_core::proto::ENV_SOCKET, OsString::from("/run/s.sock")));
+        assert_eq!(env[1], ("KKAEBI_BIN", OsString::from("/App/kkaebi")));
+        let none = settings_env(None, Path::new("/App/kkaebi"));
+        assert_eq!(none.len(), 1);
+    }
 
     /// 창 바탕색은 보고 있는 칸의 지금 기본 바탕색을 따른다(#993): OSC 11로 바꾼 색에도 투명도가 걸리고 유리가 그 색으로 물든다
     #[test]

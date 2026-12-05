@@ -116,6 +116,8 @@ open ~/Applications/Kkaebi.app
 
 ## 설정
 
+macOS에서는 Cmd+,로 설정 창이 열려 눈으로 보며 바꿀 수 있습니다. 설정 파일은 메뉴 "설정 파일 열기…"로 엽니다.
+
 `~/.config/kkaebi/config`에 Ghostty와 같은 문법으로 씁니다.
 
 ```

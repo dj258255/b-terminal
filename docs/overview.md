@@ -36,7 +36,7 @@ Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 
 
 ### 같은 점
 
-- **설정 문법과 키 이름.** `~/.config/kkaebi/config`에 `키 = 값`으로 씁니다.
+- **설정 문법과 키 이름.** `~/.config/kkaebi/config`에 `키 = 값`으로 씁니다. macOS에서는 Cmd+,로 여는 설정 창에서도 고칠 수 있습니다(메뉴 "설정 파일 열기…"는 파일을 엽니다).
   - 키 묶음(`keybind`)의 문법, 키 순서(`ctrl+a>n`), 키 테이블, 전역 단축키(`global:`), 한 키에 여러 동작(`chain=`)도 Ghostty와 같습니다.
   - 모르는 키 이름이나 동작 인자는 설정 경고가 됩니다.
   - Ghostty 설정을 옮겨 오려면 `import-ghostty = true`를 씁니다([configuration.md](configuration.md)).
