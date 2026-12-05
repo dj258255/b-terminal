@@ -546,6 +546,30 @@ pub fn run(action: &str, args: &[String]) -> Option<i32> {
             }
             explain_config(args, &mut out)
         }
+        "settings-schema" => {
+            if wants_help(args) {
+                return Some(help(action, ""));
+            }
+            let path = bt_core::config::kkaebi_config_path();
+            let _ = write!(
+                out,
+                "{}",
+                crate::clisettings::schema_text(&path, &bt_render::list_system_faces(), &bt_core::config::theme_dirs())
+            );
+            0
+        }
+        "set-config" => {
+            if wants_help(args) {
+                return Some(help(action, "<키> <값> | --reset <키>"));
+            }
+            match crate::clisettings::run_set_config(&bt_core::config::kkaebi_config_path(), args) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("{e}");
+                    1
+                }
+            }
+        }
         _ => return None,
     };
     let _ = out.flush();
