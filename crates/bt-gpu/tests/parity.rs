@@ -333,7 +333,11 @@ fn preedit_matches_cpu() {
     // 한글 조합 중 글과 영문, 직접 그리는 글자가 섞인다
     let mut v = grid(&cells, 16);
     v.cursor = Some(cursor);
-    v.preedit = Some("한ㄱa─");
+    v.preedit = Some(bt_render::Preedit {
+        text: "한ㄱa─",
+        fg: t.foreground,
+        bg: t.background,
+    });
     let mut p = grid(&cells, 16);
     p.cursor = Some(cursor);
     check(&mut g, &mut f, "조합 중 글", &v, &p, Alpha::default());

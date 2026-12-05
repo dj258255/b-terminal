@@ -59,6 +59,17 @@ pub struct DrawCursor {
     pub opacity: f32,
 }
 
+/// IME 조합 중인 글과 그 색(#1075). Ghostty 1.4.0 `addPreeditCell`처럼 조합 칸의 원래 글자는 덮고(바탕은 기본 바탕색),
+/// 글자와 밑줄은 지금 글자색으로 그린다. 커서색·고름 바탕은 쓰지 않는다: 둘 다 기본값이 글자색이라 글자가 안 보였다
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Preedit<'a> {
+    pub text: &'a str,
+    /// 화면의 지금 기본 글자색(OSC 10·화면 반전 반영)
+    pub fg: Rgb,
+    /// 화면의 지금 기본 바탕색(OSC 11·화면 반전 반영)
+    pub bg: Rgb,
+}
+
 /// 그릴 격자 하나
 pub struct GridView<'a> {
     pub cols: usize,
@@ -72,7 +83,7 @@ pub struct GridView<'a> {
     pub selection_bg_cell: Option<CellColor>,
     pub selection_fg_cell: Option<CellColor>,
     /// IME 조합 중인 글(커서 자리에 덮어 그린다, PTY에는 보내지 않는다)
-    pub preedit: Option<&'a str>,
+    pub preedit: Option<Preedit<'a>>,
     /// 글자색과 바탕의 최소 명암비(Ghostty `minimum-contrast`, #123). 1이면 끔
     pub min_contrast: f32,
     /// 커서 흔적(kitty `cursor_trail`, #891). 칸 위에 알파로 덮는다. 격자를 통째로 다시 그리는 프레임에만 준다
@@ -340,8 +351,8 @@ fn draw_rows(
         if text_rows.contains(&cur.row) && cur.row < view.rows && cur.col < view.cols {
             let px = x + cur.col as i32 * cw;
             let py = y + cur.row as i32 * ch;
-            if let Some(pre) = view.preedit.filter(|p| !p.is_empty()) {
-                draw_preedit(canvas, fonts, m, px, py, pre, cur.color, view);
+            if let Some(pre) = view.preedit.filter(|p| !p.text.is_empty()) {
+                draw_preedit(canvas, fonts, m, px, py, pre);
             } else {
                 draw_cursor(
                     canvas,
@@ -602,20 +613,10 @@ pub fn lock_rects(x: i32, y: i32, w: u32, h: u32) -> Vec<(i32, i32, u32, u32)> {
     v
 }
 
-#[allow(clippy::too_many_arguments)]
-fn draw_preedit(
-    canvas: &mut Canvas,
-    fonts: &mut Fonts,
-    m: CellMetrics,
-    px: i32,
-    py: i32,
-    text: &str,
-    color: Rgb,
-    view: &GridView,
-) {
+fn draw_preedit(canvas: &mut Canvas, fonts: &mut Fonts, m: CellMetrics, px: i32, py: i32, pre: Preedit) {
     let mut x = px;
-    let bg = view.selection_bg;
-    for c in text.chars() {
+    let (color, bg) = (pre.fg, pre.bg);
+    for c in pre.text.chars() {
         let span = crate::text::char_cells(c) as u32;
         canvas.fill_rect(x, py, m.width * span, m.height, bg);
         draw_cell_text(canvas, fonts, m, x, py, span, c, color, false, false);

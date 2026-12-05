@@ -8352,7 +8352,11 @@ impl App {
                     selection_fg: screen_default_colors(&theme, screen).selection_fg,
                     selection_bg_cell: self.config.selection_background_cell,
                     selection_fg_cell: self.config.selection_foreground_cell,
-                    preedit: pre.as_deref(),
+                    preedit: pre.as_deref().map(|text| bt_render::Preedit {
+                        text,
+                        fg: screen.foreground,
+                        bg: screen.background,
+                    }),
                     min_contrast: self.config.minimum_contrast,
                     trail: if shift > 0 { None } else { trail.paints[i] },
                 };

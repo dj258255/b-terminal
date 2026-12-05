@@ -4,6 +4,7 @@
 
 ## [아직 릴리스하지 않음]
 
+- 색을 따로 정하지 않은 설정에서 한글 조합 중인 글자가 흰 네모로만 보이던 것을 고쳤습니다. Ghostty처럼 지금 글자색으로 쓰고 밑줄을 긋습니다(#1075)
 - Homebrew cask로 설치할 수 있습니다: `brew install --cask kkaebi`가 앱을 `/Applications`에 넣어 Spotlight·Alfred에서 찾을 수 있습니다(#1073)
 
 ## [0.127.1] - 2026-12-05
