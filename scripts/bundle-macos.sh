@@ -1,5 +1,6 @@
 #!/bin/bash
-# Kkaebi.app을 만든다: release 빌드 → dist/Kkaebi.app (실행 파일 kkaebi·btctl, 아이콘, Info.plist).
+# Kkaebi.app을 만든다: release 빌드 → dist/Kkaebi.app (실행 파일 kkaebi·btctl·kkaebi-settings, 아이콘, Info.plist).
+# kkaebi-settings(설정 창, #1081)는 macos/settings/의 SwiftUI 소스를 swiftc로 빌드한다(Xcode 명령줄 도구 필요, Apple Silicon·macOS 14+).
 #
 # 사용: scripts/bundle-macos.sh [--install] [--sign "Developer ID Application: 이름 (TEAMID)"] [--notarize 프로필] [--dmg]
 #   --install       ~/Applications에 복사
@@ -36,6 +37,13 @@ APP=dist/Kkaebi.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp target/release/kkaebi target/release/btctl "$APP/Contents/MacOS/"
+# 설정 창(#1081): 별도 .app이 아니라 같은 묶음의 실행 파일로 둔다(서명·공증 없이 안쪽 .app은 Gatekeeper가 따로 묻는다).
+# 시험용 Tests/는 빌드하지 않는다(아래 glob은 이 폴더의 Swift 파일만). cargo 빌드에는 Swift를 끼우지 않는다
+if ! command -v swiftc >/dev/null; then
+  echo "swiftc가 없습니다: Xcode 명령줄 도구를 설치하세요(xcode-select --install). 설정 창(kkaebi-settings)을 빌드할 수 없습니다" >&2
+  exit 1
+fi
+swiftc -O -target arm64-apple-macos14 macos/settings/*.swift -o "$APP/Contents/MacOS/kkaebi-settings"
 cp assets/icon/kkaebi.icns "$APP/Contents/Resources/"
 # AppleScript 사전(#634): Info.plist의 OSAScriptingDefinition이 이 파일을 가리킨다
 cp assets/macos/Kkaebi.sdef "$APP/Contents/Resources/"
@@ -135,6 +143,7 @@ else
   SIGN=(codesign --force --options runtime --entitlements "$ENT" --sign -)
 fi
 "${SIGN[@]}" "$APP/Contents/MacOS/btctl" >/dev/null
+"${SIGN[@]}" "$APP/Contents/MacOS/kkaebi-settings" >/dev/null
 "${SIGN[@]}" "$APP" >/dev/null
 codesign --verify --strict --verbose=2 "$APP" 2>&1 | tail -1
 echo "만들었습니다: $APP ($VERSION, 서명: ${IDENTITY:-임시})"

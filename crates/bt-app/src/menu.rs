@@ -4,10 +4,11 @@
 use crate::keymap::{Action, SplitTarget};
 use crate::split::Direction;
 
-/// 메뉴 항목 id → 동작. "settings"는 설정 파일 열기
+/// 메뉴 항목 id → 동작. "settings"는 설정 창(없으면 파일 열기), "settings_file"은 설정 파일 열기
 pub fn action_for(id: &str) -> Option<MenuCommand> {
     Some(match id {
-        "settings" => MenuCommand::OpenSettings,
+        "settings" => MenuCommand::Action(Action::OpenConfig),
+        "settings_file" => MenuCommand::OpenSettings,
         "reload_config" => MenuCommand::Action(Action::ReloadConfig),
         "new_tab" => MenuCommand::Action(Action::NewTab),
         "new_window" => MenuCommand::Action(Action::NewWindow),
@@ -116,6 +117,7 @@ pub fn build(secure_on: bool) -> (muda::Menu, muda::CheckMenuItem, muda::CheckMe
             &PredefinedMenuItem::about(Some("Kkaebi에 관하여"), Some(about)),
             &PredefinedMenuItem::separator(),
             &item("settings", "설정…"),
+            &item("settings_file", "설정 파일 열기…"),
             &item("reload_config", "설정 다시 읽기"),
             &secure,
             &default_terminal,
@@ -235,7 +237,8 @@ mod tests {
     #[test]
     fn menu_ids_map_to_actions() {
         assert_eq!(action_for("new_tab"), Some(MenuCommand::Action(Action::NewTab)));
-        assert_eq!(action_for("settings"), Some(MenuCommand::OpenSettings));
+        assert_eq!(action_for("settings"), Some(MenuCommand::Action(Action::OpenConfig)));
+        assert_eq!(action_for("settings_file"), Some(MenuCommand::OpenSettings));
         assert_eq!(
             action_for("split_down"),
             Some(MenuCommand::Action(Action::NewSplit(Some(Direction::Down))))
