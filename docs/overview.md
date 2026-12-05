@@ -2,7 +2,7 @@
 
 처음 보는 분을 위한 안내입니다. 무엇인지, Ghostty와 무엇이 같고 다른지, 구조, 보안 경계를 한 문서에 모았습니다. 설정은 [configuration.md](configuration.md), 이유와 근거는 [decisions.md](decisions.md)에 있습니다.
 
-이 문서는 0.127.1 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
+이 문서는 0.127.2 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
 
 ## 무엇인가
 
@@ -222,10 +222,10 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 
 ## 지금 상태와 한계
 
-- **판.** 0.127.1입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
+- **판.** 0.127.2입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
 - **macOS가 1순위입니다.** 실제 창에서 확인한 것은 macOS(Apple M2 Pro 한 기기)가 거의 전부입니다.
 - **Linux는 CPU 길입니다.** Linux GPU 길은 재지도 실제 창으로 보지도 않았습니다. CI는 Linux에서 전체를 빌드하고 시험하지만 GPU는 없습니다.
-- **다른 Mac에 나눠 줄 수 없습니다.** Developer ID 서명과 공증 없이는 배포하지 않습니다.
+- **서명·공증이 없습니다.** Homebrew cask(`brew install --cask kkaebi`)로 나눠 주지만 Developer ID 서명과 공증이 없어, 처음 열 때 macOS가 막고 시스템 설정에서 "그래도 열기"를 한 번 눌러야 합니다.
   - 계정이 없어서 서명·공증·다른 Mac에서 열기는 해 보지 못했습니다([release-macos.md](release-macos.md)).
   - 지금은 직접 빌드해 이 컴퓨터에서 씁니다.
 - **`unsafe`가 필요한 macOS 기능.** 작업 공간은 `unsafe_code = "deny"` 그대로이고, 프레임워크 호출은 vendor winit 안에만 둡니다(알림 누름, 선택 클립보드 공유, 스크롤 막대 시스템 설정, Finder 서비스, sRGB 레이어 색 공간, AppleScript).
