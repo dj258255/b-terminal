@@ -4,6 +4,8 @@
 
 ## [아직 릴리스하지 않음]
 
+- Homebrew cask로 설치할 수 있습니다: `brew install --cask kkaebi`가 앱을 `/Applications`에 넣어 Spotlight·Alfred에서 찾을 수 있습니다(#1073)
+
 ## [0.127.1] - 2026-12-05
 
 아이콘을 푸른 도깨비불로 바꾸고 Homebrew 설치를 연 판입니다. 동작은 0.127.0과 같습니다.
