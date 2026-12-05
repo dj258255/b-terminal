@@ -1,5 +1,5 @@
 // 깨비(Kkaebi) 앱 아이콘을 코드로 그린다(재현할 수 있게). 사용: swift scripts/make-icon.swift assets/icon
-// 어두운 둥근 사각형(터미널 화면) 왼쪽 위에 프롬프트 색으로 빛나는 도깨비 얼굴(뿔 둘, 눈, 송곳니 웃음)
+// 어두운 둥근 사각형(터미널 화면) 왼쪽 위에 프롬프트 색 도깨비 얼굴(작은 뿔 둘, 터미널 글자 눈 `>` `-`)
 import AppKit
 
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "assets/icon"
@@ -71,17 +71,17 @@ func draw(_ px: Int, _ look: Look = official) -> Data {
     let k: CGFloat = 0.70
     NSGraphicsContext.saveGraphicsState()
     let move = NSAffineTransform()
-    move.translateX(by: s * (0.19 - 0.285 * k), yBy: s * (0.81 - 0.835 * k))
+    move.translateX(by: s * (0.19 - 0.285 * k), yBy: s * (0.77 - 0.745 * k))
     move.scale(by: k)
     move.concat()
-    // 뿔 둘(얼굴 뒤에 먼저 그려 밑동이 가려지게): 바깥으로 휘며 끝이 뾰족한 뿔. 안쪽·바깥쪽 선이 끝에서 각지게 만난다
+    // 작은 뿔 둘(얼굴 뒤에 먼저 그려 밑동이 가려지게): 가늘고 끝이 뾰족하게, 얼굴 가장자리보다 안쪽에 둬 고양이 귀처럼 보이지 않게
     look.cursor.setFill()
     for side in [-1.0, 1.0] as [CGFloat] {
         func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: s * (0.5 + side * x), y: s * y) }
         let h = NSBezierPath()
-        h.move(to: pt(0.155, 0.62))                                        // 밑동 바깥
-        h.curve(to: pt(0.20, 0.835), controlPoint1: pt(0.195, 0.69), controlPoint2: pt(0.21, 0.77))   // 끝
-        h.curve(to: pt(0.06, 0.62), controlPoint1: pt(0.17, 0.77), controlPoint2: pt(0.08, 0.71))     // 밑동 안쪽
+        h.move(to: pt(0.075, 0.66))
+        h.curve(to: pt(0.125, 0.775), controlPoint1: pt(0.085, 0.71), controlPoint2: pt(0.10, 0.75))
+        h.curve(to: pt(0.145, 0.65), controlPoint1: pt(0.14, 0.74), controlPoint2: pt(0.145, 0.69))
         h.close()
         h.fill()
     }
@@ -90,39 +90,19 @@ func draw(_ px: Int, _ look: Look = official) -> Data {
                             xRadius: s * 0.19, yRadius: s * 0.18)
     look.prompt.setFill()
     head.fill()
-    let ink = look.bottom.withAlphaComponent(1)
-    // 눈썹(바깥이 조금 높아 장난스러움)
-    let brow = NSBezierPath()
-    brow.lineWidth = s * 0.028
-    brow.lineCapStyle = .round
-    brow.move(to: NSPoint(x: s * 0.375, y: s * 0.582)); brow.line(to: NSPoint(x: s * 0.445, y: s * 0.574))
-    brow.move(to: NSPoint(x: s * 0.625, y: s * 0.582)); brow.line(to: NSPoint(x: s * 0.555, y: s * 0.574))
-    ink.setStroke()
-    brow.stroke()
-    // 눈과 반짝임
-    for ex in [0.41, 0.59] as [CGFloat] {
-        ink.setFill()
-        NSBezierPath(ovalIn: NSRect(x: s * (ex - 0.035), y: s * 0.475, width: s * 0.07, height: s * 0.075)).fill()
-        look.cursor.setFill()
-        NSBezierPath(ovalIn: NSRect(x: s * (ex - 0.008), y: s * 0.518, width: s * 0.022, height: s * 0.022)).fill()
-    }
-    // 웃는 입(아래로 둥근 반달)과 아래에서 솟은 송곳니 둘
-    let mouth = NSBezierPath()
-    mouth.move(to: NSPoint(x: s * 0.385, y: s * 0.425))
-    mouth.curve(to: NSPoint(x: s * 0.615, y: s * 0.425),
-                controlPoint1: NSPoint(x: s * 0.42, y: s * 0.325), controlPoint2: NSPoint(x: s * 0.58, y: s * 0.325))
-    mouth.close()
-    ink.setFill()
-    mouth.fill()
-    look.cursor.setFill()
-    for fx in [0.445, 0.555] as [CGFloat] {
-        let f = NSBezierPath()
-        f.move(to: NSPoint(x: s * (fx - 0.022), y: s * 0.372))
-        f.line(to: NSPoint(x: s * fx, y: s * 0.418))
-        f.line(to: NSPoint(x: s * (fx + 0.022), y: s * 0.372))
-        f.close()
-        f.fill()
-    }
+    // 눈은 터미널 글자: 왼눈 `>`(프롬프트), 오른눈 `-`. 글꼴이 아니라 선으로 그리고 끝과 꺾임을 둥글게 해 작은 크기에서도 남게 한다
+    let eyes = NSBezierPath()
+    eyes.lineWidth = s * 0.042
+    eyes.lineCapStyle = .round
+    eyes.lineJoinStyle = .round
+    let cy: CGFloat = 0.50, w: CGFloat = 0.05, h: CGFloat = 0.055
+    eyes.move(to: NSPoint(x: s * (0.40 - w / 2), y: s * (cy + h)))
+    eyes.line(to: NSPoint(x: s * (0.40 + w / 2), y: s * cy))
+    eyes.line(to: NSPoint(x: s * (0.40 - w / 2), y: s * (cy - h)))
+    eyes.move(to: NSPoint(x: s * (0.60 - w * 0.7), y: s * cy))
+    eyes.line(to: NSPoint(x: s * (0.60 + w * 0.7), y: s * cy))
+    look.bottom.withAlphaComponent(1).setStroke()
+    eyes.stroke()
     NSGraphicsContext.restoreGraphicsState()
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
