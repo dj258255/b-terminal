@@ -2740,6 +2740,21 @@ v0.120.0을 격리한 시험 앱으로 직접 시험한 판입니다("손으로 
 | 0.127 | [#1065](https://github.com/dj258255/kkaebi/issues/1065) | 아이콘: 도깨비를 화면 왼쪽 위로, `>_`·창 단추 점 빼기 | [#1066](https://github.com/dj258255/kkaebi/pull/1066) | 12-04 03:23 |
 | 0.127 | [#1069](https://github.com/dj258255/kkaebi/issues/1069) | 아이콘: 도깨비 얼굴을 푸른 도깨비불로 | [#1070](https://github.com/dj258255/kkaebi/pull/1070) | 12-05 09:13 |
 
+## 0.127.2 (2026-12-05)
+
+범수 님이 cask로 깐 0.127.1에서 한글을 치다 찾은 결함을 고치고, Homebrew cask로 다른 앱처럼 `/Applications`에 설치하게 한 판입니다.
+
+- 판의 내용
+  - 한글 조합 글자(#1075): 색을 따로 정하지 않으면 조합 중인 글자가 흰 네모로만 보였습니다. 0.102(#845)부터 고름 바탕과 커서색이 둘 다 글자색이라, 그 둘로 그리던 조합 글자가 글자색 위의 글자색이 됐습니다. Ghostty 1.4.0 `addPreeditCell`처럼 기본 바탕 위에 글자색 글자와 밑줄로 그립니다.
+  - Homebrew cask(#1073): formula는 앱을 `/Applications`에 넣지 않아 Spotlight·Alfred에 뜨지 않았습니다. tap에 cask를 더해 릴리스의 DMG를 `/Applications`로 옮깁니다. 서명·공증이 없어 처음 열 때 "그래도 열기"가 한 번 필요합니다.
+- 실제로 확인한 것: 이 Mac(Homebrew 7.0.19)에서 `brew install --cask kkaebi`(0.127.1)로 `/Applications/Kkaebi.app`이 생기고 Spotlight가 찾음.
+- 확인하지 못한 것: 입력기로 조합하는 실제 창(시험 앱의 입력 소스를 바꾸지 않으려고 범수 님 화면에서 확인), 스크린샷에서 조합 글자가 마지막 글자와 떨어져 보인 까닭, Alfred 화면.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.127 | [#1073](https://github.com/dj258255/kkaebi/issues/1073) | README: brew cask로 설치 | [#1074](https://github.com/dj258255/kkaebi/pull/1074) | 12-05 09:37 |
+| 0.127 | [#1075](https://github.com/dj258255/kkaebi/issues/1075) | 한글 조합 글자를 글자색과 밑줄로 | [#1076](https://github.com/dj258255/kkaebi/pull/1076) | 12-05 09:55 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
