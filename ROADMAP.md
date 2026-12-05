@@ -2721,6 +2721,25 @@ v0.120.0을 격리한 시험 앱으로 직접 시험한 판입니다("손으로 
 | 0.127 | [#1057](https://github.com/dj258255/kkaebi/issues/1057) | 이름을 깨비(Kkaebi)로, 옛 설정은 이어 읽음 | [#1058](https://github.com/dj258255/kkaebi/pull/1058) | 12-03 08:25 |
 | 0.127 | [#1059](https://github.com/dj258255/kkaebi/issues/1059) | 아이콘을 터미널 창 안의 도깨비로, 저장소 주소를 kkaebi로 | [#1060](https://github.com/dj258255/kkaebi/pull/1060) | 12-04 00:33 |
 
+## 0.127.1 (2026-12-05)
+
+아이콘을 푸른 도깨비불로 바꾸고 Homebrew 설치를 연 판입니다. 코드 동작은 0.127.0과 같습니다.
+
+- 판의 내용
+  - 아이콘(#1065, #1069): 범수 님이 시안 여럿(뿔 둘·외뿔·도깨비불, 색 여섯, 바탕 둘)을 보고 어두운 바탕에 푸른 도깨비불을 골랐습니다.
+    - 뿔 달린 도깨비 그림은 일제강점기 교과서의 오니 삽화에서 퍼졌다는 학설이 있고, 전승의 도깨비불은 푸른 불이라 도깨비만의 상징입니다.
+    - 얼굴은 Ghostty처럼 화면 왼쪽 위, 눈은 터미널 글자 `>` `-`. `>_`와 창 단추 점은 뺐습니다.
+  - Homebrew(#1063): 개인 tap `dj258255/homebrew-tap`의 formula `kkaebi`가 태그 소스를 받아 빌드합니다. 서명·공증이 없어도 받는 Mac에서 빌드하므로 Gatekeeper에 막히지 않습니다.
+    - 처음 설치 때 brew가 빌드용 Rust와 llvm을 받습니다(이 Mac에서 약 2.2GB, 한 번 잼).
+- 실제로 확인한 것: 이 Mac(Homebrew 7.0.18)에서 `brew install kkaebi`(0.127.0)와 `brew test kkaebi` 통과.
+- 확인하지 못한 것: Dock·Finder의 새 아이콘(아이콘 캐시), 깨끗한 다른 Mac에서의 brew 설치.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.127 | [#1063](https://github.com/dj258255/kkaebi/issues/1063) | README에 brew 설치 방법 | [#1064](https://github.com/dj258255/kkaebi/pull/1064) | 12-04 01:18 |
+| 0.127 | [#1065](https://github.com/dj258255/kkaebi/issues/1065) | 아이콘: 도깨비를 화면 왼쪽 위로, `>_`·창 단추 점 빼기 | [#1066](https://github.com/dj258255/kkaebi/pull/1066) | 12-04 03:23 |
+| 0.127 | [#1069](https://github.com/dj258255/kkaebi/issues/1069) | 아이콘: 도깨비 얼굴을 푸른 도깨비불로 | [#1070](https://github.com/dj258255/kkaebi/pull/1070) | 12-05 09:13 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
