@@ -109,8 +109,24 @@ pub fn reset_config(path: &Path, key: &str) -> Result<(), String> {
     write_atomic(path, &new).map_err(|e| format!("설정 파일을 쓰지 못했습니다: {e}"))
 }
 
+/// 설정 창 목록(`settings_schema::GROUPS`)에 있는 키인가
+fn in_schema(key: &str) -> bool {
+    bt_core::settings_schema::GROUPS
+        .iter()
+        .flat_map(|g| g.items)
+        .any(|i| i.key == key)
+}
+
 /// `+set-config`의 인자를 읽어 실행한다. 실패는 한국어 한 줄
 pub fn run_set_config(path: &Path, args: &[String]) -> Result<(), String> {
+    // 설정 창에 있는 키만 고친다. keybind·palette처럼 여러 줄이 쌓이는 키를 이 길로 고치면 앞 줄이 사라진다
+    if let Some(key) = args.iter().find(|a| !a.starts_with("--")) {
+        if !in_schema(key) {
+            return Err(format!(
+                "설정 창에 있는 키만 이 명령으로 고칩니다(나머지는 설정 파일에서): {key}"
+            ));
+        }
+    }
     match args {
         [flag, key] if flag == "--reset" => reset_config(path, key),
         [key, value] if !key.starts_with("--") => set_config(path, key, value),
@@ -178,6 +194,24 @@ mod tests {
         let q = d.join("none/config");
         assert!(run_set_config(&q, &s(&["font-size", "abc"])).is_err());
         assert!(!q.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn 설정_창에_없는_키는_쌓인_줄을_지우지_않게_거부한다() {
+        // keybind·palette처럼 여러 줄이 쌓이는 키를 마지막 줄 규칙으로 고치면 앞 줄이 모두 사라진다
+        let d = tmpdir("listkey");
+        let p = d.join("config");
+        let before = "keybind = super+t=new_tab\nkeybind = super+w=close_surface\npalette = 0=#000000\n";
+        std::fs::write(&p, before).unwrap();
+        for args in [
+            s(&["keybind", "super+d=new_split:right"]),
+            s(&["palette", "1=#ff0000"]),
+            s(&["--reset", "keybind"]),
+        ] {
+            assert!(run_set_config(&p, &args).is_err(), "{args:?}");
+            assert_eq!(std::fs::read_to_string(&p).unwrap(), before, "{args:?}");
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 
