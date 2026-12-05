@@ -1,5 +1,5 @@
 // 깨비(Kkaebi) 앱 아이콘을 코드로 그린다(재현할 수 있게). 사용: swift scripts/make-icon.swift assets/icon
-// 어두운 둥근 사각형(터미널 화면) 왼쪽 위에 프롬프트 색으로 빛나는 도깨비 얼굴(뿔 둘, 눈, 송곳니 웃음)
+// 어두운 둥근 사각형(터미널 화면) 왼쪽 위에 푸른 도깨비불 얼굴(혀 셋 불꽃, 밝은 속불, 터미널 글자 눈 `>` `-`)
 import AppKit
 
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "assets/icon"
@@ -12,10 +12,15 @@ struct Look {
     var edge: NSColor                   // 가장자리 선
     var prompt: NSColor, cursor: NSColor, letter: NSColor
     var grid: NSColor? = nil            // 있으면 바탕에 모눈
+    var flameTop: NSColor? = nil        // 불꽃 위쪽 색(없으면 prompt를 흰색 쪽으로 밝힘)
+    var core: NSColor? = nil            // 속불 색(없으면 prompt를 더 밝힘)
+    var ink: NSColor? = nil             // 눈 색(없으면 bottom)
 }
-func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor { NSColor(red: r, green: g, blue: b, alpha: a) }
-let official = Look(top: c(0.20, 0.22, 0.27), bottom: c(0.11, 0.12, 0.15), edge: NSColor(white: 1, alpha: 0.08),
-                    prompt: c(0.60, 0.85, 0.48), cursor: c(0.85, 0.86, 0.89), letter: c(0.48, 0.68, 0.95))
+func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor { NSColor(srgbRed: r, green: g, blue: b, alpha: a) }
+func hex(_ x: UInt32) -> NSColor { c(CGFloat((x >> 16) & 255) / 255, CGFloat((x >> 8) & 255) / 255, CGFloat(x & 255) / 255) }
+let official = Look(top: hex(0x33384A), bottom: hex(0x1C1F26), edge: c(1, 1, 1, 0),
+                    prompt: hex(0x4C9BFF), cursor: hex(0xCFF1FF), letter: hex(0x7CC8FF),
+                    flameTop: hex(0x7CC8FF), core: hex(0xCFF1FF), ink: hex(0x14213A))
 /// 이름의 느낌만 따른 우리 그림의 색 변형이다(Ghostty의 그림이 아니다)
 let variants: [(String, Look)] = [
     ("blueprint", Look(top: c(0.16, 0.38, 0.72), bottom: c(0.08, 0.22, 0.50), edge: c(1, 1, 1, 0.35),
@@ -35,6 +40,24 @@ let variants: [(String, Look)] = [
     ("xray", Look(top: c(0.03, 0.06, 0.10), bottom: c(0.0, 0.01, 0.03), edge: c(0.55, 0.90, 1, 0.55),
                   prompt: c(0.70, 0.95, 1), cursor: c(0.92, 0.98, 1), letter: c(0.35, 0.70, 0.85))),
 ]
+
+/// 도깨비불 모양: 아래는 둥글고 위는 혀 셋(오른쪽 작은 혀, 가운데 큰 혀는 끝이 오른쪽으로 휨, 왼쪽 혀).
+/// `shrink`는 아래 가운데(0.5, 0.285)를 기준으로 줄이는 비율(속불)
+func flame(_ s: CGFloat, shrink: CGFloat = 1) -> NSBezierPath {
+    func p(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: s * (0.5 + (x - 0.5) * shrink), y: s * (0.285 + (y - 0.285) * shrink)) }
+    let f = NSBezierPath()
+    f.move(to: p(0.5, 0.285))
+    f.curve(to: p(0.715, 0.48), controlPoint1: p(0.64, 0.285), controlPoint2: p(0.715, 0.36))
+    f.curve(to: p(0.665, 0.70), controlPoint1: p(0.715, 0.58), controlPoint2: p(0.70, 0.64))
+    f.curve(to: p(0.615, 0.635), controlPoint1: p(0.655, 0.67), controlPoint2: p(0.635, 0.645))
+    f.curve(to: p(0.565, 0.86), controlPoint1: p(0.625, 0.72), controlPoint2: p(0.62, 0.80))
+    f.curve(to: p(0.43, 0.655), controlPoint1: p(0.50, 0.79), controlPoint2: p(0.44, 0.72))
+    f.curve(to: p(0.345, 0.745), controlPoint1: p(0.40, 0.685), controlPoint2: p(0.36, 0.71))
+    f.curve(to: p(0.285, 0.48), controlPoint1: p(0.30, 0.67), controlPoint2: p(0.285, 0.57))
+    f.curve(to: p(0.5, 0.285), controlPoint1: p(0.285, 0.36), controlPoint2: p(0.36, 0.285))
+    f.close()
+    return f
+}
 
 func draw(_ px: Int, _ look: Look = official) -> Data {
     let s = CGFloat(px)
@@ -67,62 +90,34 @@ func draw(_ px: Int, _ look: Look = official) -> Data {
     look.edge.setStroke()
     bg.lineWidth = max(1, s * 0.006)
     bg.stroke()
-    // 도깨비는 화면 왼쪽 위에 첫 글자처럼 작게 둔다(Ghostty 아이콘의 배치를 따름). 아래 좌표는 가운데 기준으로 그리고 옮겨 줄인다
+    // 도깨비불(푸른 불꽃)은 화면 왼쪽 위에 첫 글자처럼 작게 둔다(Ghostty 아이콘의 배치를 따름). 가운데 기준으로 그리고 옮겨 줄인다
     let k: CGFloat = 0.70
     NSGraphicsContext.saveGraphicsState()
     let move = NSAffineTransform()
-    move.translateX(by: s * (0.19 - 0.285 * k), yBy: s * (0.81 - 0.835 * k))
+    move.translateX(by: s * (0.19 - 0.285 * k), yBy: s * (0.77 - 0.80 * k))
     move.scale(by: k)
     move.concat()
-    // 뿔 둘(얼굴 뒤에 먼저 그려 밑동이 가려지게): 바깥으로 휘며 끝이 뾰족한 뿔. 안쪽·바깥쪽 선이 끝에서 각지게 만난다
-    look.cursor.setFill()
-    for side in [-1.0, 1.0] as [CGFloat] {
-        func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: s * (0.5 + side * x), y: s * y) }
-        let h = NSBezierPath()
-        h.move(to: pt(0.155, 0.62))                                        // 밑동 바깥
-        h.curve(to: pt(0.20, 0.835), controlPoint1: pt(0.195, 0.69), controlPoint2: pt(0.21, 0.77))   // 끝
-        h.curve(to: pt(0.06, 0.62), controlPoint1: pt(0.17, 0.77), controlPoint2: pt(0.08, 0.71))     // 밑동 안쪽
-        h.close()
-        h.fill()
-    }
-    // 얼굴: 아래가 조금 넓은 둥근 모양
-    let head = NSBezierPath(roundedRect: NSRect(x: s * 0.285, y: s * 0.285, width: s * 0.43, height: s * 0.40),
-                            xRadius: s * 0.19, yRadius: s * 0.18)
-    look.prompt.setFill()
-    head.fill()
-    let ink = look.bottom.withAlphaComponent(1)
-    // 눈썹(바깥이 조금 높아 장난스러움)
-    let brow = NSBezierPath()
-    brow.lineWidth = s * 0.028
-    brow.lineCapStyle = .round
-    brow.move(to: NSPoint(x: s * 0.375, y: s * 0.582)); brow.line(to: NSPoint(x: s * 0.445, y: s * 0.574))
-    brow.move(to: NSPoint(x: s * 0.625, y: s * 0.582)); brow.line(to: NSPoint(x: s * 0.555, y: s * 0.574))
-    ink.setStroke()
-    brow.stroke()
-    // 눈과 반짝임
-    for ex in [0.41, 0.59] as [CGFloat] {
-        ink.setFill()
-        NSBezierPath(ovalIn: NSRect(x: s * (ex - 0.035), y: s * 0.475, width: s * 0.07, height: s * 0.075)).fill()
-        look.cursor.setFill()
-        NSBezierPath(ovalIn: NSRect(x: s * (ex - 0.008), y: s * 0.518, width: s * 0.022, height: s * 0.022)).fill()
-    }
-    // 웃는 입(아래로 둥근 반달)과 아래에서 솟은 송곳니 둘
-    let mouth = NSBezierPath()
-    mouth.move(to: NSPoint(x: s * 0.385, y: s * 0.425))
-    mouth.curve(to: NSPoint(x: s * 0.615, y: s * 0.425),
-                controlPoint1: NSPoint(x: s * 0.42, y: s * 0.325), controlPoint2: NSPoint(x: s * 0.58, y: s * 0.325))
-    mouth.close()
-    ink.setFill()
-    mouth.fill()
-    look.cursor.setFill()
-    for fx in [0.445, 0.555] as [CGFloat] {
-        let f = NSBezierPath()
-        f.move(to: NSPoint(x: s * (fx - 0.022), y: s * 0.372))
-        f.line(to: NSPoint(x: s * fx, y: s * 0.418))
-        f.line(to: NSPoint(x: s * (fx + 0.022), y: s * 0.372))
-        f.close()
-        f.fill()
-    }
+    let base = look.prompt
+    // 어두운 불꽃(paper·glass)은 흰색 쪽으로 밝히면 회색이 되고 밝은 눈이 속불에 묻힌다. 조금만 밝히고 속불은 강조색(cursor)으로
+    let dark = (base.usingColorSpace(.sRGB)?.brightnessComponent ?? 1) < 0.6
+    let top = look.flameTop ?? base.blended(withFraction: dark ? 0.15 : 0.35, of: .white) ?? base
+    NSGradient(starting: base, ending: top)!.draw(in: flame(s), angle: 90)   // 위로 갈수록 밝게
+    // 속불: 같은 불꽃을 아래 가운데를 기준으로 줄여 겹친다
+    (look.core ?? (dark ? look.cursor : base.blended(withFraction: 0.7, of: .white) ?? base)).withAlphaComponent(0.55).setFill()
+    flame(s, shrink: 0.55).fill()
+    // 눈은 터미널 글자: 왼눈 `>`(프롬프트), 오른눈 `-`. 글꼴이 아니라 선으로 그리고 끝과 꺾임을 둥글게 해 작은 크기에서도 남게 한다
+    let eyes = NSBezierPath()
+    eyes.lineWidth = s * 0.042
+    eyes.lineCapStyle = .round
+    eyes.lineJoinStyle = .round
+    let cy: CGFloat = 0.465, w: CGFloat = 0.05, h: CGFloat = 0.055
+    eyes.move(to: NSPoint(x: s * (0.40 - w / 2), y: s * (cy + h)))
+    eyes.line(to: NSPoint(x: s * (0.40 + w / 2), y: s * cy))
+    eyes.line(to: NSPoint(x: s * (0.40 - w / 2), y: s * (cy - h)))
+    eyes.move(to: NSPoint(x: s * (0.60 - w * 0.7), y: s * cy))
+    eyes.line(to: NSPoint(x: s * (0.60 + w * 0.7), y: s * cy))
+    (look.ink ?? look.bottom.withAlphaComponent(1)).setStroke()
+    eyes.stroke()
     NSGraphicsContext.restoreGraphicsState()
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
