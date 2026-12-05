@@ -2,11 +2,13 @@
 
 pub mod clipboard;
 pub mod config;
+pub mod config_edit;
 pub mod kitty_geom;
 pub mod paneborder;
 pub mod panel;
 pub mod proto;
 pub mod session_path;
+pub mod settings_schema;
 pub mod tabstyle;
 pub mod tabtitle;
 pub mod text_composition;

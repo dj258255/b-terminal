@@ -71,6 +71,11 @@ const INFO_ACTIONS: &[(&str, &str)] = &[
         "explain-config",
         "설정 키의 값·기본·설명을 보입니다 (<키>, --option, --keybind)",
     ),
+    ("settings-schema", "설정 창이 그릴 항목과 지금 값을 JSON으로 보입니다"),
+    (
+        "set-config",
+        "설정 파일의 키 하나를 검사해 고칩니다 (<키> <값> | --reset <키>)",
+    ),
 ];
 
 /// 인자에서 `+동작`을 찾는다. Ghostty처럼 자리는 가리지 않고(`-e` 뒤는 프로그램의 인자라 보지 않는다),
@@ -595,6 +600,9 @@ pub fn edit_command(visual: Option<&str>, editor: Option<&str>, path: &Path) -> 
     Ok(argv)
 }
 
+/// 새로 만든 설정 파일의 첫 줄
+pub const NEW_CONFIG_HEADER: &str = "# Kkaebi 설정 (Ghostty와 같은 문법)\n";
+
 /// 설정 파일이 없으면 만든다(폴더까지). 이미 있으면 건드리지 않는다. 만들었으면 `true`
 pub fn ensure_config_file(path: &Path) -> std::io::Result<bool> {
     if let Some(dir) = path.parent() {
@@ -602,7 +610,7 @@ pub fn ensure_config_file(path: &Path) -> std::io::Result<bool> {
     }
     match std::fs::OpenOptions::new().write(true).create_new(true).open(path) {
         Ok(mut f) => {
-            f.write_all("# Kkaebi 설정 (Ghostty와 같은 문법)\n".as_bytes())?;
+            f.write_all(NEW_CONFIG_HEADER.as_bytes())?;
             Ok(true)
         }
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
